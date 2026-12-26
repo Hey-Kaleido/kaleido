@@ -5,6 +5,7 @@ on:
     tags: ["v*"]
 
 permissions:
+  actions: read
   contents: write
   id-token: write
   attestations: write
@@ -13,16 +14,33 @@ jobs:
   macos:
     name: Build and publish for macOS
     runs-on: xcode-27
+    environment: release
     timeout-minutes: 40
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v5
       - name: Match the tag with the app's version
         run: test "v$(plutil -extract CFBundleShortVersionString raw apps/macos/Info.plist)" = "$GITHUB_REF_NAME"
+      - name: Require a passed check of this commit
+        run: test "$(gh run list --workflow check.yml --commit "$GITHUB_SHA" --status success --json databaseId --jq length)" -gt 0
+      - uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: macos-${{ hashFiles('Cargo.lock') }}
+          restore-keys: macos-
       - name: Build the core and its bindings
         run: ./scripts/build-core-macos.sh
-      - name: Lint and test
-        run: ./scripts/check.sh
+      - name: Import the signing identity
+        env:
+          SIGNING_P12: ${{ secrets.SIGNING_P12 }}
+          SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
+        run: ./scripts/import-signing-macos.sh
       - name: Package
+        env:
+          SIGN_IDENTITY: Eduardo Gonzalez Gonzalez (heykaleido.com)
         run: |
           ./scripts/bundle-macos.sh
           codesign --verify --deep --strict dist/Kaleido.app
@@ -36,6 +54,4 @@ jobs:
             dist/*.dmg
             dist/*.zip
       - name: Publish
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: gh release create "$GITHUB_REF_NAME" dist/*.dmg dist/*.zip dist/SHA256SUMS.txt --verify-tag --latest --title "Kaleido ${GITHUB_REF_NAME#v}" --notes-file "docs/releases/$GITHUB_REF_NAME.md"
