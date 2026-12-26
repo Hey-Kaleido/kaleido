@@ -4,7 +4,7 @@ These rules apply to every file in this repository. A nested `AGENTS.md` may add
 
 ## Product
 
-- An assistant at the top of the screen. macOS first; Windows and Linux follow its behavior and design.
+- An assistant at the top of the screen. macOS first; Windows and Linux follow its behavior and design. See `docs/platforms.md`.
 - Built from scratch. Do not copy code from other apps.
 - Nothing is written to the user's data without confirming a visible proposal, by click or Return.
 - No agent request is approved without a click.
@@ -27,7 +27,7 @@ Hexagonal with Clean Architecture. Dependencies point inward only.
 - The domain has no I/O, no clock and no framework types. Pass time in.
 - Every external system sits behind a port. Wire adapters only in the composition root.
 - UI is feature-based (`Features/<Name>`) plus Atomic Design (`DesignSystem/Atoms`, `Molecules`).
-- Accounts and payments (Stripe) will be Rust services in this workspace.
+- Accounts and payments never enter this repository. The app works in full without them.
 
 ## Code
 
