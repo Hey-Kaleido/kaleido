@@ -31,7 +31,7 @@ There is no download yet: for now you build it from source. It needs macOS 26 an
 
 ## Build for macOS
 
-Requires Rust and Xcode 26 or later.
+Requires Rust and Xcode 27 or later. The compiler in Xcode 26 crashes on this project.
 
 ```bash
 ./scripts/build-core-macos.sh        # Rust core + Swift bindings
