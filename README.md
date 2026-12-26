@@ -9,7 +9,7 @@ All your little tools in one piece, at the top of your screen. Ask in English or
 - **Your coding agents** report here: Claude Code, Codex, Cursor, Antigravity and OpenCode.
 - **No account, no servers, no analytics.** Keys stay in your Keychain.
 
-Download the early preview from [Releases](https://github.com/Hey-Kaleido/kaleido/releases). It needs macOS 26 and Apple silicon, and it is not notarized by Apple yet: the release notes explain how to open it. [Windows and Linux](docs/platforms.md) are planned.
+[Download the early preview](https://github.com/Hey-Kaleido/kaleido/releases/latest/download/Kaleido-macos-arm64.dmg), or see all [releases](https://github.com/Hey-Kaleido/kaleido/releases). It needs macOS 26 and Apple silicon, and it is not notarized by Apple yet: the release notes explain how to open it. [Windows and Linux](docs/platforms.md) are planned.
 
 | Your day | Your agents ask first |
 | --- | --- |
