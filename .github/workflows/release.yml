@@ -1,0 +1,38 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+
+jobs:
+  macos:
+    name: Build and publish for macOS
+    runs-on: xcode-27
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - name: Match the tag with the app's version
+        run: test "v$(plutil -extract CFBundleShortVersionString raw apps/macos/Info.plist)" = "$GITHUB_REF_NAME"
+      - name: Build the core and its bindings
+        run: ./scripts/build-core-macos.sh
+      - name: Lint and test
+        run: ./scripts/check.sh
+      - name: Package
+        run: |
+          ./scripts/bundle-macos.sh
+          codesign --verify --deep --strict dist/Kaleido.app
+          cd dist
+          ditto -c -k --keepParent Kaleido.app "Kaleido-$GITHUB_REF_NAME-macos-arm64.zip"
+          shasum -a 256 ./*.zip | sed 's# \./# #' > SHA256SUMS.txt
+      - uses: actions/attest-build-provenance@v3
+        with:
+          subject-path: dist/*.zip
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/*.zip dist/SHA256SUMS.txt --verify-tag --prerelease --title "Kaleido ${GITHUB_REF_NAME#v}" --notes-file "docs/releases/$GITHUB_REF_NAME.md"
