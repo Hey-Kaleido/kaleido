@@ -1,0 +1,57 @@
+use jiff::Timestamp;
+
+const MEETING_LEAD_SECONDS: i64 = 15 * 60;
+const MEETING_GRACE_SECONDS: i64 = 5 * 60;
+
+/// Everything competing for the pill.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct PillInputs {
+    /// Start of the next event, if any.
+    pub next_event_start: Option<Timestamp>,
+    /// Whether music is playing.
+    pub music_playing: bool,
+    /// Whether the computer is kept awake.
+    pub awake: bool,
+    /// Whether a timer is running or paused.
+    pub timer_on: bool,
+    /// Whether an agent is blocked.
+    pub agent_needs_you: bool,
+    /// Whether an agent is working.
+    pub agents_working: bool,
+}
+
+/// The single thing the collapsed pill shows.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PillFocus {
+    /// An agent is blocked.
+    AgentNeedsYou,
+    /// A meeting is about to start.
+    Meeting,
+    /// A timer is on.
+    Timer,
+    /// Music is playing.
+    Music,
+    /// Agents are working.
+    AgentsWorking,
+    /// The computer is kept awake.
+    Awake,
+    /// Nothing to show.
+    Idle,
+}
+
+/// Picks the most urgent input at `now`.
+pub fn pill_focus(inputs: PillInputs, now: Timestamp) -> PillFocus {
+    let near = inputs.next_event_start.is_some_and(|start| {
+        let left = start.as_second() - now.as_second();
+        (-MEETING_GRACE_SECONDS..=MEETING_LEAD_SECONDS).contains(&left)
+    });
+    match inputs {
+        PillInputs { agent_needs_you: true, .. } => PillFocus::AgentNeedsYou,
+        _ if near => PillFocus::Meeting,
+        PillInputs { timer_on: true, .. } => PillFocus::Timer,
+        PillInputs { music_playing: true, .. } => PillFocus::Music,
+        PillInputs { agents_working: true, .. } => PillFocus::AgentsWorking,
+        PillInputs { awake: true, .. } => PillFocus::Awake,
+        _ => PillFocus::Idle,
+    }
+}

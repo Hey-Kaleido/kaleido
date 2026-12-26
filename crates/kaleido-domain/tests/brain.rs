@@ -1,0 +1,62 @@
+//! What may be sent, where to, and how answers are read.
+use jiff::{ToSpan, ZonedDateTime, civil::date, tz::TimeZone};
+use kaleido_domain::{BrainProvider, BrainSettings, Command, Conversation, Reply, Settings};
+
+fn now() -> ZonedDateTime {
+    date(2026, 12, 25).at(15, 0, 0, 0).to_zoned_datetime(TimeZone::UTC).unwrap()
+}
+
+fn at(address: &str) -> BrainSettings {
+    BrainSettings { provider: BrainProvider::Compatible, address: address.into(), ..Default::default() }
+}
+
+fn read(answer: &str) -> Reply {
+    Conversation::default().answer("q".into(), answer, false, &now())
+}
+
+#[test]
+fn nothing_is_sent_by_default() {
+    assert_eq!(Settings::default().brain.host(), None);
+}
+
+#[test]
+fn keys_only_travel_encrypted_or_stay_on_the_computer() {
+    assert_eq!(at("https://API.openai.com/v1").host().as_deref(), Some("api.openai.com"));
+    assert_eq!(at("http://localhost:11434/v1").host().as_deref(), Some("localhost:11434"));
+    assert!(at("http://127.0.0.1:1234/v1").is_local() && at("http://[::1]:80/v1").is_local() && at("http://[::1]/v1").is_local());
+    for unsafe_address in ["http://api.openai.com/v1", "https://api.openai.com@evil.com/v1", "http://localhost.evil.com/v1", "ftp://localhost", "https://", "x"] {
+        assert_eq!(at(unsafe_address).host(), None, "{unsafe_address}");
+    }
+}
+
+#[test]
+fn answers_become_text_or_a_proposal() {
+    assert_eq!(read(" Paris. "), Reply::Say { text: "Paris.".into() });
+    let Reply::Propose { command: event } = read("EVENT|2026-12-28T16:00|30|Ana | demo") else { panic!("not a proposal") };
+    assert!(event.needs_confirmation());
+    let Command::CreateEvent { title, start, end } = event else { panic!("not an event") };
+    assert_eq!((title.as_str(), end.as_second() - start.as_second()), ("Ana | demo", 1800));
+    let Reply::Propose { command: reminder } = read("REMINDER|-|Buy milk") else { panic!("not a proposal") };
+    assert_eq!(reminder, Command::CreateReminder { title: "Buy milk".into(), when: None });
+    assert_eq!(read("TIMER|25"), Reply::Propose { command: Command::StartTimer { minutes: 25 } });
+}
+
+#[test]
+fn malformed_proposals_stay_as_text() {
+    for answer in ["EVENT|tomorrow|30|Ana", "EVENT|2026-12-28T16:00|30|", "TIMER|many", "Sure\nTIMER|5", "DELETE|everything"] {
+        assert!(matches!(read(answer), Reply::Say { .. }), "{answer}");
+    }
+}
+
+#[test]
+fn a_conversation_is_short_and_forgotten() {
+    let mut talk = Conversation::default();
+    for number in 0..9 {
+        talk.answer(format!("q{number}"), "a", false, &now());
+    }
+    let settings = BrainSettings::default();
+    let turns = talk.ask("next".into(), None, &settings, &now()).turns;
+    assert_eq!((turns.len(), turns[0].question.as_str()), (6, "q3"));
+    let later = now().checked_add(11.minutes()).unwrap();
+    assert!(talk.ask("next".into(), None, &settings, &later).turns.is_empty());
+}
