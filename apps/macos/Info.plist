@@ -27,7 +27,7 @@
 	<key>LSApplicationCategoryType</key>
 	<string>public.app-category.productivity</string>
 	<key>NSHumanReadableCopyright</key>
-	<string>GPL-3.0</string>
+	<string>© 2026 Eduardo Gonzalez Gonzalez, heykaleido.com. GPL-3.0.</string>
 	<key>NSCalendarsFullAccessUsageDescription</key>
 	<string>Kaleido shows your next meetings and adds the ones you ask for. Your calendar never leaves this Mac.</string>
 	<key>NSRemindersFullAccessUsageDescription</key>
