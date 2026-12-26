@@ -1,0 +1,16 @@
+name: Bug
+description: Something does not work as it should
+labels: [bug]
+body:
+  - type: textarea
+    attributes:
+      label: What happened
+      description: Steps, what you expected and what you got. Remove names, events and keys.
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: System
+      placeholder: macOS 26.2, MacBook Air M3, one external display
+    validations:
+      required: true

@@ -1,0 +1,10 @@
+name: Idea
+description: Something Kaleido could do
+labels: [idea]
+body:
+  - type: textarea
+    attributes:
+      label: What are you trying to do
+      description: The situation matters more than the solution.
+    validations:
+      required: true
