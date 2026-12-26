@@ -1,0 +1,175 @@
+import AppKit
+import KaleidoCore
+import KaleidoInfrastructure
+import KaleidoPorts
+import Observation
+
+/// Composition root: wires adapters to features.
+@Observable
+final class AppModel {
+    @ObservationIgnored private let core: KaleidoCore
+    /// Awake sessions and chat presence.
+    let presence: PresenceModel
+    /// Events and reminders.
+    let day: DayModel
+    /// Now playing.
+    let music: MusicModel
+    /// Focus timer.
+    let timer: TimerModel
+    /// Coding agents.
+    let agents = AgentsModel()
+    /// The model that answers questions.
+    let brain: BrainModel
+    /// Text and voice requests.
+    let assistant: AssistantModel
+    /// News kept until dismissed.
+    let notices: NoticesModel
+    /// What got done this week.
+    let week: WeekModel
+    /// Shape and page of the island.
+    let island = IslandModel()
+    /// What the collapsed island shows.
+    private(set) var focus = PillFocus.idle
+    /// True once the user asks for their day by voice, until the island shows it.
+    @ObservationIgnored var isDayRequested = false
+    /// Opens the island without taking the keyboard.
+    @ObservationIgnored var onAttention: () -> Void = {}
+    /// Closes the island if the user is not using it.
+    @ObservationIgnored var onRelax: () -> Void = {}
+    @ObservationIgnored private var tasks: [Task<Void, Never>] = []
+    @ObservationIgnored private var awakeKey: GlobalHotkey?
+
+    /// Snapshots use sample data, which must never reach the user's own.
+    private static var storage: UserDefaults {
+        #if DEBUG
+            if ProcessInfo.processInfo.arguments.contains("--snapshots"), let samples = UserDefaults(suiteName: "com.heykaleido.snapshots") {
+                return samples
+            }
+        #endif
+        return .standard
+    }
+
+    private static var voice: any VoiceInput {
+        #if DEBUG
+            if ProcessInfo.processInfo.arguments.contains("--snapshots") { return SampleVoice() }
+        #endif
+        return LocalVoiceInput()
+    }
+
+    /// Builds every feature and starts the background work.
+    init() {
+        core = KaleidoCore(host: MacHost(defaults: Self.storage))
+        notices = NoticesModel(core: core)
+        presence = PresenceModel(core: core)
+        week = WeekModel(core: core)
+        day = DayModel(core: core, store: EventKitAgenda())
+        music = MusicModel(core: core, player: SystemMusicPlayer())
+        timer = TimerModel(core: core)
+        brain = BrainModel(core: core, presence: presence, secrets: KeychainStore())
+        assistant = AssistantModel(
+            core: core, presence: presence, day: day, music: music, timer: timer, brain: brain, tools: MacTools(),
+            copied: { NSPasteboard.general.string(forType: .string) }, voice: Self.voice)
+        connect()
+        tasks = [
+            Task { [weak self] in
+                while !Task.isCancelled {
+                    self?.tick()
+                    try? await Task.sleep(for: .seconds(1), tolerance: .milliseconds(200))
+                }
+            },
+            Task { [day] in await day.watch() },
+            Task { [assistant] in await assistant.prepareVoice() },
+        ]
+    }
+
+    /// Expression that sums up the app's state.
+    var mood: MarkMood {
+        if assistant.isWorking || assistant.isListening { return .thinking }
+        if !agents.asks.isEmpty || assistant.pending != nil || assistant.feedback?.isProblem == true { return .needsYou }
+        if assistant.feedback != nil || notices.flash?.kind == .agentFinished || notices.flash?.kind == .timerFinished { return .happy }
+        return presence.isAwake || music.isPlaying || agents.isWorking || island.isExpanded ? .awake : .asleep
+    }
+
+    /// Pages on the navigation bar: the ones the user keeps, plus agents while one waits.
+    var tabs: [IslandTab] {
+        let kept = Set(presence.settings.modules.map(\.tab))
+        return IslandTab.allCases.filter { $0 == .assistant || kept.contains($0) || ($0 == .agents && !agents.asks.isEmpty) }
+    }
+
+    /// Chooses the page before the island opens: a request first, otherwise where the user left off.
+    func prepareToOpen() {
+        if !agents.asks.isEmpty { island.show(.agents) } else if let news = notices.flash { island.show(news.tab) }
+        if !tabs.contains(island.tab) { island.show(.assistant) }
+    }
+
+    /// Goes to the page about what the closed island shows.
+    func showFocus() {
+        switch focus {
+        case .meeting: island.show(.day)
+        case .music: island.show(.music)
+        case .timer: island.show(.timer)
+        case .agentNeedsYou, .agentsWorking: island.show(.agents)
+        case .awake, .idle: break
+        }
+    }
+
+    private func connect() {
+        assistant.onShowDay = { [weak self] in
+            self?.isDayRequested = true
+            self?.island.show(.day)
+        }
+        timer.onFinish = { [weak self] in
+            self?.play("Glass")
+            self?.notices.post(.timerFinished, source: "timer")
+        }
+        agents.onAsk = { [weak self] in
+            guard let self else { return }
+            // Nobody can see the island before the welcome ends, so the terminal must ask.
+            guard island.isPresent else { return agents.returnToTerminal() }
+            play("Funk")
+            onAttention()
+        }
+        agents.onClear = { [weak self] in self?.onRelax() }
+        agents.onStatus = { [weak self] session in
+            guard let self else { return }
+            switch session.status {
+            case .finished:
+                week.record(.agent)
+                notices.post(.agentFinished, source: session.id, subject: session.name, detail: session.detail)
+            case .failed: notices.post(.agentFailed, source: session.id, subject: session.name)
+            case .inTerminal: notices.post(.agentWaitsInTerminal, source: session.id, subject: session.name, detail: session.detail)
+            case .idle, .working, .needsYou: notices.resolve(source: session.id)
+            }
+        }
+        agents.start()
+    }
+
+    private func play(_ sound: String) {
+        if presence.settings.sounds { NSSound(named: sound)?.play() }
+    }
+
+    /// Opens on Today once a day, when the user first shows up.
+    private func greet() {
+        guard island.isPresent, !island.isExpanded, tabs.contains(.day), agents.asks.isEmpty, core.takeBrief() else { return }
+        island.show(.day)
+        onAttention()
+    }
+
+    private func listenForAwakeKey() {
+        guard presence.settings.awakeShortcut != (awakeKey != nil) else { return }
+        awakeKey = presence.settings.awakeShortcut ? GlobalHotkey(.a, down: { [presence] in presence.toggle() }) : nil
+    }
+
+    private func tick() {
+        agents.refresh()
+        core.setAgentsWorking(working: agents.isWorking)
+        presence.tick()
+        timer.tick()
+        day.tick()
+        week.refresh()
+        greet()
+        listenForAwakeKey()
+        let next = core.focus(agentNeedsYou: !agents.asks.isEmpty)
+        if next != focus { focus = next }
+    }
+}

@@ -1,0 +1,218 @@
+#if DEBUG
+    import AppKit
+    import SwiftUI
+    import KaleidoCore
+    import KaleidoPorts
+
+    /// Renders every screen to PNG without Screen Recording: `Kaleido --snapshots <folder>`, or only the settings with a last `settings`.
+    enum DebugSnapshot {
+        /// Returns false when the flag is absent.
+        static func runIfRequested(model: AppModel, controller: IslandController) -> Bool {
+            let arguments = ProcessInfo.processInfo.arguments
+            guard let flag = arguments.firstIndex(of: "--snapshots"), arguments.indices.contains(flag + 1) else { return false }
+            let folder = URL(filePath: arguments[flag + 1])
+            if arguments.last == "settings" {
+                Task {
+                    await captureSettings(model, folder)
+                    NSApp.terminate(nil)
+                }
+                return true
+            }
+            controller.show()
+            Task {
+                try? await Task.sleep(for: .seconds(3.5))
+                save(controller.contentView, folder, "00-collapsed")
+                [.todo, .focus, .agent, .meeting, .todo].forEach(model.week.record)
+                controller.isPinned = true
+                for (index, tab) in IslandTab.allCases.enumerated() {
+                    model.island.show(tab)
+                    controller.expand(takingFocus: false)
+                    try? await Task.sleep(for: .seconds(1))
+                    save(controller.contentView, folder, "1\(index)-\(tab.rawValue)")
+                }
+                model.timer.start(minutes: 25)
+                model.island.show(.timer)
+                controller.expand(takingFocus: false)
+                try? await Task.sleep(for: .seconds(1.2))
+                save(controller.contentView, folder, "20-timer")
+                model.island.show(.assistant)
+                model.assistant.input = "Agenda junta con Ana el lunes a las 4 por media hora"
+                try? await Task.sleep(for: .seconds(0.3))
+                await model.assistant.submit()
+                controller.expand(takingFocus: false)
+                try? await Task.sleep(for: .seconds(1))
+                save(controller.contentView, folder, "21-confirm")
+                model.assistant.cancel()
+                await captureAssistant(model, controller, folder)
+                await captureSettings(model, folder)
+                await captureAsk(model, controller, folder)
+                for page in OnboardingPage.allCases {
+                    let view = NSHostingView(rootView: OnboardingView(model: model, page: page, finish: {}))
+                    let window = NSWindow(
+                        contentRect: NSRect(x: 0, y: 0, width: 640, height: 560), styleMask: .borderless, backing: .buffered, defer: false)
+                    window.isReleasedWhenClosed = false
+                    window.contentView = view
+                    window.orderBack(nil)
+                    if page == .hello {
+                        try? await Task.sleep(for: .seconds(2.2))
+                        save(view, folder, "29-onboarding")
+                    }
+                    try? await Task.sleep(for: .seconds(page == .hello ? 3.5 : 1.6))
+                    save(view, folder, "3\(page.rawValue)-onboarding")
+                    window.close()
+                }
+                NSApp.terminate(nil)
+            }
+            return true
+        }
+
+        /// Voice, answers and cards. `KALEIDO_SAMPLE_SERVER` is the address of a local model, or `claude-code`.
+        private static func captureAssistant(_ model: AppModel, _ controller: IslandController, _ folder: URL) async {
+            let assistant = model.assistant
+            func shoot(_ name: String, after delay: Double = 1) async {
+                controller.expand(takingFocus: false)
+                model.island.show(.assistant)
+                try? await Task.sleep(for: .seconds(delay))
+                save(controller.contentView, folder, name)
+            }
+            model.brain.settings.provider = .off
+            assistant.input = "¿Por qué el cielo es azul?"
+            await assistant.submit()
+            await shoot("40-unanswered")
+            for (name, request) in [("41-help", "ayuda"), ("42-files", "busca el archivo README"), ("43-calculator", "cuánto es 15% de 340")] {
+                assistant.cancel()
+                assistant.input = request
+                await assistant.submit()
+                await shoot(name)
+            }
+            guard let server = ProcessInfo.processInfo.environment["KALEIDO_SAMPLE_SERVER"] else { return }
+            let provider = server == "claude-code" ? BrainProvider.claudeCode : .compatible
+            model.brain.settings = BrainSettings(
+                provider: provider, claudeModel: "claude-opus-5-6", address: server, compatibleModel: "sample")
+            assistant.cancel()
+            controller.isPinned = false
+            controller.talk()
+            func shootVoice(_ name: String, after delay: Double) async {
+                try? await Task.sleep(for: .seconds(delay))
+                save(controller.voiceView, folder, name)
+            }
+            await shootVoice("44-listening", after: 0.8)
+            await shootVoice("45-listening-words", after: 1.6)
+            assistant.release()
+            for (index, delay) in [0.12, 0.1, 0.12, 0.1].enumerated() { await shootVoice("46-flight-\(index)", after: delay) }
+            try? await Task.sleep(for: .seconds(0.6))
+            save(controller.contentView, folder, "47-thinking")
+            for _ in 0..<60 where assistant.answer == nil { try? await Task.sleep(for: .seconds(0.25)) }
+            controller.isPinned = true
+            try? await Task.sleep(for: .seconds(1))
+            save(controller.contentView, folder, "48-answer")
+            assistant.cancel()
+        }
+
+        private static func captureSettings(_ model: AppModel, _ folder: URL) async {
+            let saved = UserDefaults.standard.string(forKey: SettingsPage.key)
+            defer { UserDefaults.standard.set(saved, forKey: SettingsPage.key) }
+            model.presence.settings.workHoursEnabled = true
+            let opener = NSWindow(contentRect: .zero, styleMask: .borderless, backing: .buffered, defer: false)
+            opener.isReleasedWhenClosed = false
+            opener.contentView = NSHostingView(rootView: SettingsOpener())
+            opener.orderBack(nil)
+            try? await Task.sleep(for: .seconds(1.5))
+            guard let window = NSApp.windows.first(where: { $0.identifier?.rawValue.contains("Settings") == true }) else {
+                return print("no settings window", NSApp.windows.map { $0.identifier?.rawValue ?? "-" })
+            }
+            window.level = .floating
+            window.orderFrontRegardless()
+            for page in SettingsPage.allCases {
+                UserDefaults.standard.set(page.rawValue, forKey: SettingsPage.key)
+                try? await Task.sleep(for: .seconds(0.8))
+                await shoot(window, folder, "5-settings-\(page.rawValue)")
+            }
+            window.close()
+            opener.close()
+        }
+
+        /// Glass is composited by the system, so only a capture of its place on screen shows it.
+        private static func shoot(_ window: NSWindow, _ folder: URL, _ name: String) async {
+            let capture = Process()
+            capture.executableURL = URL(filePath: "/usr/sbin/screencapture")
+            let frame = window.frame
+            let top = (NSScreen.screens.first?.frame.maxY ?? 0) - frame.maxY
+            let area = [frame.minX, top, frame.width, frame.height].map { String(Int($0)) }.joined(separator: ",")
+            capture.arguments = ["-x", "-R\(area)", folder.appending(path: "\(name).png").path]
+            try? capture.run()
+            while capture.isRunning { try? await Task.sleep(for: .milliseconds(50)) }
+        }
+
+        /// Waits for a request sent through the real hook, then allows it once.
+        private static func captureAsk(_ model: AppModel, _ controller: IslandController, _ folder: URL) async {
+            for _ in 0..<45 where model.agents.asks.isEmpty { try? await Task.sleep(for: .seconds(0.2)) }
+            guard let ask = model.agents.asks.first else { return }
+            controller.expand(takingFocus: false)
+            try? await Task.sleep(for: .seconds(1.5))
+            save(controller.contentView, folder, "22-ask")
+            model.agents.decide(ask, .allow)
+            try? await Task.sleep(for: .seconds(1))
+            controller.expand(takingFocus: false)
+            model.island.show(.agents)
+            try? await Task.sleep(for: .seconds(1))
+            save(controller.contentView, folder, "23-sessions")
+            model.notices.post(.timerFinished, source: "timer")
+            model.notices.post(.agentWaitsInTerminal, source: "s1", subject: "tienda", detail: "Bash")
+            model.island.show(.assistant)
+            try? await Task.sleep(for: .seconds(1))
+            save(controller.contentView, folder, "25-notices")
+            controller.isPinned = false
+            controller.collapse()
+            try? await Task.sleep(for: .seconds(1))
+            model.notices.post(.agentFinished, source: "s2", subject: "reportes")
+            try? await Task.sleep(for: .seconds(1))
+            save(controller.contentView, folder, "26-flash")
+            controller.expand(takingFocus: false)
+            controller.isPinned = true
+            model.island.show(.presence)
+            try? await Task.sleep(for: .seconds(1))
+            save(controller.contentView, folder, "24-awake")
+        }
+
+        private static func save(_ view: NSView?, _ folder: URL, _ name: String) {
+            guard let view, let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return }
+            view.cacheDisplay(in: view.bounds, to: rep)
+            try? rep.representation(using: .png, properties: [:])?.write(to: folder.appending(path: "\(name).png"))
+        }
+    }
+
+    /// Opens the real settings scene, which only SwiftUI can do.
+    private struct SettingsOpener: View {
+        @Environment(\.openSettings) private var openSettings
+
+        var body: some View { Color.clear.onAppear { openSettings() } }
+    }
+
+    /// Pretends to hear a question, for snapshots.
+    final class SampleVoice: VoiceInput {
+        private var output: AsyncThrowingStream<VoiceEvent, any Error>.Continuation?
+        private var speech: Task<Void, Never>?
+
+        func start() async throws -> AsyncThrowingStream<VoiceEvent, any Error> {
+            let (events, output) = AsyncThrowingStream.makeStream(of: VoiceEvent.self)
+            self.output = output
+            speech = Task {
+                let words = "Dame tres ideas para cenar rápido hoy".split(separator: " ")
+                for step in 0..<400 where !Task.isCancelled {
+                    output.yield(.level(Float(0.45 + 0.4 * sin(Double(step) * 0.55))))
+                    if step > 18, (step - 18) % 3 == 0 { output.yield(.text(words.prefix((step - 18) / 3).joined(separator: " "))) }
+                    try? await Task.sleep(for: .milliseconds(50))
+                }
+            }
+            return events
+        }
+
+        func finish() {
+            speech?.cancel()
+            output?.finish()
+        }
+
+        func stop() { finish() }
+    }
+#endif
