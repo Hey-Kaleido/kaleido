@@ -59,6 +59,10 @@ Models only propose; saving anything waits for a yes. See `legal/` for privacy, 
 
 See [CONTRIBUTING.md](CONTRIBUTING.md). Report vulnerabilities in private, as [SECURITY.md](SECURITY.md) explains.
 
+## Support
+
+Kaleido is free. If it helps you, you can [support its development](https://buy.stripe.com/fZucN66v69rX6ohf5Hg3600) with a one-time payment. It unlocks nothing: everyone gets the same app.
+
 ## License
 
 The code is [GPL-3.0](LICENSE). The name Kaleido and its logo are not covered by it: a modified version needs its own name and icon. Host Grotesk is under the [Open Font License](brand/fonts/OFL.txt).
