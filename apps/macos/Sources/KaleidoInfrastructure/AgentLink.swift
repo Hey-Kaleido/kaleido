@@ -16,11 +16,21 @@ public final class AgentLink: AgentObserver {
 public enum AgentFiles {
     private static let folder = URL.applicationSupportDirectory.appending(path: "Kaleido")
 
+    /// Socket of a debug build that must not touch the user's own agents.
+    private static var isolated: String? {
+        #if DEBUG
+            ProcessInfo.processInfo.environment["KALEIDO_SOCKET"]
+        #else
+            nil
+        #endif
+    }
+
+    /// True when the app runs apart from the agents the user connected.
+    public static var isIsolated: Bool { isolated != nil }
+
     /// Socket shared with hook processes.
     public static var socket: String {
-        #if DEBUG
-            if let isolated = ProcessInfo.processInfo.environment["KALEIDO_SOCKET"] { return isolated }
-        #endif
+        if let isolated { return isolated }
         return folder.appending(path: "agents.sock").path
     }
 

@@ -110,9 +110,17 @@
         }
 
         private static func captureSettings(_ model: AppModel, _ folder: URL) async {
+            model.presence.settings.workHoursEnabled = true
+            await showSettings { window, page in
+                window.level = .floating
+                await shoot(window, folder, "5-settings-\(page)")
+            }
+        }
+
+        /// Opens the real settings window and visits each page.
+        static func showSettings(_ visit: (NSWindow, String) async -> Void) async {
             let saved = UserDefaults.standard.string(forKey: SettingsPage.key)
             defer { UserDefaults.standard.set(saved, forKey: SettingsPage.key) }
-            model.presence.settings.workHoursEnabled = true
             let opener = NSWindow(contentRect: .zero, styleMask: .borderless, backing: .buffered, defer: false)
             opener.isReleasedWhenClosed = false
             opener.contentView = NSHostingView(rootView: SettingsOpener())
@@ -121,12 +129,11 @@
             guard let window = NSApp.windows.first(where: { $0.identifier?.rawValue.contains("Settings") == true }) else {
                 return print("no settings window", NSApp.windows.map { $0.identifier?.rawValue ?? "-" })
             }
-            window.level = .floating
             window.orderFrontRegardless()
             for page in SettingsPage.allCases {
                 UserDefaults.standard.set(page.rawValue, forKey: SettingsPage.key)
                 try? await Task.sleep(for: .seconds(0.8))
-                await shoot(window, folder, "5-settings-\(page.rawValue)")
+                await visit(window, page.rawValue)
             }
             window.close()
             opener.close()
@@ -187,32 +194,5 @@
         @Environment(\.openSettings) private var openSettings
 
         var body: some View { Color.clear.onAppear { openSettings() } }
-    }
-
-    /// Pretends to hear a question, for snapshots.
-    final class SampleVoice: VoiceInput {
-        private var output: AsyncThrowingStream<VoiceEvent, any Error>.Continuation?
-        private var speech: Task<Void, Never>?
-
-        func start() async throws -> AsyncThrowingStream<VoiceEvent, any Error> {
-            let (events, output) = AsyncThrowingStream.makeStream(of: VoiceEvent.self)
-            self.output = output
-            speech = Task {
-                let words = "Dame tres ideas para cenar rápido hoy".split(separator: " ")
-                for step in 0..<400 where !Task.isCancelled {
-                    output.yield(.level(Float(0.45 + 0.4 * sin(Double(step) * 0.55))))
-                    if step > 18, (step - 18) % 3 == 0 { output.yield(.text(words.prefix((step - 18) / 3).joined(separator: " "))) }
-                    try? await Task.sleep(for: .milliseconds(50))
-                }
-            }
-            return events
-        }
-
-        func finish() {
-            speech?.cancel()
-            output?.finish()
-        }
-
-        func stop() { finish() }
     }
 #endif

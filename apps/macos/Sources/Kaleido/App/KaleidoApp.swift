@@ -57,6 +57,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self?.controller.retire()
         }
         #if DEBUG
+            if Stage.runIfRequested(model: model, controller: controller) { return }
             if DebugSnapshot.runIfRequested(model: model, controller: controller) { return }
         #endif
         welcome.isCompleted ? controller.show() : welcome.show()

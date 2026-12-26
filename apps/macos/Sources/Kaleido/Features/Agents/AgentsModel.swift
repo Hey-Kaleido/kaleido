@@ -116,7 +116,7 @@ final class AgentsModel {
 
     /// Connected agents run a copy of the hook, which must match this version of the app.
     private func updateHook() {
-        guard !connected.isEmpty else { return }
+        guard !connected.isEmpty, !AgentFiles.isIsolated else { return }
         do {
             let hook = try AgentFiles.installHook()
             if connected.contains(.openCode) { try AgentIntegration(kind: .openCode, home: home).install(hook: hook) }

@@ -39,36 +39,20 @@ final class AppModel {
     @ObservationIgnored private var tasks: [Task<Void, Never>] = []
     @ObservationIgnored private var awakeKey: GlobalHotkey?
 
-    /// Snapshots use sample data, which must never reach the user's own.
-    private static var storage: UserDefaults {
-        #if DEBUG
-            if ProcessInfo.processInfo.arguments.contains("--snapshots"), let samples = UserDefaults(suiteName: "com.heykaleido.snapshots") {
-                return samples
-            }
-        #endif
-        return .standard
-    }
-
-    private static var voice: any VoiceInput {
-        #if DEBUG
-            if ProcessInfo.processInfo.arguments.contains("--snapshots") { return SampleVoice() }
-        #endif
-        return LocalVoiceInput()
-    }
-
     /// Builds every feature and starts the background work.
     init() {
-        core = KaleidoCore(host: MacHost(defaults: Self.storage))
+        let adapters = Adapters.current
+        core = KaleidoCore(host: MacHost(defaults: adapters.storage))
         notices = NoticesModel(core: core)
         presence = PresenceModel(core: core)
         week = WeekModel(core: core)
-        day = DayModel(core: core, store: EventKitAgenda())
-        music = MusicModel(core: core, player: SystemMusicPlayer())
+        day = DayModel(core: core, store: adapters.agenda)
+        music = MusicModel(core: core, player: adapters.player)
         timer = TimerModel(core: core)
         brain = BrainModel(core: core, presence: presence, secrets: KeychainStore())
         assistant = AssistantModel(
             core: core, presence: presence, day: day, music: music, timer: timer, brain: brain, tools: MacTools(),
-            copied: { NSPasteboard.general.string(forType: .string) }, voice: Self.voice)
+            copied: { NSPasteboard.general.string(forType: .string) }, voice: adapters.voice)
         connect()
         tasks = [
             Task { [weak self] in
