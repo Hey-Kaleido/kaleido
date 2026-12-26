@@ -248,6 +248,8 @@ final class AssistantModel {
             await submit()
         } catch VoiceError.notAllowed {
             feedback = Feedback(text: String(localized: "Allow the microphone in Settings to talk to Kaleido."), isProblem: true)
+        } catch VoiceError.unavailable {
+            feedback = Feedback(text: String(localized: "This Mac cannot turn speech into text. Type it instead."), isProblem: true)
         } catch VoiceError.unsupported {
             feedback = Feedback(text: String(localized: "This Mac cannot transcribe your language."), isProblem: true)
         } catch {

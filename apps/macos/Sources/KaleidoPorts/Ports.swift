@@ -96,6 +96,8 @@ public enum VoiceError: Error {
     case notAllowed
     /// This computer cannot transcribe the language.
     case unsupported
+    /// This computer cannot transcribe at all.
+    case unavailable
 }
 
 /// Turns speech into text on this computer.

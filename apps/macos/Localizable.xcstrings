@@ -2626,6 +2626,16 @@
         }
       }
     },
+    "This Mac cannot turn speech into text. Type it instead.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta Mac no puede convertir voz en texto. Escríbelo."
+          }
+        }
+      }
+    },
     "This Mac has no battery.": {
       "localizations": {
         "es": {

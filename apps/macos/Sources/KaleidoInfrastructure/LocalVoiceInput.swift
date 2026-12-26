@@ -25,6 +25,7 @@ public final class LocalVoiceInput: VoiceInput {
     /// Asks for the microphone, downloads the language if needed and starts listening.
     public func start() async throws -> AsyncThrowingStream<VoiceEvent, any Error> {
         stop()
+        guard SpeechTranscriber.isAvailable else { throw VoiceError.unavailable }
         guard await AVCaptureDevice.requestAccess(for: .audio) else { throw VoiceError.notAllowed }
         let transcribers = try await Self.ready()
         let modules = transcribers.map(\.module)
