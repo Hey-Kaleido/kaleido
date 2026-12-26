@@ -26,13 +26,16 @@ jobs:
         run: |
           ./scripts/bundle-macos.sh
           codesign --verify --deep --strict dist/Kaleido.app
+          ./scripts/dmg-macos.sh "dist/Kaleido-$GITHUB_REF_NAME-macos-arm64.dmg"
           cd dist
           ditto -c -k --keepParent Kaleido.app "Kaleido-$GITHUB_REF_NAME-macos-arm64.zip"
-          shasum -a 256 ./*.zip | sed 's# \./# #' > SHA256SUMS.txt
+          shasum -a 256 ./*.dmg ./*.zip | sed 's# \./# #' > SHA256SUMS.txt
       - uses: actions/attest-build-provenance@v3
         with:
-          subject-path: dist/*.zip
+          subject-path: |
+            dist/*.dmg
+            dist/*.zip
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" dist/*.zip dist/SHA256SUMS.txt --verify-tag --prerelease --title "Kaleido ${GITHUB_REF_NAME#v}" --notes-file "docs/releases/$GITHUB_REF_NAME.md"
+        run: gh release create "$GITHUB_REF_NAME" dist/*.dmg dist/*.zip dist/SHA256SUMS.txt --verify-tag --prerelease --title "Kaleido ${GITHUB_REF_NAME#v}" --notes-file "docs/releases/$GITHUB_REF_NAME.md"
