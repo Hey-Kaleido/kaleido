@@ -1,0 +1,99 @@
+import Foundation
+import KaleidoCore
+import KaleidoPorts
+
+/// Follows whatever the system says is playing, web videos included.
+///
+/// The system service is private, so the players' own scripting takes over if a macOS update removes it.
+@MainActor
+public final class SystemMusicPlayer: MusicPlayer {
+    /// Called when the media or its state changes.
+    public var onChange: ((MediaReading?) -> Void)?
+    private let scripted = ScriptedMusicPlayer()
+    private var reading: MediaReading?
+    private var isAvailable = false
+    private var watcher: Task<Void, Never>?
+    private static let script = String(decoding: PackageResources.now_playing_js, as: UTF8.self)
+
+    /// Starts following; needs no permission.
+    public init() {
+        scripted.onChange = { [weak self] in
+            if self?.isAvailable == false { self?.onChange?($0) }
+        }
+        watcher = Task { [weak self] in
+            var served = true
+            while served, !Task.isCancelled {
+                served = await Self.follow { self?.received($0) }
+                self?.isAvailable = false
+                try? await Task.sleep(for: .seconds(5))
+            }
+        }
+    }
+
+    /// Controls the active media, or opens a player when there is none.
+    public func send(_ command: PlayerCommand) async throws {
+        guard isAvailable, let current = reading else { return try await scripted.send(command) }
+        let (words, next): ([String], MediaReading?) =
+            switch command {
+            case .play: (["play"], current.with(isPlaying: true, position: position(of: current)))
+            case .pause: (["pause"], current.with(isPlaying: false, position: position(of: current)))
+            case .next: (["next"], nil)
+            case .previous: (["previous"], nil)
+            case .seek(let seconds): (["seek", String(max(0, seconds))], current.with(isPlaying: current.isPlaying, position: max(0, seconds)))
+            }
+        try await OSAScript.run(["-l", "JavaScript", "-e", Self.script, "send"] + words)
+        // The next reading takes up to a second; show the expected result meanwhile.
+        if let next, reading == current { onChange?(next) }
+    }
+
+    /// Cover of a song from Music or Spotify, if the user already allowed automation.
+    public func artwork(for media: MediaReading) async -> Data? { await scripted.artwork(for: media) }
+
+    private func position(of media: MediaReading) -> TimeInterval {
+        media.isPlaying ? media.position + Date.now.timeIntervalSince1970 - media.measuredAt : media.position
+    }
+
+    private func received(_ next: MediaReading?) {
+        isAvailable = true
+        reading = next
+        onChange?(next)
+    }
+
+    /// Reads until the helper ends. Returns false when it never worked.
+    private static func follow(_ report: (MediaReading?) -> Void) async -> Bool {
+        let process = Process(), output = Pipe()
+        process.executableURL = URL(filePath: "/usr/bin/osascript")
+        process.arguments = ["-l", "JavaScript", "-e", script]
+        process.standardOutput = output
+        process.standardError = FileHandle.nullDevice
+        guard (try? process.run()) != nil else { return false }
+        defer { process.terminate() }
+        var served = false
+        do {
+            for try await line in output.fileHandleForReading.bytes.lines {
+                let wire = try JSONDecoder().decode(Wire?.self, from: Data(line.utf8))
+                served = true
+                report(wire?.reading)
+            }
+        } catch {
+            return served
+        }
+        return served
+    }
+}
+
+private struct Wire: Decodable {
+    let app: String
+    let title: String
+    let artist: String
+    let isPlaying: Bool
+    let duration: Double
+    let position: Double
+    let measuredAt: Double?
+
+    var reading: MediaReading {
+        MediaReading(
+            appId: app, title: title, artist: artist, isPlaying: isPlaying, duration: duration, position: position,
+            measuredAt: measuredAt ?? Date.now.timeIntervalSince1970)
+    }
+}
