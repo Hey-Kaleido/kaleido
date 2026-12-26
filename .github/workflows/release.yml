@@ -5,24 +5,24 @@ on:
     tags: ["v*"]
 
 permissions:
-  actions: read
-  contents: write
-  id-token: write
-  attestations: write
+  contents: read
 
 jobs:
-  macos:
-    name: Build and publish for macOS
+  build:
+    name: Build and sign for macOS
     runs-on: xcode-27
     environment: release
     timeout-minutes: 40
-    env:
-      GH_TOKEN: ${{ github.token }}
+    permissions:
+      actions: read
+      contents: read
     steps:
       - uses: actions/checkout@v5
       - name: Match the tag with the app's version
         run: test "v$(plutil -extract CFBundleShortVersionString raw apps/macos/Info.plist)" = "$GITHUB_REF_NAME"
       - name: Require a passed check of this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: test "$(gh run list --workflow check.yml --commit "$GITHUB_SHA" --status success --json databaseId --jq length)" -gt 0
       - uses: actions/cache/restore@v6
         with:
@@ -31,27 +31,73 @@ jobs:
             target
           key: macos-${{ hashFiles('Cargo.lock') }}
           restore-keys: macos-
-      - name: Build the core and its bindings
-        run: ./scripts/build-core-macos.sh
       - name: Import the signing identity
         env:
           SIGNING_P12: ${{ secrets.SIGNING_P12 }}
           SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
         run: ./scripts/import-signing-macos.sh
-      - name: Package
+      - name: Build and package for each processor
         env:
           SIGN_IDENTITY: Eduardo Gonzalez Gonzalez (heykaleido.com)
         run: |
-          ./scripts/bundle-macos.sh
-          codesign --verify --deep --strict dist/Kaleido.app
-          ./scripts/dmg-macos.sh "dist/Kaleido-macos-arm64.dmg"
-          cd dist
-          ditto -c -k --keepParent Kaleido.app "Kaleido-macos-arm64.zip"
-          shasum -a 256 ./*.dmg ./*.zip | sed 's# \./# #' > SHA256SUMS.txt
+          rustup target add x86_64-apple-darwin
+          for arch in arm64 x86_64; do
+            export ARCH="$arch"
+            ./scripts/build-core-macos.sh
+            ./scripts/bundle-macos.sh
+            codesign --verify --deep --strict dist/Kaleido.app
+            ./scripts/dmg-macos.sh "dist/Kaleido-macos-$arch.dmg"
+          done
+      - uses: actions/upload-artifact@v7
+        with:
+          name: images
+          path: dist/*.dmg
+          retention-days: 1
+
+  open:
+    name: Open it on ${{ matrix.arch }}
+    needs: build
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 10
+    strategy:
+      matrix:
+        include:
+          - { arch: x86_64, runner: macos-26-intel }
+          - { arch: arm64, runner: macos-26 }
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: images
+      - name: The app stays open
+        run: |
+          hdiutil attach -quiet -nobrowse -readonly -mountpoint "$RUNNER_TEMP/image" "Kaleido-macos-${{ matrix.arch }}.dmg"
+          test "$(uname -m)" = "${{ matrix.arch }}"
+          "$RUNNER_TEMP/image/Kaleido.app/Contents/MacOS/Kaleido" &
+          sleep 15
+          kill -0 $!
+          kill $!
+
+  publish:
+    name: Publish
+    needs: open
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v8
+        with:
+          name: images
+          path: dist
       - uses: actions/attest-build-provenance@v3
         with:
-          subject-path: |
-            dist/*.dmg
-            dist/*.zip
+          subject-path: dist/*.dmg
       - name: Publish
-        run: gh release create "$GITHUB_REF_NAME" dist/*.dmg dist/*.zip dist/SHA256SUMS.txt --verify-tag --latest --title "Kaleido ${GITHUB_REF_NAME#v}" --notes-file "docs/releases/$GITHUB_REF_NAME.md"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          (cd dist && sha256sum -- *.dmg > SHA256SUMS.txt)
+          gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --latest --title "Kaleido ${GITHUB_REF_NAME#v}" --notes-file "docs/releases/$GITHUB_REF_NAME.md"
