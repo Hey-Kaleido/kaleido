@@ -1,0 +1,10 @@
+Kaleido includes the following open-source software. Thank you to everyone who wrote it.
+{{#each licenses}}
+
+------------------------------------------------------------
+{{{name}}}
+Used by: {{#each used_by}}{{{crate.name}}} {{crate.version}}{{#unless @last}}, {{/unless}}{{/each}}
+------------------------------------------------------------
+
+{{{text}}}
+{{/each}}

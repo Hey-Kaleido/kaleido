@@ -1,0 +1,57 @@
+# Aviso de privacidad
+
+Última actualización: 26 de diciembre de 2026.
+
+Kaleido no tiene cuentas, servidores ni analítica. No podemos ver lo que haces con la app, porque no se nos envía nada.
+
+## Tus claves API
+
+- La clave que agregas se guarda en el Llavero de tu Mac, cifrada por macOS. No se sincroniza con iCloud.
+- Se envía a un solo lugar: el proveedor que elegiste, para responderte. Ajustes, Asistente muestra la dirección exacta antes de que la guardes.
+- Cada clave pertenece a una dirección. Si cambias la dirección, Kaleido no envía ahí la clave anterior.
+- Kaleido rechaza direcciones sin cifrado, salvo que el servidor esté en tu propia Mac, y no sigue redirecciones de otros servidores que agregues.
+- Nunca recibimos, guardamos ni vemos tus claves. Puedes borrar una cuando quieras en Ajustes, Asistente.
+
+## Qué se envía cuando responde un modelo
+
+Está apagado hasta que lo actives. Cuando preguntas algo que no es un comando incluido, Kaleido envía a tu proveedor:
+
+- tus palabras, hasta seis preguntas y respuestas recientes de la misma conversación, y la fecha y hora;
+- el texto que copiaste, solo cuando preguntas por él, por ejemplo "resume lo que copié".
+
+Si eliges Claude Code, ese mismo texto va al Claude Code instalado en tu Mac, que lo envía a Anthropic con su propia sesión. Kaleido apaga sus herramientas, así que no puede abrir tus archivos, y nunca ve su token.
+
+Tu calendario, recordatorios, archivos, nombre, audio del micrófono y pantalla nunca se envían. El proveedor trata lo que recibe según su propia política y puede conservarlo un tiempo. Para Claude, consulta el [centro de privacidad de Anthropic](https://privacy.claude.com). Para otros servidores, lee su política antes de agregarlos.
+
+## Qué se queda en tu Mac
+
+- Tus ajustes, incluido el nombre con el que quieres que te llame.
+- Un diario semanal que guarda qué tipo de cosa terminaste y cuándo, nunca su contenido.
+- Tu calendario y recordatorios, que Kaleido lee a través de macOS y no copia a ningún otro lugar.
+- Tu voz, que macOS transcribe en esta Mac. No se guarda audio.
+- El espejo de la cámara, que nunca se graba.
+- La actividad de tus agentes de programación y el nombre de sus sesiones, que llega a Kaleido por una conexión privada dentro de tu Mac.
+- La conversación con un modelo, que vive en memoria y se olvida tras diez minutos sin preguntas o al salir.
+
+## Otras conexiones
+
+- La portada de una canción de Spotify se descarga de la dirección que da Spotify.
+- macOS puede descargar los modelos de voz de Apple para los idiomas de los ajustes de tu Mac.
+- Una búsqueda web abre Google en tu navegador, una de video abre YouTube y un lugar abre Mapas de Apple. Esos servicios reciben tu búsqueda.
+- Preguntar a un agente de programación lo abre en tu terminal con tu pregunta. Desde ahí aplican sus propios términos.
+
+## Permisos
+
+Kaleido pide cada permiso cuando usas su función: calendario, recordatorios, micrófono, cámara, automatización de otras apps y Accesibilidad. Accesibilidad sirve para mover el puntero un pixel, de modo que las apps de chat te vean activo, y, si lo activas, para notar que mantienes la tecla Opción derecha. Las teclas que escribes nunca se guardan ni se envían. Puedes retirar cualquier permiso en Ajustes del Sistema.
+
+## Borrar todo
+
+- Quita tus claves en Ajustes, Asistente, y desconecta tus agentes en Ajustes, Agentes.
+- Cierra Kaleido y borra la carpeta "Kaleido" dentro de Librería, Application Support.
+- Ejecuta "defaults delete com.heykaleido.mac" en Terminal para borrar ajustes y diario.
+
+Como no tenemos datos personales tuyos, no hay nada que podamos consultar, corregir, borrar o vender, ni datos sobre los que ejercer derechos ARCO ante nosotros. Si eso cambia algún día, primero cambiará esta página y Kaleido te preguntará.
+
+## Contacto
+
+Eduardo Gonzalez Gonzalez, hi@heykaleido.com.

@@ -1,0 +1,57 @@
+# Privacy
+
+Last updated: December 26, 2026.
+
+Kaleido has no accounts, no servers and no analytics. We cannot see what you do with it, because nothing is sent to us.
+
+## Your API keys
+
+- A key you add is stored in the Keychain of your Mac, encrypted by macOS. It does not sync to iCloud.
+- It is sent to one place only: the provider you chose, to answer you. Settings, Assistant shows the exact address before you save it.
+- Each key belongs to one address. If you change the address, Kaleido does not send the old key there.
+- Kaleido refuses addresses without encryption, unless the server runs on your own Mac, and it does not follow redirects of other servers you add.
+- We never receive, store or see your keys. You can erase one at any time in Settings, Assistant.
+
+## What is sent when a model answers
+
+This is off until you turn it on. When you ask something that is not a built-in command, Kaleido sends to your provider:
+
+- your words, up to six recent questions and answers of the same conversation, and the current date and time;
+- the text you copied, only when you ask about it, for example "summarize what I copied".
+
+If you choose Claude Code, the same text goes to the Claude Code installed on your Mac, which sends it to Anthropic with its own session. Kaleido turns off its tools, so it cannot open your files, and never sees its token.
+
+Your calendar, reminders, files, name, microphone audio and screen are never sent. The provider handles what it receives under its own policy and may keep it for some time. For Claude, see the [Anthropic privacy center](https://privacy.claude.com). For other servers, read their policy before you add them.
+
+## What stays on your Mac
+
+- Your settings, including the name you want to be called.
+- A weekly journal that stores what kind of thing you finished and when, never its content.
+- Your calendar and reminders, which Kaleido reads through macOS and does not copy anywhere else.
+- Your voice, which macOS transcribes on this Mac. No audio is saved.
+- The camera mirror, which is never recorded.
+- The activity of your coding agents and the names of their sessions, which reaches Kaleido through a private connection inside your Mac.
+- The conversation with a model, which lives in memory and is forgotten after ten minutes without questions or when you quit.
+
+## Other connections
+
+- The cover of a Spotify song is downloaded from the address Spotify gives.
+- macOS may download Apple's speech models for the languages in your Mac's settings.
+- A web search opens Google in your browser, a video search opens YouTube, and a place opens Apple Maps. Those services receive your search.
+- Asking a coding agent opens it in your terminal with your question. From there its own terms apply.
+
+## Permissions
+
+Kaleido asks for each permission when you use its feature: calendar, reminders, microphone, camera, automation of other apps, and Accessibility. Accessibility is used to move the pointer one pixel so chat apps see you as active and, if you turn it on, to notice when you hold the right Option key. Keys you type are never stored or sent. You can withdraw any permission in System Settings.
+
+## Erasing everything
+
+- Remove your keys in Settings, Assistant, and disconnect your agents in Settings, Agents.
+- Quit Kaleido and delete the folder "Kaleido" inside Library, Application Support.
+- Run "defaults delete com.heykaleido.mac" in Terminal to erase settings and journal.
+
+Since we hold no personal data about you, there is nothing for us to access, correct, delete or sell. If that ever changes, this page will change first and Kaleido will ask you.
+
+## Contact
+
+Eduardo Gonzalez Gonzalez, hi@heykaleido.com.
