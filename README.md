@@ -9,7 +9,7 @@ All your little tools in one piece, at the top of your screen. Ask in English or
 - **Your coding agents** report here: Claude Code, Codex, Cursor, Antigravity and OpenCode.
 - **No account, no servers, no analytics.** Keys stay in your Keychain.
 
-[Download the early preview](https://github.com/Hey-Kaleido/kaleido/releases/latest/download/Kaleido-macos-arm64.dmg), or see all [releases](https://github.com/Hey-Kaleido/kaleido/releases). It needs macOS 26 and Apple silicon, and it is not notarized by Apple yet: the release notes explain how to open it. [Windows and Linux](docs/platforms.md) are planned.
+Download the early preview for [Apple silicon](https://github.com/Hey-Kaleido/kaleido/releases/latest/download/Kaleido-macos-arm64.dmg) or [Intel](https://github.com/Hey-Kaleido/kaleido/releases/latest/download/Kaleido-macos-x86_64.dmg), or see all [releases](https://github.com/Hey-Kaleido/kaleido/releases). It needs macOS 26, and it is not notarized by Apple yet: the release notes explain how to open it. [Windows and Linux](docs/platforms.md) are planned.
 
 | Your day | Your agents ask first |
 | --- | --- |
@@ -24,7 +24,7 @@ All your little tools in one piece, at the top of your screen. Ask in English or
 | `crates/kaleido-agents` | Local bridge with the hooks of Claude Code, Codex, Cursor and Antigravity, and a plugin for OpenCode |
 | `crates/kaleido-brain` | Optional answers: the user's Claude Code, the Claude API or any compatible server |
 | `crates/kaleido-ffi` | UniFFI bridge for the native apps |
-| `apps/macos` | SwiftUI app (macOS 26+, Apple silicon) |
+| `apps/macos` | SwiftUI app (macOS 26+, Apple silicon and Intel) |
 | `design/tokens.json` | Shared colors, sizes and motion |
 | `docs/platforms.md` | The plan for Windows and Linux |
 | `brand` | Logo generator, its open font and rendered assets |
@@ -39,7 +39,7 @@ Requires Rust and Xcode 27 or later. The compiler in Xcode 26 crashes on this pr
 ./scripts/bundle-macos.sh            # dist/Kaleido.app
 ```
 
-After changing Rust code, run `build-core-macos.sh` again. Without `SIGN_IDENTITY` the app is ad-hoc signed and macOS may ask for permissions again after each build.
+After changing Rust code, run `build-core-macos.sh` again. Set `ARCH=x86_64` in the first and last script to build for Intel. Without `SIGN_IDENTITY` the app is ad-hoc signed and macOS may ask for permissions again after each build.
 
 ## Now playing
 
