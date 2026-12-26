@@ -1,0 +1,40 @@
+name: Check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  core:
+    name: Core on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v5
+      - name: Lint
+        run: cargo clippy --locked -p kaleido-domain -p kaleido-application -p kaleido-brain -p kaleido-agents --all-targets
+      - name: Test
+        run: cargo test --locked -p kaleido-domain -p kaleido-application -p kaleido-brain -p kaleido-agents
+
+  macos:
+    name: App on macOS
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build the core and its bindings
+        run: ./scripts/build-core-macos.sh
+      - name: Lint and test
+        run: ./scripts/check.sh
