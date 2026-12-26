@@ -1,0 +1,276 @@
+use crate::ports::{Clock, JournalStore, PresenceKeeper, RunningApps, SettingsStore, SleepGuard};
+use jiff::{Timestamp, ToSpan};
+use kaleido_domain::{Conversation, Prompt, Reply, DayMosaic, Journal, PieceKind, Inbox, Notice, NoticeKind, AwakeReason, AwakeSpan, AwakeState, Command, MediaReading, Meeting, NowPlaying, PillFocus, PillInputs, Settings, TimerState, interpret, next_meeting, pill_focus, remaining_today};
+
+/// Owns the awake session and the user's settings.
+pub struct Engine<P> {
+    ports: P,
+    settings: Settings,
+    manual: Option<Option<Timestamp>>,
+    held: Option<bool>,
+    state: AwakeState,
+    timer: TimerState,
+    agents_working: bool,
+    media: Option<NowPlaying>,
+    meetings: Vec<Meeting>,
+    inbox: Inbox,
+    journal: Journal,
+    conversation: Conversation,
+}
+
+impl<P: Clock + SleepGuard + PresenceKeeper + RunningApps + SettingsStore + JournalStore> Engine<P> {
+    /// Loads settings and applies any rule that already holds.
+    pub fn new(ports: P) -> Self {
+        let settings = ports.load();
+        let journal = ports.load_journal();
+        let mut engine = Self {
+            ports,
+            settings,
+            manual: None,
+            held: None,
+            state: AwakeState::default(),
+            timer: TimerState::Off,
+            agents_working: false,
+            media: None,
+            meetings: Vec::new(),
+            inbox: Inbox::default(),
+            journal,
+            conversation: Conversation::default(),
+        };
+        engine.evaluate();
+        engine
+    }
+
+    /// Result of the last evaluation.
+    pub fn state(&self) -> &AwakeState {
+        &self.state
+    }
+
+    /// Current preferences.
+    pub fn settings(&self) -> &Settings {
+        &self.settings
+    }
+
+    /// Saves preferences and applies them at once.
+    pub fn update_settings(&mut self, settings: Settings) {
+        self.ports.save(&settings);
+        self.settings = settings;
+        self.evaluate();
+    }
+
+    /// Starts a manual session and remembers its span.
+    pub fn start(&mut self, span: AwakeSpan) {
+        self.manual = Some(span.deadline(&self.ports.now()));
+        self.update_settings(Settings { last_span: span, ..self.settings.clone() });
+    }
+
+    /// Ends the manual session. Rules that still apply keep the machine awake.
+    pub fn stop(&mut self) {
+        self.manual = None;
+        self.evaluate();
+    }
+
+    /// Moves the end of a timed session later. Does nothing to an open-ended one.
+    pub fn extend(&mut self) {
+        if let Some(Some(until)) = self.manual {
+            self.manual = Some(until.checked_add(i64::from(self.settings.extend_minutes).minutes()).ok());
+            self.evaluate();
+        }
+    }
+
+    /// Ends the manual session, or repeats the last one.
+    pub fn toggle(&mut self) {
+        if self.manual.is_some() { self.stop() } else { self.start(self.settings.last_span) }
+    }
+
+    /// Call about once per second.
+    pub fn tick(&mut self) {
+        self.evaluate();
+        let idle_limit = f64::from(self.settings.presence_idle_seconds);
+        if self.state.presence_active && self.ports.is_authorized() && self.ports.seconds_since_input() >= idle_limit {
+            self.ports.nudge();
+        }
+    }
+
+    /// Understands a sentence without executing it.
+    pub fn interpret(&self, input: &str) -> Command {
+        interpret(input, &self.ports.now())
+    }
+
+    /// Builds the request for a question the commands do not cover.
+    pub fn ask(&mut self, question: String, copied: Option<&str>) -> Prompt {
+        self.conversation.ask(question, copied, &self.settings.brain, &self.ports.now())
+    }
+
+    /// Reads the model's answer. A proposal is returned, never carried out.
+    pub fn answer(&mut self, question: String, answer: &str, about_copied: bool) -> Reply {
+        self.conversation.answer(question, answer, about_copied, &self.ports.now())
+    }
+
+    /// Forgets the conversation.
+    pub fn forget_conversation(&mut self) {
+        self.conversation.clear();
+    }
+
+    /// Current countdown.
+    pub fn timer(&self) -> TimerState {
+        self.timer
+    }
+
+    /// Starts a countdown, replacing any other.
+    pub fn start_timer(&mut self, minutes: u32) {
+        self.timer = TimerState::start(minutes, self.ports.now().timestamp());
+    }
+
+    /// Pauses or resumes the countdown.
+    pub fn toggle_timer(&mut self) {
+        let now = self.ports.now().timestamp();
+        self.timer = match self.timer {
+            TimerState::Running { .. } => self.timer.pause(now),
+            other => other.resume(now),
+        };
+    }
+
+    /// Cancels the countdown.
+    pub fn stop_timer(&mut self) {
+        self.timer = TimerState::Off;
+    }
+
+    /// True once, when the timer runs out.
+    pub fn take_finished_timer(&mut self) -> bool {
+        let due = self.timer.is_due(self.ports.now().timestamp());
+        if due {
+            self.timer = TimerState::Off;
+            self.record_piece(PieceKind::Focus);
+        }
+        due
+    }
+
+    /// Reports whether any coding agent is working.
+    pub fn set_agents_working(&mut self, working: bool) {
+        self.agents_working = working;
+        self.evaluate();
+    }
+
+    /// Stores what the system says is playing and returns the clean version.
+    pub fn record_media(&mut self, reading: Option<MediaReading>) -> Option<&NowPlaying> {
+        self.media = reading.and_then(NowPlaying::new);
+        self.media.as_ref()
+    }
+
+    /// Replaces the known calendar events.
+    pub fn set_meetings(&mut self, meetings: Vec<Meeting>) {
+        self.meetings = meetings;
+    }
+
+    /// The next timed event, including one that began moments ago.
+    pub fn next_meeting(&self) -> Option<&Meeting> {
+        next_meeting(&self.meetings, self.ports.now().timestamp())
+    }
+
+    /// Events of today that have not ended.
+    pub fn remaining_meetings(&self) -> Vec<&Meeting> {
+        remaining_today(&self.meetings, &self.ports.now())
+    }
+
+    /// Keeps news until the user dismisses it.
+    pub fn post_notice(&mut self, kind: NoticeKind, source: String, subject: String, detail: String) {
+        self.inbox.post(Notice { id: 0, kind, source, subject, detail, at: self.ports.now().timestamp(), is_seen: false });
+    }
+
+    /// News not dismissed yet, newest first.
+    pub fn notices(&self) -> Vec<Notice> {
+        self.inbox.notices(self.ports.now().timestamp())
+    }
+
+    /// Marks all news as seen without removing it.
+    pub fn mark_notices_seen(&mut self) {
+        self.inbox.mark_seen();
+    }
+
+    /// Removes one notice.
+    pub fn dismiss_notice(&mut self, id: u64) {
+        self.inbox.dismiss(id);
+    }
+
+    /// Removes a "waits in the terminal" notice once its agent moves on.
+    pub fn resolve_notice(&mut self, source: &str) {
+        self.inbox.resolve(source);
+    }
+
+    /// Removes all news.
+    pub fn clear_notices(&mut self) {
+        self.inbox.clear();
+    }
+
+    /// Remembers that something got done.
+    pub fn record_piece(&mut self, kind: PieceKind) {
+        if self.journal.record(kind, &self.ports.now()) {
+            self.ports.save_journal(&self.journal);
+        }
+    }
+
+    /// Takes back today's latest piece of a kind.
+    pub fn undo_piece(&mut self, kind: PieceKind) {
+        self.journal.undo(kind, &self.ports.now());
+        self.ports.save_journal(&self.journal);
+    }
+
+    /// What got done this week, Monday first.
+    pub fn week(&self) -> Vec<DayMosaic> {
+        self.journal.week(&self.ports.now())
+    }
+
+    /// True once a day, when the user is at the computer and wants a brief.
+    pub fn take_brief(&mut self) -> bool {
+        let is_here = self.ports.seconds_since_input() < 30.0;
+        let is_due = self.settings.daily_brief && is_here && self.journal.take_brief(&self.ports.now());
+        if is_due {
+            self.ports.save_journal(&self.journal);
+        }
+        is_due
+    }
+
+    /// Picks what the collapsed pill shows.
+    pub fn focus(&self, agent_needs_you: bool) -> PillFocus {
+        let inputs = PillInputs {
+            next_event_start: self.next_meeting().map(|meeting| meeting.start),
+            music_playing: self.media.as_ref().is_some_and(|media| media.reading.is_playing),
+            awake: self.state.is_awake(),
+            timer_on: self.timer != TimerState::Off,
+            agent_needs_you,
+            agents_working: self.agents_working,
+        };
+        pill_focus(inputs, self.ports.now().timestamp())
+    }
+
+    fn evaluate(&mut self) {
+        let now = self.ports.now();
+        if matches!(self.manual, Some(Some(until)) if until <= now.timestamp()) {
+            self.manual = None;
+        }
+        let mut reasons: Vec<_> = self.manual.map(|until| AwakeReason::Manual { until }).into_iter().collect();
+        if self.settings.app_rules_enabled {
+            let running = self.ports.ids();
+            let matching = self.settings.app_rules.iter().filter(|rule| running.contains(&rule.app_id));
+            reasons.extend(matching.map(|rule| AwakeReason::App { name: rule.name.clone() }));
+        }
+        if self.settings.work_hours_enabled && self.settings.work_hours.contains(&now) {
+            reasons.push(AwakeReason::WorkHours);
+        }
+        if self.settings.agents_keep_awake && self.agents_working {
+            reasons.push(AwakeReason::Agents);
+        }
+        let presence_active = self.settings.presence_enabled && !reasons.is_empty();
+        self.state = AwakeState { reasons, presence_active };
+
+        let wanted = self.state.is_awake().then_some(self.settings.keep_display_awake);
+        if wanted != self.held {
+            match wanted {
+                Some(display) => self.ports.hold(display),
+                None => self.ports.release(),
+            }
+            self.held = wanted;
+        }
+    }
+}

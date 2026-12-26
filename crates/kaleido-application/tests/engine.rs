@@ -1,0 +1,188 @@
+//! Awake engine against a simulated computer.
+use jiff::{ToSpan, ZonedDateTime, civil::date, tz::TimeZone};
+use std::{cell::{Cell, RefCell}, collections::HashSet, rc::Rc};
+use kaleido_application::{Clock, Engine, JournalStore, PresenceKeeper, RunningApps, SettingsStore, SleepGuard};
+use kaleido_domain::{AppRule, AwakeSpan, Journal, PieceKind, Settings};
+
+struct World {
+    now: RefCell<ZonedDateTime>,
+    log: RefCell<Vec<String>>,
+    idle: Cell<f64>,
+    authorized: Cell<bool>,
+    running: RefCell<HashSet<String>>,
+    saved: RefCell<Settings>,
+    journal: RefCell<Journal>,
+}
+
+#[derive(Clone)]
+struct Fake(Rc<World>);
+
+impl Fake {
+    fn new(settings: Settings) -> Self {
+        let now = date(2026, 12, 25).at(15, 0, 0, 0).to_zoned_datetime(TimeZone::UTC).unwrap();
+        Self(Rc::new(World {
+            now: RefCell::new(now),
+            log: RefCell::default(),
+            idle: Cell::new(0.0),
+            authorized: Cell::new(true),
+            running: RefCell::default(),
+            saved: RefCell::new(settings),
+            journal: RefCell::default(),
+        }))
+    }
+    fn advance(&self, minutes: i64) {
+        let next = self.0.now.borrow().checked_add(minutes.minutes()).unwrap();
+        *self.0.now.borrow_mut() = next;
+    }
+    fn log(&self) -> Vec<String> {
+        self.0.log.borrow().clone()
+    }
+}
+
+impl Clock for Fake {
+    fn now(&self) -> ZonedDateTime {
+        self.0.now.borrow().clone()
+    }
+}
+impl SleepGuard for Fake {
+    fn hold(&self, display: bool) {
+        self.0.log.borrow_mut().push(format!("hold display={display}"));
+    }
+    fn release(&self) {
+        self.0.log.borrow_mut().push("release".into());
+    }
+}
+impl PresenceKeeper for Fake {
+    fn is_authorized(&self) -> bool {
+        self.0.authorized.get()
+    }
+    fn seconds_since_input(&self) -> f64 {
+        self.0.idle.get()
+    }
+    fn nudge(&self) {
+        self.0.log.borrow_mut().push("nudge".into());
+    }
+}
+impl RunningApps for Fake {
+    fn ids(&self) -> HashSet<String> {
+        self.0.running.borrow().clone()
+    }
+}
+impl SettingsStore for Fake {
+    fn load(&self) -> Settings {
+        self.0.saved.borrow().clone()
+    }
+    fn save(&self, settings: &Settings) {
+        *self.0.saved.borrow_mut() = settings.clone();
+    }
+}
+impl JournalStore for Fake {
+    fn load_journal(&self) -> Journal {
+        self.0.journal.borrow().clone()
+    }
+    fn save_journal(&self, journal: &Journal) {
+        *self.0.journal.borrow_mut() = journal.clone();
+    }
+}
+
+#[test]
+fn a_timed_session_holds_once_and_releases_at_its_deadline() {
+    let world = Fake::new(Settings::default());
+    let mut engine = Engine::new(world.clone());
+    engine.start(AwakeSpan::Minutes(30));
+    engine.tick();
+    world.advance(29);
+    engine.tick();
+    assert!(engine.state().is_awake());
+    world.advance(1);
+    engine.tick();
+    assert!(!engine.state().is_awake());
+    assert_eq!(world.log(), ["hold display=true", "release"]);
+}
+
+#[test]
+fn presence_nudges_only_when_awake_idle_and_authorized() {
+    let world = Fake::new(Settings { presence_enabled: true, presence_idle_seconds: 60, ..Settings::default() });
+    let mut engine = Engine::new(world.clone());
+    world.0.idle.set(90.0);
+    engine.tick();
+    assert!(world.log().is_empty());
+    engine.start(AwakeSpan::Indefinite);
+    world.0.authorized.set(false);
+    engine.tick();
+    world.0.authorized.set(true);
+    engine.tick();
+    assert_eq!(world.log(), ["hold display=true", "nudge"]);
+}
+
+#[test]
+fn an_app_rule_outlives_a_manual_stop() {
+    let rule = AppRule { app_id: "us.zoom.xos".into(), name: "Zoom".into() };
+    let world = Fake::new(Settings { app_rules_enabled: true, app_rules: vec![rule], ..Settings::default() });
+    world.0.running.borrow_mut().insert("us.zoom.xos".into());
+    let mut engine = Engine::new(world.clone());
+    engine.start(AwakeSpan::Indefinite);
+    engine.stop();
+    assert!(engine.state().is_awake());
+    world.0.running.borrow_mut().clear();
+    engine.tick();
+    assert!(!engine.state().is_awake());
+}
+
+#[test]
+fn changing_the_display_option_swaps_the_hold() {
+    let world = Fake::new(Settings::default());
+    let mut engine = Engine::new(world.clone());
+    engine.start(AwakeSpan::Indefinite);
+    engine.update_settings(Settings { keep_display_awake: false, ..engine.settings().clone() });
+    assert_eq!(world.log(), ["hold display=true", "hold display=false"]);
+}
+
+#[test]
+fn a_finished_focus_session_is_remembered_after_a_restart() {
+    let world = Fake::new(Settings::default());
+    let mut engine = Engine::new(world.clone());
+    engine.start_timer(25);
+    engine.stop_timer();
+    engine.start_timer(25);
+    world.advance(25);
+    assert!(engine.take_finished_timer());
+    let restarted = Engine::new(world);
+    let today = restarted.week().into_iter().find(|day| day.is_today).unwrap();
+    assert_eq!(today.pieces, [PieceKind::Focus]);
+}
+
+#[test]
+fn the_brief_waits_until_the_user_is_here() {
+    let world = Fake::new(Settings::default());
+    let mut engine = Engine::new(world.clone());
+    world.0.idle.set(300.0);
+    assert!(!engine.take_brief());
+    world.0.idle.set(1.0);
+    assert!(engine.take_brief());
+    assert!(!engine.take_brief());
+    let mut quiet = Engine::new(Fake::new(Settings { daily_brief: false, ..Settings::default() }));
+    assert!(!quiet.take_brief());
+}
+
+#[test]
+fn a_timed_session_can_be_extended() {
+    let fake = Fake::new(Settings { extend_minutes: 15, ..Settings::default() });
+    let mut engine = Engine::new(fake.clone());
+    engine.start(AwakeSpan::Minutes(30));
+    engine.extend();
+    fake.advance(44);
+    engine.tick();
+    assert!(engine.state().is_awake());
+    fake.advance(1);
+    engine.tick();
+    assert!(!engine.state().is_awake());
+}
+
+#[test]
+fn an_open_session_stays_open_when_extended() {
+    let mut engine = Engine::new(Fake::new(Settings::default()));
+    engine.start(AwakeSpan::Indefinite);
+    engine.extend();
+    assert_eq!(engine.state().reasons, [kaleido_domain::AwakeReason::Manual { until: None }]);
+}
