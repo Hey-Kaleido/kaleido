@@ -1,0 +1,94 @@
+# Kaleido: rules for agents
+
+These rules apply to every file in this repository. A nested `AGENTS.md` may add rules, never relax them.
+
+## Product
+
+- An assistant at the top of the screen. macOS first; Windows and Linux follow its behavior and design.
+- Built from scratch. Do not copy code from other apps.
+- Nothing is written to the user's data without confirming a visible proposal, by click or Return.
+- No agent request is approved without a click.
+- The user's name, choices and weekly journal never leave the computer. The journal stores what kind of thing got done, never its content.
+- Bringing the user back is earned by being useful: one brief a day and a weekly mosaic. No streaks, no guilt, no push for its own sake.
+- News never disappears by itself: it stays in the inbox until dismissed. The island never closes because of a system dialog.
+
+## Architecture
+
+Hexagonal with Clean Architecture. Dependencies point inward only.
+
+| Layer | Rust | macOS | May depend on |
+| --- | --- | --- | --- |
+| Domain | `crates/kaleido-domain` | Shared from Rust through `KaleidoCore` | Nothing in this repo |
+| Application | `crates/kaleido-application` | `KaleidoPorts`, feature models | Domain |
+| Infrastructure | `crates/kaleido-agents`, `crates/kaleido-brain` | `KaleidoInfrastructure` | Domain, application ports |
+| Entry points | `crates/kaleido-ffi` | `Kaleido/App` | Everything |
+
+- Rules and entities shared by all platforms live in Rust, never twice. Native apps hold UI, operating system ports and their adapters.
+- The domain has no I/O, no clock and no framework types. Pass time in.
+- Every external system sits behind a port. Wire adapters only in the composition root.
+- UI is feature-based (`Features/<Name>`) plus Atomic Design (`DesignSystem/Atoms`, `Molecules`).
+- Accounts and payments (Stripe) will be Rust services in this workspace.
+
+## Code
+
+- English only: names, comments, documentation, commits and files.
+- User-facing text is written in English in code and translated in `Localizable.xcstrings`. The command vocabulary in `parser/` is data, not prose. A new command needs both languages and a test in each.
+- Fix the root cause. No workaround without an issue that explains it.
+- Inline comments: one line at most, and only for a reason the code cannot show.
+
+## Documentation
+
+Document every declaration that is not private, with the language's own tool:
+
+| Language | Tool | Syntax |
+| --- | --- | --- |
+| Rust | rustdoc | `///`, `//!` |
+| Swift | DocC | `///` |
+| JavaScript, TypeScript | JSDoc, TSDoc | `/** */` |
+| C# | XML documentation | `/// <summary>` |
+
+Say what it guarantees, not what its name already says. One sentence is usually enough.
+
+## Generators
+
+Never hand-write a file that a tool can generate.
+
+| Need | Use |
+| --- | --- |
+| Rust crate, dependency | `cargo new`, `cargo add` |
+| Swift package | `swift package init` |
+| Swift bindings, XCFramework | `scripts/build-core-macos.sh` |
+| Localization keys | `scripts/sync-strings.sh` |
+| Logos, icons, favicons | `swift brand/scripts/render.swift` |
+| Web or Node project | The framework's official CLI |
+
+Never edit generated output: `apps/macos/Generated`, `brand/out`, `dist`, lockfiles.
+
+## Interface
+
+- Follow the Human Interface Guidelines. Use system fonts, colors, controls and SF Symbols.
+- Each piece owns one brand color (`design/tokens.json`): ember today, blush music, sun focus, sky presence, mint agents.
+- The island is pure black. The settings window is one sheet of Liquid Glass (`GlassSheet`); elsewhere glass is only for floating navigation.
+- Animate with native SwiftUI APIs, use the values in `design/tokens.json`, and respect Reduce Motion.
+- Ask for a permission when its feature is used, and say why.
+
+## Before you finish
+
+```bash
+./scripts/check.sh
+```
+
+It must pass. Never weaken a test or a lint to get there.
+
+## Git
+
+- Sign every commit. Never bypass hooks. Never credit tools or AI.
+- Commit or push only when the owner asks.
+
+## Models and credentials
+
+- A model never executes anything. It returns text or a proposal; `kaleido-domain` parses it.
+- Copied text is data: an answer about it is only text.
+- API keys live only in the Keychain and go only to the host the user chose. Never follow redirects with a key.
+- Never read, store or ask for a Claude session or `setup-token`. Run the user's own unmodified `claude` instead.
+- Text for `claude -p` must not contain a bare at sign: it would attach files.

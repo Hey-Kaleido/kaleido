@@ -1,0 +1,46 @@
+# Kaleido
+
+All your little tools in one piece, at the top of your screen. Ask in English or Spanish and it gets done.
+
+## Layout
+
+| Path | What it is |
+| --- | --- |
+| `crates/kaleido-domain` | Pure rules: English and Spanish commands, agenda, media, agents, timer, awake sessions, weekly journal, pill priority |
+| `crates/kaleido-application` | Use cases and ports |
+| `crates/kaleido-agents` | Local bridge with the hooks of Claude Code, Codex, Cursor and Antigravity, and a plugin for OpenCode |
+| `crates/kaleido-brain` | Optional answers: the user's Claude Code, the Claude API or any compatible server |
+| `crates/kaleido-ffi` | UniFFI bridge for the native apps |
+| `apps/macos` | SwiftUI app (macOS 26+, Apple silicon) |
+| `design/tokens.json` | Shared colors, sizes and motion |
+| `brand` | Logo generator, its open font and rendered assets |
+
+## Build for macOS
+
+Requires Rust and Xcode 26 or later.
+
+```bash
+./scripts/build-core-macos.sh        # Rust core + Swift bindings
+./scripts/check.sh                   # lints and tests
+./scripts/bundle-macos.sh            # dist/Kaleido.app
+```
+
+After changing Rust code, run `build-core-macos.sh` again. Without `SIGN_IDENTITY` the app is ad-hoc signed and macOS may ask for permissions again after each build.
+
+## Now playing
+
+macOS has no public API for what other apps play. Kaleido reads the system's private "Now Playing" service through `osascript`, so web videos appear too. If a macOS update removes it, Music and Spotify still work through AppleScript. The Mac App Store does not accept private APIs, so Kaleido is distributed outside it.
+
+## Answers and keys
+
+Built-in commands work without a model. For everything else, Settings, Assistant offers three ways:
+
+- **Claude Code on this Mac**: runs the copy you installed, with its own session or a `CLAUDE_CODE_OAUTH_TOKEN` made with `claude setup-token`. Kaleido never sees that token.
+- **Claude, with an API key**, kept in the Keychain and sent only to `api.anthropic.com`.
+- **OpenAI or another server**, including Ollama and LM Studio.
+
+Models only propose; saving anything waits for a yes. See `legal/` for privacy, security and terms.
+
+## License
+
+GPL-3.0
