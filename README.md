@@ -2,6 +2,19 @@
 
 All your little tools in one piece, at the top of your screen. Ask in English or Spanish and it gets done.
 
+![Holding the shortcut, saying "Schedule a meeting with Ana on Monday at 4" and confirming the proposal](docs/media/voice.gif)
+
+- **Ask** by voice or keyboard. Events, reminders, notes and apps wait for your yes.
+- **Your day**, your music, a focus timer and a mosaic of your week.
+- **Your coding agents** report here: Claude Code, Codex, Cursor, Antigravity and OpenCode.
+- **No account, no servers, no analytics.** Keys stay in your Keychain.
+
+There is no download yet: for now you build it from source. It needs macOS 26 and Apple silicon. [Windows and Linux](docs/platforms.md) are planned.
+
+| Your day | Your agents ask first |
+| --- | --- |
+| ![Calendar, reminders and the week's mosaic](docs/media/day.webp) | ![Claude Code asks before running a command](docs/media/agents.webp) |
+
 ## Layout
 
 | Path | What it is |
@@ -13,6 +26,7 @@ All your little tools in one piece, at the top of your screen. Ask in English or
 | `crates/kaleido-ffi` | UniFFI bridge for the native apps |
 | `apps/macos` | SwiftUI app (macOS 26+, Apple silicon) |
 | `design/tokens.json` | Shared colors, sizes and motion |
+| `docs/platforms.md` | The plan for Windows and Linux |
 | `brand` | Logo generator, its open font and rendered assets |
 
 ## Build for macOS
@@ -41,6 +55,10 @@ Built-in commands work without a model. For everything else, Settings, Assistant
 
 Models only propose; saving anything waits for a yes. See `legal/` for privacy, security and terms.
 
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). Report vulnerabilities in private, as [SECURITY.md](SECURITY.md) explains.
+
 ## License
 
-GPL-3.0
+The code is [GPL-3.0](LICENSE). The name Kaleido and its logo are not covered by it: a modified version needs its own name and icon. Host Grotesk is under the [Open Font License](brand/fonts/OFL.txt).
