@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Updates Localizable.xcstrings with the strings the compiler finds. Translate the new ones afterwards.
+set -euo pipefail
+cd "$(dirname "$0")/../apps/macos"
+
+DATA=".build/strings"
+rm -rf "$DATA" && mkdir -p "$DATA"
+# Unchanged files would emit nothing, and their strings would look stale.
+rm -rf .build/strings-build
+swift build --scratch-path .build/strings-build --target Kaleido \
+  -Xswiftc -emit-localized-strings -Xswiftc -emit-localized-strings-path -Xswiftc "$PWD/$DATA"
+[[ -f Localizable.xcstrings ]] || echo '{"sourceLanguage":"en","strings":{},"version":"1.0"}' > Localizable.xcstrings
+files=()
+while IFS= read -r file; do files+=(--stringsdata "$file"); done < <(/usr/bin/find "$PWD/$DATA" -name '*.stringsdata')
+xcrun xcstringstool sync Localizable.xcstrings "${files[@]}"
