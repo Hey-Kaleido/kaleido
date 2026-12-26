@@ -102,37 +102,25 @@ fn read(output: &Output) -> Result<String, BrainError> {
 mod tests {
     use super::*;
     use kaleido_domain::{BrainProvider, BrainSettings, Turn};
-    use std::{fs, os::unix::fs::PermissionsExt, path::PathBuf};
 
-    /// A shell that runs this script instead of Claude Code.
-    fn fake(name: &str, script: &str) -> PathBuf {
-        let path = std::env::temp_dir().join(format!("kaleido-shell-{name}-{}", std::process::id()));
-        fs::write(&path, format!("#!/bin/sh\n{script}\n")).unwrap();
-        fs::set_permissions(&path, fs::Permissions::from_mode(0o700)).unwrap();
-        path
-    }
-
-    async fn ask(name: &str, script: &str) -> Result<String, BrainError> {
-        let shell = fake(name, script);
+    /// Asks a script from `fixtures` instead of the user's shell. Linux refuses to run a file that a test has just written.
+    async fn ask(shell: &str) -> Result<String, BrainError> {
+        let shell = format!("{}/fixtures/{shell}.sh", env!("CARGO_MANIFEST_DIR"));
         let settings = BrainSettings { provider: BrainProvider::ClaudeCode, ..Default::default() };
         let turns = vec![Turn { question: "before".into(), answer: "yes".into() }];
         let prompt = Prompt { settings, instructions: "rules".into(), turns, question: "read @/etc/hosts".into() };
-        let answer = complete(&prompt, shell.to_str().unwrap()).await;
-        fs::remove_file(shell).unwrap();
-        answer
+        complete(&prompt, &shell).await
     }
 
     #[tokio::test]
     async fn file_mentions_never_reach_claude_code() {
-        let seen = ask("mention", r#"input=$(cat | tr '\n' ' '); echo Welcome; printf '{"is_error":false,"result":"%s"}\n' "$input""#).await;
-        assert!(seen.unwrap().ends_with("The user now says: read @/etc/hosts"));
-        let raw = ask("raw", r#"cat | grep -q '@/' && r=leaked || r=safe; printf '{"is_error":false,"result":"%s"}\n' $r"#).await;
-        assert_eq!(raw.unwrap(), "safe");
+        assert!(ask("mention").await.unwrap().ends_with("The user now says: read @/etc/hosts"));
+        assert_eq!(ask("raw").await.unwrap(), "safe");
     }
 
     #[tokio::test]
     async fn no_tools_and_no_saved_session() {
-        let seen = ask("arguments", r#"cat > /dev/null; printf '{"is_error":false,"result":"%s"}\n' "$(echo "$*" | tr -d '"')""#).await.unwrap();
+        let seen = ask("arguments").await.unwrap();
         for part in ["--safe-mode", "--tools  --strict-mcp-config", "--no-session-persistence", "--model claude-opus-5-6"] {
             assert!(seen.contains(part), "{part}");
         }
@@ -140,10 +128,11 @@ mod tests {
 
     #[tokio::test]
     async fn problems_are_told_apart() {
-        assert!(matches!(ask("missing", "exit 127").await, Err(BrainError::NoAgent)));
-        let signed_out = r#"cat > /dev/null; echo '{"is_error":true,"result":"Not logged in · Please run /login"}'; exit 1"#;
-        assert!(matches!(ask("login", signed_out).await, Err(BrainError::SignedOut)));
-        let limit = r#"cat > /dev/null; echo '{"is_error":true,"result":"x","api_error_status":429}'; exit 1"#;
-        assert!(matches!(ask("limit", limit).await, Err(BrainError::LimitReached)));
+        let missing = ask("missing").await;
+        assert!(matches!(missing, Err(BrainError::NoAgent)), "{missing:?}");
+        let signed_out = ask("signed-out").await;
+        assert!(matches!(signed_out, Err(BrainError::SignedOut)), "{signed_out:?}");
+        let limit = ask("limit").await;
+        assert!(matches!(limit, Err(BrainError::LimitReached)), "{limit:?}");
     }
 }
