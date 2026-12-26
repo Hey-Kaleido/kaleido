@@ -15,6 +15,7 @@ final class IslandController {
     private var rightOption: RightOptionKey?
     private let talking: TalkController
     private var monitors: [Any] = []
+    private var retirement: Task<Void, Never>?
 
     /// Builds the panel without showing it.
     init(model: AppModel) {
@@ -125,6 +126,7 @@ final class IslandController {
     /// Closes the island and gives the keyboard back. Unfinished requests are kept.
     func collapse() {
         guard model.island.isExpanded, !isPinned else { return }
+        retirement?.cancel()
         model.island.isExpanded = false
         model.island.isPassive = false
         model.notices.markSeen()
@@ -149,9 +151,10 @@ final class IslandController {
 
     /// Steps aside after a while; the closed island keeps asking for attention.
     private func retireWhenIgnored() {
-        Task {
-            repeat { try? await Task.sleep(for: .seconds(12)) } while model.island.isHovering && model.island.isPassive
-            retire()
+        retirement?.cancel()
+        retirement = Task {
+            repeat { try? await Task.sleep(for: .seconds(12)) } while !Task.isCancelled && model.island.isHovering && model.island.isPassive
+            if !Task.isCancelled { retire() }
         }
     }
 
