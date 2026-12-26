@@ -1,0 +1,255 @@
+import Foundation
+import KaleidoCore
+import KaleidoPorts
+import Testing
+
+@testable import Kaleido
+
+private final class QuietHost: SystemHost {
+    func holdAwake(keepDisplayAwake: Bool) {}
+    func releaseAwake() {}
+    func presenceAuthorized() -> Bool { false }
+    func secondsSinceInput() -> Double { 0 }
+    func nudge() {}
+    func runningAppIds() -> [String] { [] }
+    func loadSettings() -> String? { nil }
+    func saveSettings(json: String) {}
+    func loadJournal() -> String? { nil }
+    func saveJournal(json: String) {}
+}
+
+private actor MemoryAgenda: AgendaStore {
+    var granted = true
+    private(set) var todos: [Todo] = []
+    init(granted: Bool = true) { self.granted = granted }
+    func access(_ kind: AgendaKind) -> AccessState { granted ? .granted : .notAsked }
+    func requestAccess(_ kind: AgendaKind) -> Bool { granted }
+    func meetings(from start: Date, to end: Date) -> [Meeting] { [] }
+    func openTodos(dueBefore end: Date) -> [Todo] { todos }
+    func createMeeting(title: String, start: Date, end: Date) {}
+    func createTodo(title: String, due: Date?, hasTime: Bool) { todos.append(Todo(id: title, title: title, due: due?.timestamp, hasTime: hasTime)) }
+    func setTodo(id: String, done: Bool) {}
+    nonisolated func changes() -> AsyncStream<Void> { AsyncStream { $0.finish() } }
+}
+
+private final class SilentPlayer: MusicPlayer {
+    var onChange: ((MediaReading?) -> Void)?
+    func send(_ command: PlayerCommand) async throws { throw PlayerError.noPlayer }
+    func artwork(for media: MediaReading) async -> Data? { nil }
+}
+
+private actor FakeTools: SystemTools {
+    private(set) var ran: [SystemTool] = []
+    func run(_ tool: SystemTool) throws -> ToolOutcome {
+        ran.append(tool)
+        if case .openApp(let name) = tool { throw ToolError.notFound(name) }
+        return .done
+    }
+}
+
+private final class ScriptedVoice: VoiceInput {
+    let words: [String]
+    var onStart: () -> Void = {}
+    var onFinish: () -> Void = {}
+    init(_ words: [String] = []) { self.words = words }
+    func start() async throws -> AsyncThrowingStream<VoiceEvent, any Error> {
+        onStart()
+        return AsyncThrowingStream { output in
+            for word in words { output.yield(.text(word)) }
+            output.finish()
+        }
+    }
+    func finish() { onFinish() }
+    func stop() {}
+}
+
+private final class MemorySecrets: SecretStore, @unchecked Sendable {
+    var items: [String: String] = [:]
+    func contains(_ name: String) -> Bool { items[name] != nil }
+    func read(_ name: String) -> String? { items[name] }
+    func save(_ secret: String, for name: String) { items[name] = secret }
+    func delete(_ name: String) { items[name] = nil }
+}
+
+private func assistant(_ agenda: MemoryAgenda, hearing words: [String] = []) -> AssistantModel { assistant(agenda, voice: ScriptedVoice(words)) }
+
+private func assistant(_ agenda: MemoryAgenda, voice: ScriptedVoice, tools: FakeTools = FakeTools()) -> AssistantModel {
+    let core = KaleidoCore(host: QuietHost())
+    let presence = PresenceModel(core: core)
+    return AssistantModel(
+        core: core, presence: presence, day: DayModel(core: core, store: agenda),
+        music: MusicModel(core: core, player: SilentPlayer()),
+        timer: TimerModel(core: core), brain: BrainModel(core: core, presence: presence, secrets: MemorySecrets()), tools: tools, copied: { nil },
+        voice: voice)
+}
+
+@Test func nothingIsWrittenBeforeConfirming() async {
+    let agenda = MemoryAgenda()
+    let model = assistant(agenda)
+    model.input = "recuérdame mañana a las 9 pagar la luz"
+    await model.submit()
+    #expect(model.pending != nil)
+    #expect(await agenda.todos.isEmpty)
+    await model.confirm()
+    #expect(await agenda.todos.map(\.title) == ["Pagar la luz"])
+    #expect(model.pending == nil && model.input.isEmpty)
+}
+
+@Test func aDeniedPermissionKeepsTheRequest() async {
+    let agenda = MemoryAgenda(granted: false)
+    let model = assistant(agenda)
+    model.input = "recuérdame comprar leche"
+    await model.submit()
+    await model.confirm()
+    #expect(model.feedback?.isProblem == true)
+    #expect(model.pending != nil && !model.input.isEmpty)
+}
+
+@Test func aMissingPlayerIsReported() async {
+    let model = assistant(MemoryAgenda())
+    model.input = "pausa"
+    await model.submit()
+    #expect(model.feedback?.isProblem == true)
+    #expect(model.feedback?.text.isEmpty == false)
+}
+
+@Test func speechBecomesAProposalNotAnAction() async {
+    let agenda = MemoryAgenda()
+    let model = assistant(agenda, hearing: ["recuérdame", "recuérdame comprar leche"])
+    await model.listen()
+    #expect(model.pending == .createReminder(title: "Comprar leche", when: nil))
+    #expect(await agenda.todos.isEmpty)
+    #expect(!model.isListening)
+}
+
+@Test func aDoubleReturnDoesNotSave() async {
+    let agenda = MemoryAgenda()
+    let model = assistant(agenda)
+    model.input = "recuérdame comprar leche"
+    await model.pressReturn()
+    await model.pressReturn()
+    #expect(model.pending != nil)
+    #expect(await agenda.todos.isEmpty)
+}
+
+@Test func leavingWhileDictatingRunsNothing() async {
+    let voice = ScriptedVoice(["pon un temporizador de 5 minutos"])
+    let model = assistant(MemoryAgenda(), voice: voice)
+    voice.onStart = { model.stopListening() }
+    await model.listen()
+    #expect(model.feedback == nil && model.pending == nil && !model.isListening)
+}
+
+@Test func newsSurvivesClosingTheIsland() {
+    let notices = NoticesModel(core: KaleidoCore(host: QuietHost()))
+    notices.post(.timerFinished, source: "timer")
+    notices.post(.agentFinished, source: "s1", subject: "shop")
+    notices.markSeen()
+    #expect(notices.all.count == 2 && !notices.hasUnseen)
+    notices.dismiss(notices.all[0])
+    #expect(notices.all.map(\.kind) == [.timerFinished])
+}
+
+@Test func aQuestionWithoutAModelOffersWaysToAnswer() async {
+    let model = assistant(MemoryAgenda())
+    model.input = "¿cuál es la capital de Francia?"
+    await model.submit()
+    #expect(model.unanswered == "¿cuál es la capital de Francia?" && !model.isWorking)
+    #expect(model.cancel() && model.unanswered == nil)
+}
+
+@Test func aKeyBelongsToOneHostAndNeverToTheSettings() {
+    let core = KaleidoCore(host: QuietHost()), presence = PresenceModel(core: core), secrets = MemorySecrets()
+    secrets.items = ["api.openai.com": "sk-secret"]
+    let brain = BrainModel(core: core, presence: presence, secrets: secrets)
+    #expect(!brain.isReady)
+    brain.settings.provider = .compatible
+    brain.settings.compatibleModel = "any"
+    #expect(brain.isReady)
+    brain.settings.address = "https://example.com/v1"
+    #expect(!brain.hasKey && !brain.isReady)
+    brain.settings.provider = .claude
+    #expect(brain.host == "api.anthropic.com" && !brain.isReady)
+    #expect(!"\(presence.settings)".contains("sk-secret"))
+}
+
+@Test func lettingGoSendsWhatWasHeard() async {
+    let voice = ScriptedVoice(["recuérdame comprar leche"]), model = assistant(MemoryAgenda(), voice: voice)
+    var finished = 0
+    voice.onFinish = { finished += 1 }
+    voice.onStart = { model.release() }
+    await model.listen(holding: true)
+    #expect(finished > 0 && !model.isHolding && !model.isListening)
+    #expect(model.pending != nil)
+}
+
+@Test func aNoteWaitsForAYes() async {
+    let tools = FakeTools(), model = assistant(MemoryAgenda(), voice: ScriptedVoice(), tools: tools)
+    model.input = "anota comprar pan"
+    await model.submit()
+    #expect(model.pending != nil)
+    #expect(await tools.ran.isEmpty)
+    await model.confirm()
+    #expect(await tools.ran == [.createNote(text: "Comprar pan")])
+}
+
+@Test func resultsAndMissingAppsAreShown() async {
+    let model = assistant(MemoryAgenda())
+    model.input = "cuánto es 15% de 340"
+    await model.submit()
+    #expect(model.answer == "51" && model.feedback == nil)
+    model.input = "abre Nadie"
+    await model.submit()
+    #expect(model.feedback?.isProblem == true && model.answer == nil)
+    model.input = "resume lo que copié"
+    await model.submit()
+    #expect(model.feedback?.isProblem == true && model.unanswered == nil)
+}
+
+@Test func everyExampleIsUnderstood() {
+    let core = KaleidoCore(host: QuietHost())
+    for ability in Ability.all { #expect(core.interpret(input: ability.example) != .unknown, "\(ability.example)") }
+}
+
+/// Every example on the help card must work as written, in both languages.
+@Test func helpExamplesAreUnderstood() throws {
+    struct Catalog: Decodable {
+        struct Entry: Decodable { let localizations: [String: Localization]? }
+        struct Localization: Decodable { let stringUnit: Unit? }
+        struct Unit: Decodable { let value: String }
+        let strings: [String: Entry]
+    }
+    let file = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../Localizable.xcstrings").standardized
+    let catalog = try JSONDecoder().decode(Catalog.self, from: Data(contentsOf: file))
+    let core = KaleidoCore(host: QuietHost())
+    for ability in Ability.all {
+        let spanish = try #require(catalog.strings[ability.example]?.localizations?["es"]?.stringUnit?.value)
+        for phrase in [ability.example, spanish] {
+            let command = core.interpret(input: phrase)
+            let isUnderstood =
+                switch command {
+                case .unknown, .incomplete: false
+                default: true
+                }
+            #expect(isUnderstood, "\(phrase)")
+        }
+    }
+}
+
+/// The text field reports text written by voice as if it were typed.
+@Test func aLateFieldChangeKeepsTheProposal() async {
+    let model = assistant(MemoryAgenda(), voice: ScriptedVoice())
+    model.input = "anota comprar pan"
+    await model.submit()
+    model.edited()
+    #expect(model.pending != nil)
+    model.input = "anota comprar leche"
+    model.edited()
+    #expect(model.pending == nil)
+}
+
+@Test func longTitlesEndBetweenWords() {
+    #expect("Creepypasta - Lo siento profesor, no lo hice".shortened(to: 30) == "Creepypasta - Lo siento…")
+    #expect("Short title".shortened(to: 30) == "Short title")
+    #expect("Supercalifragilisticexpialidocious".shortened(to: 10) == "Supercalif…")
+}
