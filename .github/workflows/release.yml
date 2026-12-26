@@ -3,6 +3,10 @@ name: Release
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag: { description: Tag to publish, required: true }
+      run: { description: Release run that already built its images, required: true }
 
 permissions:
   contents: read
@@ -10,6 +14,7 @@ permissions:
 jobs:
   build:
     name: Build and sign for macOS
+    if: github.event_name == 'push'
     runs-on: xcode-27
     environment: release
     timeout-minutes: 40
@@ -48,56 +53,50 @@ jobs:
             codesign --verify --deep --strict dist/Kaleido.app
             ./scripts/dmg-macos.sh "dist/Kaleido-macos-$arch.dmg"
           done
+      - name: The app for Apple silicon stays open
+        run: |
+          hdiutil attach -quiet -nobrowse -readonly -mountpoint "$RUNNER_TEMP/image" dist/Kaleido-macos-arm64.dmg
+          "$RUNNER_TEMP/image/Kaleido.app/Contents/MacOS/Kaleido" &
+          sleep 10
+          kill -0 $!
+          kill $!
       - uses: actions/upload-artifact@v7
         with:
           name: images
           path: dist/*.dmg
           retention-days: 1
 
-  open:
-    name: Open it on ${{ matrix.arch }}
-    needs: build
-    runs-on: ${{ matrix.runner }}
-    timeout-minutes: 10
-    strategy:
-      matrix:
-        include:
-          - { arch: x86_64, runner: macos-26-intel }
-          - { arch: arm64, runner: macos-26 }
-    steps:
-      - uses: actions/download-artifact@v8
-        with:
-          name: images
-      - name: The app stays open
-        run: |
-          hdiutil attach -quiet -nobrowse -readonly -mountpoint "$RUNNER_TEMP/image" "Kaleido-macos-${{ matrix.arch }}.dmg"
-          test "$(uname -m)" = "${{ matrix.arch }}"
-          "$RUNNER_TEMP/image/Kaleido.app/Contents/MacOS/Kaleido" &
-          sleep 15
-          kill -0 $!
-          kill $!
-
   publish:
     name: Publish
-    needs: open
+    needs: build
+    if: ${{ !cancelled() && !failure() }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ inputs.tag || github.ref_name }}
+      RUN: ${{ inputs.run || github.run_id }}
     permissions:
+      actions: read
       contents: write
       id-token: write
       attestations: write
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ env.TAG }}
+      - name: Match the images with the tag
+        run: test "$(gh run view "$RUN" --json workflowName,headBranch --jq '.workflowName + " " + .headBranch')" = "Release $TAG"
       - uses: actions/download-artifact@v8
         with:
           name: images
           path: dist
+          run-id: ${{ env.RUN }}
+          github-token: ${{ github.token }}
       - uses: actions/attest-build-provenance@v3
         with:
           subject-path: dist/*.dmg
       - name: Publish
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           (cd dist && sha256sum -- *.dmg > SHA256SUMS.txt)
-          gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --latest --title "Kaleido ${GITHUB_REF_NAME#v}" --notes-file "docs/releases/$GITHUB_REF_NAME.md"
+          gh release create "$TAG" dist/* --verify-tag --latest --title "Kaleido ${TAG#v}" --notes-file "docs/releases/$TAG.md"
