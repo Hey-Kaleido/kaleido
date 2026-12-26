@@ -1236,6 +1236,16 @@
         }
       }
     },
+    "Helps keep it free": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Para que siga gratis"
+          }
+        }
+      }
+    },
     "Here is your day.": {
       "localizations": {
         "es": {
@@ -2432,6 +2442,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Resume lo que copié"
+          }
+        }
+      }
+    },
+    "Support Kaleido": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apoyar a Kaleido"
           }
         }
       }

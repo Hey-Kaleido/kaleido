@@ -50,13 +50,16 @@ struct SettingsView: View {
 
     /// Fixed width on purpose: `NavigationSplitView` shrinks its column inside a settings window.
     private var sidebar: some View {
-        List(selection: Binding<SettingsPage?>(get: { page }, set: { page = $0 ?? page })) {
-            ProfileRow(name: presence.settings.name).tag(SettingsPage.general)
-            Section {
-                ForEach(SettingsPage.allCases.filter { $0 != .general }, id: \.self) { SidebarRow(page: $0).tag($0) }
+        VStack(spacing: 0) {
+            List(selection: Binding<SettingsPage?>(get: { page }, set: { page = $0 ?? page })) {
+                ProfileRow(name: presence.settings.name).tag(SettingsPage.general)
+                Section {
+                    ForEach(SettingsPage.allCases.filter { $0 != .general }, id: \.self) { SidebarRow(page: $0).tag($0) }
+                }
             }
+            .listStyle(.sidebar).scrollContentBackground(.hidden).scrollDisabled(true)
+            SupportLink().padding(10)
         }
-        .listStyle(.sidebar).scrollContentBackground(.hidden).scrollDisabled(true)
         .padding(.top, 36)
         .frame(width: 256)
         .glassEffect(.regular, in: .rect(cornerRadius: 18, style: .continuous))

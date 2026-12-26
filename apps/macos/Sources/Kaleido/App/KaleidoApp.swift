@@ -12,6 +12,7 @@ struct KaleidoApp: App {
             Button("Welcome…") { delegate.welcome.show() }
             Divider()
             SettingsLink { Text("Settings…") }.keyboardShortcut(",")
+            if let page = SupportLink.page { Link("Support Kaleido", destination: page) }
             Button("Quit Kaleido") { NSApp.terminate(nil) }.keyboardShortcut("q")
         } label: {
             MenuBarIcon(awake: delegate.model.presence.isAwake)
