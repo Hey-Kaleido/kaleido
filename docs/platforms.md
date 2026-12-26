@@ -1,0 +1,54 @@
+# Windows and Linux
+
+macOS is the only version that exists today. This is the plan for the other two. Nothing here is released, and there is no date.
+
+## What does not change
+
+- Rules live once, in Rust. `kaleido-domain` and `kaleido-application` are reused as they are.
+- Each system gets a native interface and its own adapters. No web view and no shared interface toolkit.
+- Behavior, colors, sizes and springs come from `design/tokens.json`.
+- The promises are the same: nothing is saved without a yes, no agent request is approved without a click, and keys live only in the system's own secret store.
+
+## Layout
+
+| Path | Windows | Linux |
+| --- | --- | --- |
+| Interface | `apps/windows`: C#, WinUI 3 | `apps/linux`: Rust, GTK 4 |
+| Reaches the core through | `kaleido-ffi`, with generated C# bindings | The crates directly |
+| Package | Signed MSIX | Flatpak, if hooks and hotkeys work inside it; otherwise a distribution package |
+
+## Ports
+
+The core defines what it needs and each system provides it.
+
+| Need | macOS today | Windows | Linux |
+| --- | --- | --- | --- |
+| Surface at the top | Borderless panel | Topmost window that does not take focus | Layer shell where the compositor has it |
+| Global shortcut | Carbon hotkey | `RegisterHotKey` | GlobalShortcuts portal, X11 grab |
+| Keep awake | Power assertion | `SetThreadExecutionState` | `logind` inhibitor |
+| Idle time and presence | Event source, one-pixel nudge | `GetLastInputInfo`, `SendInput` | X11 only at first |
+| What is playing | Now Playing, AppleScript | `GlobalSystemMediaTransportControlsSessionManager` | MPRIS over D-Bus |
+| Calendar and reminders | EventKit | To decide | Evolution Data Server |
+| Speech to text, on the device | Speech framework | To decide | To decide |
+| Secrets | Keychain | Credential Manager | Secret Service |
+| Agent hooks | Unix socket | Named pipe, only for the current user | Unix socket, unchanged |
+
+## Open questions
+
+These need a small prototype before anything is built on top.
+
+1. **Calendar on Windows.** There is no shared system store as useful as EventKit. The options are Microsoft Graph, which needs a sign-in, or CalDAV.
+2. **Speech without a cloud.** Whatever is chosen must run on the device, understand English and Spanish, and detect which one is spoken.
+3. **GNOME on Wayland.** Its compositor does not offer layer shell, so the surface may need a Shell extension.
+4. **Presence on Wayland.** Simulated input needs a portal and the user's consent. If it is not honest and simple, that piece stays out.
+5. **C# bindings.** The generator is a community project and has to support the UniFFI version this workspace uses.
+
+## Milestones
+
+1. **Portable core.** Every crate builds and passes its tests on the three systems. The agent bridge moves behind a transport with a Unix socket and a named pipe.
+2. **Windows, first light.** The closed and open surface, the shortcut, asking by keyboard and the built-in commands that need no permission.
+3. **Windows, the pieces.** Music, focus, keep awake, agents, secrets, then calendar and voice.
+4. **Linux, first light.** The same as milestone 2, on one Wayland compositor with layer shell and on X11.
+5. **Linux, the pieces.** The same as milestone 3.
+
+A milestone is done when its behavior matches macOS, its tests run in CI and both languages are complete.
