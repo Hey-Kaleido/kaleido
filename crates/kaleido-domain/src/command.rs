@@ -1,0 +1,107 @@
+use crate::{AwakeSpan, SystemTool};
+use jiff::Timestamp;
+
+/// A moment the user named.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct When {
+    /// The resolved instant.
+    pub at: Timestamp,
+    /// False when the user named a day but no hour.
+    pub has_time: bool,
+}
+
+/// Playback controls that can be spoken.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MusicAction {
+    /// Start or resume.
+    Play,
+    /// Pause.
+    Pause,
+    /// Skip forward.
+    Next,
+    /// Go back.
+    Previous,
+}
+
+/// What a request still lacks.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MissingDetail {
+    /// What it is about.
+    Title,
+    /// When it happens.
+    Time,
+}
+
+/// What the user asked for, before anything is executed.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Command {
+    /// Save a reminder.
+    CreateReminder {
+        /// What to remember.
+        title: String,
+        /// When it is due, if ever.
+        when: Option<When>,
+    },
+    /// Add an event to the calendar.
+    CreateEvent {
+        /// Name of the event.
+        title: String,
+        /// When it starts.
+        start: Timestamp,
+        /// When it ends.
+        end: Timestamp,
+    },
+    /// Keep the computer awake.
+    StartAwake {
+        /// For how long.
+        span: AwakeSpan,
+    },
+    /// Let the computer sleep.
+    StopAwake,
+    /// Start a countdown.
+    StartTimer {
+        /// Length in minutes.
+        minutes: u32,
+    },
+    /// Cancel the countdown.
+    StopTimer,
+    /// Control playback.
+    Music {
+        /// What to do.
+        action: MusicAction,
+    },
+    /// Show today's agenda.
+    ShowDay,
+    /// Use the operating system.
+    System {
+        /// What to do.
+        tool: SystemTool,
+    },
+    /// Show a result worked out here.
+    Show {
+        /// The result.
+        text: String,
+    },
+    /// Ask the model about the text the user copied.
+    AskAboutClipboard,
+    /// List what can be asked for.
+    Help,
+    /// Understood, but a detail is missing.
+    Incomplete {
+        /// The detail to ask for.
+        missing: MissingDetail,
+    },
+    /// Not understood.
+    Unknown,
+}
+
+impl Command {
+    /// Anything that writes to the user's data waits for an explicit yes.
+    pub fn needs_confirmation(&self) -> bool {
+        match self {
+            Self::CreateReminder { .. } | Self::CreateEvent { .. } => true,
+            Self::System { tool } => tool.needs_confirmation(),
+            _ => false,
+        }
+    }
+}
