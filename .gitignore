@@ -1,0 +1,6 @@
+/target
+.build/
+.swiftpm/
+dist/
+apps/macos/Generated/
+.DS_Store

@@ -1,0 +1,9 @@
+[workspace]
+resolver = "3"
+members = ["crates/kaleido-agents","crates/kaleido-application", "crates/kaleido-brain","crates/kaleido-domain", "crates/kaleido-ffi"]
+
+[workspace.lints.rust]
+missing_docs = "deny"
+
+[workspace.lints.clippy]
+all = { level = "deny", priority = -1 }
