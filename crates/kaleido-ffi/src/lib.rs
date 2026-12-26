@@ -1,0 +1,290 @@
+//! Bridge between the Rust core and the native apps.
+#[cfg(unix)]
+mod agents;
+mod brain;
+mod types;
+
+use jiff::ZonedDateTime;
+use std::{collections::HashSet, sync::{Arc, Mutex, MutexGuard, PoisonError}};
+use kaleido_application::{Clock, Engine, JournalStore, PresenceKeeper, RunningApps, SettingsStore, SleepGuard};
+use kaleido_domain::{DayMosaic, Journal, PieceKind, Notice, NoticeKind, AwakeSpan, AwakeState, Command, MediaReading, Meeting, NowPlaying, PillFocus, Settings, TimerState};
+
+uniffi::setup_scaffolding!();
+
+/// Everything the operating system must provide. Each native app implements it.
+#[uniffi::export(foreign)]
+pub trait SystemHost: Send + Sync {
+    /// Prevents sleep, replacing any previous hold.
+    fn hold_awake(&self, keep_display_awake: bool);
+    /// Lets the computer sleep again.
+    fn release_awake(&self);
+    /// Whether simulated input is allowed.
+    fn presence_authorized(&self) -> bool;
+    /// Time since the last input.
+    fn seconds_since_input(&self) -> f64;
+    /// Simulates the smallest possible input.
+    fn nudge(&self);
+    /// Identifiers of open applications.
+    fn running_app_ids(&self) -> Vec<String>;
+    /// Settings saved earlier, as JSON.
+    fn load_settings(&self) -> Option<String>;
+    /// Persists settings as JSON.
+    fn save_settings(&self, json: String);
+    /// What got done, saved earlier as JSON.
+    fn load_journal(&self) -> Option<String>;
+    /// Persists what got done as JSON.
+    fn save_journal(&self, json: String);
+}
+
+struct HostPorts(Arc<dyn SystemHost>);
+
+impl Clock for HostPorts {
+    fn now(&self) -> ZonedDateTime {
+        ZonedDateTime::now()
+    }
+}
+
+impl SleepGuard for HostPorts {
+    fn hold(&self, keep_display_awake: bool) {
+        self.0.hold_awake(keep_display_awake);
+    }
+    fn release(&self) {
+        self.0.release_awake();
+    }
+}
+
+impl PresenceKeeper for HostPorts {
+    fn is_authorized(&self) -> bool {
+        self.0.presence_authorized()
+    }
+    fn seconds_since_input(&self) -> f64 {
+        self.0.seconds_since_input()
+    }
+    fn nudge(&self) {
+        self.0.nudge();
+    }
+}
+
+impl RunningApps for HostPorts {
+    fn ids(&self) -> HashSet<String> {
+        self.0.running_app_ids().into_iter().collect()
+    }
+}
+
+impl SettingsStore for HostPorts {
+    fn load(&self) -> Settings {
+        self.0.load_settings().and_then(|json| serde_json::from_str(&json).ok()).unwrap_or_default()
+    }
+    fn save(&self, settings: &Settings) {
+        if let Ok(json) = serde_json::to_string(settings) {
+            self.0.save_settings(json);
+        }
+    }
+}
+
+impl JournalStore for HostPorts {
+    fn load_journal(&self) -> Journal {
+        self.0.load_journal().and_then(|json| serde_json::from_str(&json).ok()).unwrap_or_default()
+    }
+    fn save_journal(&self, journal: &Journal) {
+        if let Ok(json) = serde_json::to_string(journal) {
+            self.0.save_journal(json);
+        }
+    }
+}
+
+/// Thread-safe entry point to the shared core.
+#[derive(uniffi::Object)]
+pub struct KaleidoCore {
+    engine: Mutex<Engine<HostPorts>>,
+}
+
+#[uniffi::export]
+impl KaleidoCore {
+    /// Loads settings through `host` and applies them.
+    #[uniffi::constructor]
+    pub fn new(host: Arc<dyn SystemHost>) -> Self {
+        Self { engine: Mutex::new(Engine::new(HostPorts(host))) }
+    }
+
+    /// Re-evaluates every rule. Call about once per second.
+    pub fn tick(&self) -> AwakeState {
+        let mut engine = self.lock();
+        engine.tick();
+        engine.state().clone()
+    }
+
+    /// Starts a manual session and remembers its span.
+    pub fn start(&self, span: AwakeSpan) -> AwakeState {
+        let mut engine = self.lock();
+        engine.start(span);
+        engine.state().clone()
+    }
+
+    /// Ends the manual session; other rules still apply.
+    pub fn stop(&self) -> AwakeState {
+        let mut engine = self.lock();
+        engine.stop();
+        engine.state().clone()
+    }
+
+    /// Moves the end of a timed session later.
+    pub fn extend(&self) -> AwakeState {
+        let mut engine = self.lock();
+        engine.extend();
+        engine.state().clone()
+    }
+
+    /// Ends the manual session, or repeats the last one.
+    pub fn toggle(&self) -> AwakeState {
+        let mut engine = self.lock();
+        engine.toggle();
+        engine.state().clone()
+    }
+
+    /// Current preferences.
+    pub fn settings(&self) -> Settings {
+        self.lock().settings().clone()
+    }
+
+    /// Saves preferences and applies them at once.
+    pub fn update_settings(&self, settings: Settings) -> AwakeState {
+        let mut engine = self.lock();
+        engine.update_settings(settings);
+        engine.state().clone()
+    }
+
+    /// Understands a sentence without executing it.
+    pub fn interpret(&self, input: String) -> Command {
+        self.lock().interpret(&input)
+    }
+
+    /// Picks what the collapsed pill shows.
+    pub fn focus(&self, agent_needs_you: bool) -> PillFocus {
+        self.lock().focus(agent_needs_you)
+    }
+
+    /// Stores what the system says is playing and returns the clean version.
+    pub fn record_media(&self, reading: Option<MediaReading>) -> Option<NowPlaying> {
+        self.lock().record_media(reading).cloned()
+    }
+
+    /// Replaces the known calendar events.
+    pub fn set_meetings(&self, meetings: Vec<Meeting>) {
+        self.lock().set_meetings(meetings);
+    }
+
+    /// The next timed event, including one that began moments ago.
+    pub fn next_meeting(&self) -> Option<Meeting> {
+        self.lock().next_meeting().cloned()
+    }
+
+    /// Events of today that have not ended.
+    pub fn remaining_meetings(&self) -> Vec<Meeting> {
+        self.lock().remaining_meetings().into_iter().cloned().collect()
+    }
+
+    /// Keeps news until the user dismisses it.
+    pub fn post_notice(&self, kind: NoticeKind, source: String, subject: String, detail: String) {
+        self.lock().post_notice(kind, source, subject, detail);
+    }
+
+    /// News not dismissed yet, newest first.
+    pub fn notices(&self) -> Vec<Notice> {
+        self.lock().notices()
+    }
+
+    /// Marks all news as seen without removing it.
+    pub fn mark_notices_seen(&self) {
+        self.lock().mark_notices_seen();
+    }
+
+    /// Removes one notice.
+    pub fn dismiss_notice(&self, id: u64) {
+        self.lock().dismiss_notice(id);
+    }
+
+    /// Removes a "waits in the terminal" notice once its agent moves on.
+    pub fn resolve_notice(&self, source: String) {
+        self.lock().resolve_notice(&source);
+    }
+
+    /// Removes all news.
+    pub fn clear_notices(&self) {
+        self.lock().clear_notices();
+    }
+
+    /// Remembers that something got done.
+    pub fn record_piece(&self, kind: PieceKind) {
+        self.lock().record_piece(kind);
+    }
+
+    /// Takes back today's latest piece of a kind.
+    pub fn undo_piece(&self, kind: PieceKind) {
+        self.lock().undo_piece(kind);
+    }
+
+    /// What got done this week, Monday first.
+    pub fn week(&self) -> Vec<DayMosaic> {
+        self.lock().week()
+    }
+
+    /// True once a day, when the user is at the computer and wants a brief.
+    pub fn take_brief(&self) -> bool {
+        self.lock().take_brief()
+    }
+
+    /// Current countdown.
+    pub fn timer(&self) -> TimerState {
+        self.lock().timer()
+    }
+
+    /// Starts a countdown, replacing any other.
+    pub fn start_timer(&self, minutes: u32) {
+        self.lock().start_timer(minutes);
+    }
+
+    /// Pauses or resumes the countdown.
+    pub fn toggle_timer(&self) {
+        self.lock().toggle_timer();
+    }
+
+    /// Cancels the countdown.
+    pub fn stop_timer(&self) {
+        self.lock().stop_timer();
+    }
+
+    /// True once, when the timer runs out.
+    pub fn take_finished_timer(&self) -> bool {
+        self.lock().take_finished_timer()
+    }
+
+    /// Reports whether any coding agent is working.
+    pub fn set_agents_working(&self, working: bool) {
+        self.lock().set_agents_working(working);
+    }
+}
+
+impl KaleidoCore {
+    fn lock(&self) -> MutexGuard<'_, Engine<HostPorts>> {
+        self.engine.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+}
+
+/// True for commands that write to the user's data.
+#[uniffi::export]
+pub fn command_needs_confirmation(command: Command) -> bool {
+    command.needs_confirmation()
+}
+
+/// Position in seconds at a Unix time, without asking the player.
+#[uniffi::export]
+pub fn media_position(media: NowPlaying, unix_seconds: f64) -> f64 {
+    media.position_at(unix_seconds)
+}
+
+/// First video-call link among an event's free-form fields.
+#[uniffi::export]
+pub fn find_call_link(fields: Vec<String>) -> Option<String> {
+    kaleido_domain::find_call_link(&fields)
+}

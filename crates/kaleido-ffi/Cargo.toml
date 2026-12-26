@@ -1,0 +1,27 @@
+[package]
+name = "kaleido-ffi"
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-only"
+publish = false
+
+[dependencies]
+jiff = "1.1.1"
+serde_json = "1.0.157"
+kaleido-agents = { version = "0.1.0", path = "../kaleido-agents" }
+kaleido-application = { version = "0.1.0", path = "../kaleido-application" }
+kaleido-domain = { version = "0.1.0", path = "../kaleido-domain" }
+thiserror = "2.0.24"
+uniffi = { version = "0.33", features = ["cli", "tokio"] }
+kaleido-brain = { version = "0.1.0", path = "../kaleido-brain" }
+
+[lib]
+name = "kaleido_core"
+crate-type = ["staticlib", "cdylib", "lib"]
+
+[[bin]]
+name = "uniffi-bindgen"
+path = "src/bin/uniffi-bindgen.rs"
+
+[lints]
+workspace = true
