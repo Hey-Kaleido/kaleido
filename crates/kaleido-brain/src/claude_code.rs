@@ -98,7 +98,7 @@ fn read(output: &Output) -> Result<String, BrainError> {
     })
 }
 
-#[cfg(test)]
+#[cfg(all(test, unix))]
 mod tests {
     use super::*;
     use kaleido_domain::{BrainProvider, BrainSettings, Turn};
