@@ -4,3 +4,5 @@
 dist/
 apps/macos/Generated/
 .DS_Store
+.impeccable/
+stage/out/
