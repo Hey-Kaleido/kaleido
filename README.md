@@ -61,7 +61,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). Report vulnerabilities in private, as [S
 
 ## Support
 
-Kaleido is free. If it helps you, you can [support its development](https://buy.stripe.com/fZucN66v69rX6ohf5Hg3600) with a one-time payment. It unlocks nothing: everyone gets the same app.
+Kaleido is free. If it helps you, you can [support its development](https://buy.stripe.com/fZucN66v69rX6ohf5Hg3600) with a one-time payment, or through [Buy Me a Coffee](https://buymeacoffee.com/edggdev). It unlocks nothing: everyone gets the same app.
 
 ## License
 
