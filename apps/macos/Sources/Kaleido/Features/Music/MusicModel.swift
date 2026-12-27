@@ -13,6 +13,8 @@ final class MusicModel {
     private(set) var media: NowPlaying?
     /// Cover of the current song or picture of the video, when there is one.
     private(set) var cover: NSImage?
+    /// True while the picture is on its way.
+    private(set) var isFindingCover = false
     /// Whether the picture can be read.
     private(set) var coverAccess = ArtworkAccess.unavailable
     /// Why the last command failed.
@@ -62,6 +64,7 @@ final class MusicModel {
         guard changed else { return }
         (cover, problem) = (nil, nil)
         coverAccess = .unavailable
+        isFindingCover = next != nil
         if let next { Task { await findCover(of: next.reading) } }
     }
 
@@ -69,14 +72,16 @@ final class MusicModel {
     func allowCover() async {
         guard let reading = media?.reading else { return }
         if coverAccess == .denied { return SystemSettings.open(.automation) }
-        _ = await SystemPrompt.during { await artwork.requestAccess(to: reading.appId) }
+        guard await SystemPrompt.during({ await artwork.requestAccess(to: reading.appId) }) else { return await findCover(of: reading) }
+        isFindingCover = isSame(reading, media?.reading)
         await findCover(of: reading)
     }
 
     private func findCover(of reading: MediaReading) async {
         let access = await artwork.access(to: reading.appId)
+        if access != .granted, isSame(reading, media?.reading) { isFindingCover = false }
         let image = access == .granted ? await artwork.artwork(for: reading).flatMap(NSImage.init(data:)) : nil
-        if isSame(reading, media?.reading) { (cover, coverAccess) = (image, access) }
+        if isSame(reading, media?.reading) { (cover, coverAccess, isFindingCover) = (image, access, false) }
     }
 
     private func isSame(_ one: MediaReading?, _ other: MediaReading?) -> Bool {

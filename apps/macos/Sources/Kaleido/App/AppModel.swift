@@ -14,6 +14,8 @@ final class AppModel {
     let day: DayModel
     /// Now playing.
     let music: MusicModel
+    /// Playlists, favorites and search.
+    let library: LibraryModel
     /// Words of what plays.
     let lyrics: LyricsModel
     /// Focus timer.
@@ -79,6 +81,7 @@ final class AppModel {
         week = WeekModel(core: core)
         day = DayModel(core: core, store: adapters.agenda)
         music = MusicModel(core: core, player: adapters.player, artwork: adapters.artwork)
+        library = LibraryModel(presence: presence, library: adapters.library)
         lyrics = LyricsModel(presence: presence, search: adapters.lyrics)
         timer = TimerModel(core: core)
         brain = BrainModel(core: core, presence: presence, secrets: adapters.secrets)
@@ -94,7 +97,7 @@ final class AppModel {
         updates = UpdatesModel(presence: presence, updater: adapters.updater)
         clips = ClipsModel(core: core, presence: presence, source: adapters.clipboard)
         assistant = AssistantModel(
-            core: core, presence: presence, day: day, music: music, timer: timer, brain: brain, tools: adapters.tools,
+            core: core, presence: presence, day: day, music: music, library: library, timer: timer, brain: brain, tools: adapters.tools,
             copied: { NSPasteboard.general.string(forType: .string) }, voice: adapters.voice, speech: speech,
             calls: calls, recording: recording, studio: studio, mixer: mixer, desktop: desktop, chat: chat)
         connect()

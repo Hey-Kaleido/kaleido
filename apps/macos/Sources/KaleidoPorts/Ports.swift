@@ -102,6 +102,45 @@ public protocol ArtworkSource: Sendable {
     func artwork(for media: MediaReading) async -> Data?
 }
 
+/// A playlist or a song of the user's own library.
+public struct MusicItem: Identifiable, Hashable, Sendable {
+    /// Name that the library gives it.
+    public let id: String
+    /// Its title.
+    public let title: String
+    /// Who made it; empty for a playlist.
+    public let artist: String
+    /// Whether it is a list of songs.
+    public let isPlaylist: Bool
+
+    /// Describes one item.
+    public init(id: String, title: String, artist: String, isPlaylist: Bool) {
+        (self.id, self.title, self.artist, self.isPlaylist) = (id, title, artist, isPlaylist)
+    }
+}
+
+/// Finds and plays music by name in the apps of this Mac.
+public protocol MusicLibrary: Sendable {
+    /// Music apps installed, the open one first.
+    func services() async -> [MusicService]
+    /// Whether the library of Apple Music can be read. Unavailable while the app is closed. Never asks.
+    func access() async -> ArtworkAccess
+    /// Opens Apple Music out of sight and asks the user. Returns true when they agree.
+    func requestAccess() async -> Bool
+    /// The user's playlists.
+    func playlists() async -> [MusicItem]
+    /// Songs of the library that fit a text, the best first.
+    func songs(matching text: String) async -> [MusicItem]
+    /// Picture of an item.
+    func cover(of item: MusicItem) async -> Data?
+    /// Plays an item of the library.
+    func play(_ item: MusicItem) async throws
+    /// Plays something from Spotify in its app.
+    func play(uri: String) async throws
+    /// Shows the results of a search inside an app.
+    func search(_ text: String, in service: MusicService) async throws
+}
+
 /// What a voice session reports.
 public enum VoiceEvent: Sendable {
     /// Everything heard so far.

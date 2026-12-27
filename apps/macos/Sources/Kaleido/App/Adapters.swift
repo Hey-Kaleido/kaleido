@@ -13,6 +13,8 @@ struct Adapters {
     let player: any MusicPlayer
     /// Picture of what plays.
     let artwork: any ArtworkSource
+    /// Playlists and songs by name.
+    let library: any MusicLibrary
     /// The microphone.
     let voice: any VoiceInput
     /// The voice that answers.
@@ -47,7 +49,8 @@ struct Adapters {
         #endif
         let speech = NaturalVoiceOutput(system: SystemVoiceOutput())
         return Adapters(
-            storage: .standard, agenda: EventKitAgenda(), player: SystemMusicPlayer(), artwork: ScriptedArtwork(), voice: LocalVoiceInput(),
+            storage: .standard, agenda: EventKitAgenda(), player: SystemMusicPlayer(), artwork: ScriptedArtwork(), library: ScriptedMusicLibrary(),
+            voice: LocalVoiceInput(),
             speech: speech,
             voiceLibrary: speech, controls: MacControls(), tools: MacTools(),
             clipboard: PasteboardWatcher(), recorder: SystemScreenRecorder(), lyrics: findLyrics(media:), mixer: SystemSoundMixer(),

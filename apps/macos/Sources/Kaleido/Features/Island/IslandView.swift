@@ -376,7 +376,7 @@ private struct ExpandedIsland: View {
         case .day:
             DayView(
                 model: model.day, timer: model.timer, week: model.week, name: model.presence.settings.name, kept: model.presence.settings.modules)
-        case .music: MusicView(model: model.music, lyrics: model.lyrics, mixer: model.mixer)
+        case .music: MusicView(model: model.music, library: model.library, lyrics: model.lyrics, mixer: model.mixer)
         case .mac: PresenceView(model: model.presence, controls: model.controls) { model.island.requestedSettings = .presence }
         case .agents: AgentsView(model: model.agents)
         }

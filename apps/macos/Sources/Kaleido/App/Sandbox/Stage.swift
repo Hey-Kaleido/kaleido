@@ -43,6 +43,16 @@
                 Sandbox.player.set(playing: true)
                 await open(.music)
                 await still(scenario)
+            case .library:
+                Sandbox.player.set(playing: true)
+                model.library.isOpen = true
+                await open(.music)
+                await still(scenario)
+                model.library.query = Sandbox.say("garden", "jardín")
+                await wait(1)
+                await still(scenario, "search")
+                model.library.query = ""
+                model.library.isOpen = false
             case .day:
                 await open(.day)
                 await still(scenario)
@@ -212,12 +222,12 @@
 
     /// What can be staged, in capture order.
     private enum Scenario: String, CaseIterable {
-        case playing, music, day, focus, voice, answer, tour, drop, agents, settings
+        case playing, music, library, day, focus, voice, answer, tour, drop, agents, settings
 
         var wallpaper: String {
             switch self {
             case .playing, .voice: "petals-dawn"
-            case .music, .agents: "petals-night"
+            case .music, .library, .agents: "petals-night"
             case .day, .settings: "patio"
             case .focus: "agave"
             case .answer: "fern"

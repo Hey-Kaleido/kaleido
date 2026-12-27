@@ -26,6 +26,7 @@ final class AssistantModel {
     @ObservationIgnored private let presence: PresenceModel
     @ObservationIgnored private let day: DayModel
     @ObservationIgnored private let music: MusicModel
+    @ObservationIgnored private let library: LibraryModel
     @ObservationIgnored private let timer: TimerModel
     @ObservationIgnored private let brain: BrainModel
     @ObservationIgnored private let tools: any SystemTools
@@ -42,7 +43,8 @@ final class AssistantModel {
 
     /// Connects the features the assistant can act on.
     init(
-        core: KaleidoCore, presence: PresenceModel, day: DayModel, music: MusicModel, timer: TimerModel, brain: BrainModel, tools: any SystemTools,
+        core: KaleidoCore, presence: PresenceModel, day: DayModel, music: MusicModel, library: LibraryModel, timer: TimerModel, brain: BrainModel,
+        tools: any SystemTools,
         copied: @escaping () -> String?, voice: any VoiceInput, speech: SpeechModel, calls: CallModel, recording: RecordingModel, studio: StudioModel,
         mixer: MixerModel, desktop: DesktopModel, chat: ChatModel
     ) {
@@ -51,6 +53,7 @@ final class AssistantModel {
         self.presence = presence
         self.day = day
         self.music = music
+        self.library = library
         self.timer = timer
         self.brain = brain
         self.tools = tools
@@ -276,6 +279,14 @@ final class AssistantModel {
             try await day.add(meeting: title, start: start.date, end: end.date, repeats: repeats)
             return .eventAdded
         case .music(let action): return await music.send(PlayerCommand(action)) ? .done : .problem(text: music.problem ?? "")
+        case .playMusic(let query, let service):
+            switch await library.play(named: query, on: service) {
+            case .playing: return .done
+            case .searching(let app):
+                step(.counted(text: String(localized: "I searched for “\(query)” in \(app). Choose what to play there.")))
+                return .quiet
+            case .failed(let problem): return .problem(text: problem)
+            }
         case .call(let action): return Self.ended(await calls.act(action))
         case .studio(let action): return Self.ended(await studio.act(action))
         case .setAppVolume(let name, let change): return Self.ended(await mixer.act(on: name, change))

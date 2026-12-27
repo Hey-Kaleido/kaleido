@@ -24,7 +24,8 @@
         static var adapters: Adapters {
             let speech = SampleSpeech()
             return Adapters(
-                storage: storage(), agenda: SampleAgenda(), player: player, artwork: SampleArtwork(), voice: SampleVoice(), speech: speech,
+                storage: storage(), agenda: SampleAgenda(), player: player, artwork: SampleArtwork(), library: SampleLibrary(), voice: SampleVoice(),
+                speech: speech,
                 voiceLibrary: speech, controls: SampleControls(), tools: MacTools(),
                 clipboard: SampleClipboard(), recorder: SampleRecorder(), lyrics: { _ in sampleLyrics },
                 mixer: SampleMixer(), chat: { SampleChat(listener: $1) }, downloads: downloads, updater: SampleUpdater(), secrets: SampleSecrets())
@@ -135,6 +136,31 @@
             renderer.scale = 4
             return renderer.nsImage?.tiffRepresentation
         }
+    }
+
+    /// Four invented playlists and one song.
+    struct SampleLibrary: MusicLibrary {
+        func services() async -> [MusicService] { [.spotify, .appleMusic] }
+        func access() async -> ArtworkAccess { .granted }
+        func requestAccess() async -> Bool { true }
+        func playlists() async -> [MusicItem] {
+            [("Focus", "Concentración"), ("Sunday kitchen", "Cocina de domingo"), ("Night drive", "Manejar de noche"), ("Gym", "Gym")].map {
+                MusicItem(id: $0.0, title: Sandbox.say($0.0, $0.1), artist: "", isPlaylist: true)
+            }
+        }
+        func songs(matching text: String) async -> [MusicItem] {
+            [MusicItem(id: "1", title: Sandbox.say("Glass Garden", "Jardín de vidrio"), artist: "Marea Norte", isPlaylist: false)]
+        }
+        @MainActor func cover(of item: MusicItem) async -> Data? {
+            // One never arrives, so the loading look can be seen.
+            if item.id == "Gym" { try? await Task.sleep(for: .seconds(600)) }
+            let renderer = ImageRenderer(content: SampleCover().hueRotation(.degrees(Double(item.title.count * 37 % 360))))
+            renderer.scale = 3
+            return renderer.nsImage?.tiffRepresentation
+        }
+        func play(_ item: MusicItem) async throws {}
+        func play(uri: String) async throws {}
+        func search(_ text: String, in service: MusicService) async throws {}
     }
 
     /// The same cover the website and the videos use.

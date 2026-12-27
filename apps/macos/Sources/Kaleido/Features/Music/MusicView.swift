@@ -7,6 +7,8 @@ import SwiftUI
 struct MusicView: View {
     /// Feature state.
     let model: MusicModel
+    /// Playlists, favorites and search.
+    @Bindable var library: LibraryModel
     /// Words of what plays.
     let lyrics: LyricsModel
     /// Volume of each app.
@@ -56,8 +58,14 @@ struct MusicView: View {
                 }
             }
             .frame(maxWidth: .infinity)
-            .overlay(alignment: .leading) { mixerButton }
+            .overlay(alignment: .leading) {
+                HStack(spacing: 0) {
+                    libraryButton
+                    mixerButton
+                }
+            }
             .overlay(alignment: .trailing) { if lyrics.canSearch { lyricsButton.transition(.blurReplace) } }
+            if library.isOpen || model.media == nil { LibraryPanel(model: library).transition(.blurReplace) }
             if lyrics.isOpen, lyrics.canSearch { LyricsPanel(model: lyrics, music: model).transition(.blurReplace) }
             if mixer.isOpen { MixerPanel(model: mixer).transition(.blurReplace) }
             if let problem = model.problem {
@@ -69,6 +77,7 @@ struct MusicView: View {
         .animation(Motion.content, value: model.isPlaying)
         .animation(Motion.content, value: model.coverAccess)
         .animation(Motion.content, value: model.problem)
+        .animation(Motion.expand, value: library.isOpen)
         .animation(Motion.expand, value: lyrics.isOpen)
         .animation(Motion.expand, value: mixer.isOpen)
         .animation(Motion.content, value: lyrics.canSearch)
@@ -92,17 +101,24 @@ struct MusicView: View {
         }
     }
 
+    private var libraryButton: some View {
+        panelButton("Search and playlists", "magnifyingglass", isOn: library.isOpen) {
+            library.isOpen.toggle()
+            if library.isOpen { (mixer.isOpen, lyrics.isOpen) = (false, false) }
+        }
+    }
+
     private var mixerButton: some View {
         panelButton("Volume of each app", "slider.vertical.3", isOn: mixer.isOpen) {
             mixer.isOpen.toggle()
-            if mixer.isOpen { lyrics.isOpen = false }
+            if mixer.isOpen { (lyrics.isOpen, library.isOpen) = (false, false) }
         }
     }
 
     private var lyricsButton: some View {
         panelButton("Lyrics", lyrics.isOpen ? "quote.bubble.fill" : "quote.bubble", isOn: lyrics.isOpen) {
             lyrics.isOpen.toggle()
-            if lyrics.isOpen { mixer.isOpen = false }
+            if lyrics.isOpen { (mixer.isOpen, library.isOpen) = (false, false) }
         }
     }
 
@@ -160,7 +176,7 @@ struct MusicView: View {
     }
 }
 
-/// Song cover, or the app's icon until there is one.
+/// Song cover, or the app's icon when there is none.
 struct CoverArt: View {
     /// Source of the cover.
     let model: MusicModel
@@ -172,6 +188,8 @@ struct CoverArt: View {
             if let cover = model.cover {
                 Image(nsImage: cover).resizable().aspectRatio(contentMode: .fill).frame(width: size, height: size).clipShape(
                     .rect(cornerRadius: size * 0.18, style: .continuous))
+            } else if model.isFindingCover {
+                Shimmer(radius: size * 0.18)
             } else if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: model.media?.reading.appId ?? "com.apple.Music") {
                 Image(nsImage: NSWorkspace.shared.icon(forFile: url.path)).resizable()
             } else {
@@ -182,6 +200,7 @@ struct CoverArt: View {
         .id(model.cover)
         .transition(.blurReplace)
         .animation(Motion.content, value: model.cover)
+        .animation(Motion.content, value: model.isFindingCover)
         .accessibilityHidden(true)
     }
 }

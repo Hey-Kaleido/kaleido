@@ -57,6 +57,27 @@ private actor ShyArtwork: ArtworkSource {
     func artwork(for media: MediaReading) -> Data? { picture }
 }
 
+private actor FakeLibrary: MusicLibrary {
+    private(set) var played: [String] = []
+    private(set) var searched: [String] = []
+    private var isAllowed: Bool
+    init(isAllowed: Bool = true) { self.isAllowed = isAllowed }
+    func services() -> [MusicService] { [.spotify, .appleMusic] }
+    func access() -> ArtworkAccess { isAllowed ? .granted : .notAsked }
+    func requestAccess() -> Bool {
+        isAllowed = true
+        return true
+    }
+    func playlists() -> [MusicItem] { [MusicItem(id: "p1", title: "Música para dormir", artist: "", isPlaylist: true)] }
+    func songs(matching text: String) -> [MusicItem] {
+        text == "Luna Azul" ? [MusicItem(id: "s1", title: "Luna Azul", artist: "Nobody", isPlaylist: false)] : []
+    }
+    func cover(of item: MusicItem) -> Data? { nil }
+    func play(_ item: MusicItem) { played.append(item.id) }
+    func play(uri: String) { played.append(uri) }
+    func search(_ text: String, in service: MusicService) { searched.append(text) }
+}
+
 private actor FakeTools: SystemTools {
     private(set) var ran: [SystemTool] = []
     private func app(_ name: String) -> AppChoice { AppChoice(name: name, url: URL(filePath: "/Applications/\(name).app")) }
@@ -170,16 +191,17 @@ private func assistant(_ agenda: MemoryAgenda, hearing words: [String] = []) -> 
 
 private func assistant(
     _ agenda: MemoryAgenda, voice: ScriptedVoice, tools: FakeTools = FakeTools(), speech output: QuietVoice? = nil,
-    recorder: FakeRecorder = FakeRecorder(), mixer: FakeMixer = FakeMixer()
+    recorder: FakeRecorder = FakeRecorder(), mixer: FakeMixer = FakeMixer(), library: FakeLibrary = FakeLibrary(), saved: [SavedMusic] = []
 )
     -> AssistantModel
 {
     let core = KaleidoCore(host: QuietHost())
     let presence = PresenceModel(core: core), music = MusicModel(core: core, player: SilentPlayer(), artwork: ShyArtwork())
     presence.settings.speech.enabled = output != nil
+    presence.settings.savedMusic = saved
     return AssistantModel(
         core: core, presence: presence, day: DayModel(core: core, store: agenda),
-        music: music,
+        music: music, library: LibraryModel(presence: presence, library: library),
         timer: TimerModel(core: core), brain: BrainModel(core: core, presence: presence, secrets: MemorySecrets()), tools: tools, copied: { nil },
         voice: voice,
         speech: SpeechModel(core: core, presence: presence, music: music, output: output ?? QuietVoice(), library: output ?? QuietVoice()),
@@ -676,6 +698,29 @@ private func settle(_ isDone: () -> Bool) async throws {
     #expect(model.feedback == nil)
 }
 
+@Test func musicIsPlayedByItsName() async {
+    let library = FakeLibrary(), gym = SavedMusic(uri: "spotify:playlist:37i9dQZF1DXcBWIGoYBM5M", title: "Gym 2026", cover: "")
+    let model = assistant(MemoryAgenda(), voice: ScriptedVoice(), library: library, saved: [gym])
+    for request in ["pon mi playlist de gym", "pon la playlist para dormir", "pon la canción Luna Azul", "pon la canción Nada en Spotify"] {
+        model.input = request
+        await model.submit()
+    }
+    #expect(await library.played == [gym.uri, "p1", "s1"])
+    #expect(await library.searched == ["Nada"])
+    #expect(model.answer?.contains("Spotify") == true)
+}
+
+@Test func aPastedLinkIsKept() async throws {
+    let presence = PresenceModel(core: KaleidoCore(host: QuietHost()))
+    let model = LibraryModel(presence: presence, library: FakeLibrary()) { SavedMusic(uri: $0, title: "Gym", cover: "") }
+    model.query = "https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M?si=1"
+    #expect(model.query.isEmpty && model.arriving == 1)
+    for _ in 0..<100 where model.arriving > 0 { try await Task.sleep(for: .milliseconds(5)) }
+    #expect(model.saved.map(\.title) == ["Gym"])
+    model.remove(model.saved[0])
+    #expect(presence.settings.savedMusic.isEmpty)
+}
+
 @Test func theCoverIsReadOnlyAfterTheUserAgrees() async throws {
     let image = NSImage(size: NSSize(width: 2, height: 2), flipped: false) { rect in
         NSColor.red.setFill()
@@ -687,7 +732,7 @@ private func settle(_ isDone: () -> Bool) async throws {
     player.onChange?(
         MediaReading(appId: "com.spotify.client", title: "One", artist: "Nobody", isPlaying: true, duration: 10, position: 0, measuredAt: 0))
     for _ in 0..<100 where model.coverAccess != .notAsked { try await Task.sleep(for: .milliseconds(10)) }
-    #expect(model.coverAccess == .notAsked && model.cover == nil)
+    #expect(model.coverAccess == .notAsked && model.cover == nil && !model.isFindingCover)
     await model.allowCover()
-    #expect(model.coverAccess == .granted && model.cover != nil)
+    #expect(model.coverAccess == .granted && model.cover != nil && !model.isFindingCover)
 }
