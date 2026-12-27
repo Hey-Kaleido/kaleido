@@ -96,7 +96,7 @@ pub struct BrainSettings {
 
 #[uniffi::remote(Enum)]
 pub enum Reply {
-    Say { text: String },
+    Say { text: String, aloud: bool },
     Propose { command: Command },
 }
 
@@ -173,6 +173,7 @@ pub enum Command {
     SetWidget { kind: WidgetKind, on: bool },
     ShowDesktop,
     ShowClips,
+    Count { from: u32, to: u32 },
     ShowDay,
     System { tool: SystemTool },
     Show { text: String },

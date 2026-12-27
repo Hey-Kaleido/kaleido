@@ -31,7 +31,7 @@ fn keys_only_travel_encrypted_or_stay_on_the_computer() {
 
 #[test]
 fn answers_become_text_or_a_proposal() {
-    assert_eq!(read(" Paris. "), Reply::Say { text: "Paris.".into() });
+    assert_eq!(read(" Paris. "), Reply::Say { text: "Paris.".into(), aloud: false });
     let Reply::Propose { command: event } = read("EVENT|2026-12-28T16:00|30|Ana | demo") else { panic!("not a proposal") };
     assert!(event.needs_confirmation());
     let Command::CreateEvent { title, start, end, .. } = event else { panic!("not an event") };
@@ -55,8 +55,17 @@ fn a_conversation_is_short_and_forgotten() {
         talk.answer(format!("q{number}"), "a", false, &now());
     }
     let settings = BrainSettings::default();
-    let turns = talk.ask("next".into(), None, &settings, &now()).turns;
+    let turns = talk.ask("next".into(), None, false, &settings, &now()).turns;
     assert_eq!((turns.len(), turns[0].question.as_str()), (6, "q3"));
     let later = now().checked_add(11.minutes()).unwrap();
-    assert!(talk.ask("next".into(), None, &settings, &later).turns.is_empty());
+    assert!(talk.ask("next".into(), None, false, &settings, &later).turns.is_empty());
+}
+
+#[test]
+fn the_model_knows_that_it_can_talk() {
+    let rules = |is_heard| Conversation::default().ask("hi".into(), None, is_heard, &BrainSettings::default(), &now()).instructions;
+    assert!([true, false].map(rules).iter().all(|rules| rules.contains("Never answer that you cannot speak")));
+    assert!(rules(true).contains("will hear this answer") && !rules(false).contains("will hear this answer"));
+    assert_eq!(read("ALOUD|Once upon a time.\nThe end."), Reply::Say { text: "Once upon a time.\nThe end.".into(), aloud: true });
+    assert_eq!(read("COUNT|1|1000000"), Reply::Propose { command: Command::Count { from: 1, to: 1_000_000 } });
 }

@@ -11,7 +11,7 @@ fn sample(kind: ParamKind) -> &'static str {
         ParamKind::Text => "Calendar",
         ParamKind::Moment => "2026-12-28T16:00",
         ParamKind::MaybeMoment => "-",
-        ParamKind::Minutes | ParamKind::Percent => "30",
+        ParamKind::Minutes | ParamKind::Percent | ParamKind::Count => "30",
         ParamKind::Site => "example.com/a",
         ParamKind::OneOf(words) => words[0],
     }
@@ -19,7 +19,7 @@ fn sample(kind: ParamKind) -> &'static str {
 
 #[test]
 fn every_tool_is_described_and_understood() {
-    let prompt = Conversation::default().ask("hi".into(), None, &BrainSettings::default(), &now()).instructions;
+    let prompt = Conversation::default().ask("hi".into(), None, false, &BrainSettings::default(), &now()).instructions;
     for tool in TOOLS {
         let line = tool.params.iter().fold(tool.id.to_string(), |line, param| format!("{line}|{}", sample(param.kind)));
         assert!(read(&line, &now()).is_some(), "{line}");
@@ -33,7 +33,7 @@ fn every_tool_is_described_and_understood() {
 fn nothing_outside_the_list_is_accepted() {
     for answer in [
         "DELETE|everything", "SHELL|rm -rf /", "OPEN", "OPEN|", "OPEN|  ", "BATTERY|now", "VOLUME|101", "VOLUME|loud", "TIMER|0", "TIMER|100000", "SEARCH|tor|x",
-        "SEARCH|web", "MUSIC|delete", "CALL|record", "SITE|javascript:alert(1)", "SITE|file:///etc", "SITE|a b.com", "EVENT|2026-12-28|30|Ana",
+        "SEARCH|web", "COUNT|1|1000000001", "COUNT|1|1.5", "MUSIC|delete", "CALL|record", "SITE|javascript:alert(1)", "SITE|file:///etc", "SITE|a b.com", "EVENT|2026-12-28|30|Ana",
         "EVENT|2026-12-28T16:00|many|Ana", "REMINDER|soon|x", "open|Calendar", "OPEN|Mail\nQUIT|Mail", "Sure: BATTERY",
     ] {
         assert_eq!(read(answer, &now()), None, "{answer}");

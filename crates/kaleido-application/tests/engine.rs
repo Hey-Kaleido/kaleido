@@ -191,16 +191,16 @@ fn an_open_session_stays_open_when_extended() {
 fn answers_are_silent_in_meetings_and_calls() {
     let fake = Fake::new(Settings { speech: SpeechSettings { enabled: true, ..Default::default() }, ..Settings::default() });
     let mut engine = Engine::new(fake.clone());
-    assert_eq!(engine.spoken("Hi.", true, false).as_deref(), Some("Hi."));
+    assert_eq!(engine.spoken("Hi.", true, false, false), ["Hi."]);
     engine.record_call(Some(Call::default()));
-    assert_eq!((engine.spoken("Hi.", true, false), engine.focus(false)), (None, PillFocus::Call));
+    assert_eq!((engine.spoken("Hi.", true, true, false), engine.focus(false)), (vec![], PillFocus::Call));
     engine.record_call(None);
     let start = fake.now().timestamp();
     let end = start.checked_add(30.minutes()).unwrap();
     engine.set_meetings(vec![Meeting { id: "1".into(), title: "Demo".into(), start, end, is_all_day: false, join_url: None }]);
-    assert_eq!(engine.spoken("Hi.", true, false), None);
+    assert!(engine.spoken("Hi.", true, false, false).is_empty());
     fake.advance(30);
-    assert!(engine.spoken("Hi.", true, false).is_some());
+    assert!(!engine.spoken("Hi.", true, false, false).is_empty());
 }
 
 #[test]

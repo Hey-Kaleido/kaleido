@@ -1,5 +1,5 @@
 //! The one list of tools. The model's instructions are written from it, and its answers are checked against it.
-use crate::{Appearance, AwakeSpan, CallAction, Command, MusicAction, SearchPlace, StudioAction, SystemTool, Theme, VolumeChange, WidgetKind, When, parser::apps, parser::tools::{is_site, open}};
+use crate::{Appearance, AwakeSpan, CallAction, Command, HIGHEST_COUNT, MusicAction, SearchPlace, StudioAction, SystemTool, Theme, VolumeChange, WidgetKind, When, parser::apps, parser::tools::{is_site, open}};
 use jiff::{Timestamp, ToSpan, ZonedDateTime, civil::DateTime};
 
 const LONGEST_MINUTES: u32 = 24 * 60;
@@ -17,6 +17,8 @@ pub enum ParamKind {
     Minutes,
     /// From 0 to 100.
     Percent,
+    /// A whole number to count from or to.
+    Count,
     /// A web address without its scheme.
     Site,
     /// One of these words.
@@ -117,6 +119,7 @@ pub const TOOLS: &[Tool] = &[
     tool("BATTERY", "know how much battery is left", &[]),
     tool("STORAGE", "know how much disk space is left", &[]),
     tool("LOAD", "know how busy the processor, graphics and memory are", &[]),
+    tool("COUNT", "count numbers out loud, however many they are", &[param("from", ParamKind::Count), param("to", ParamKind::Count)]),
     tool("AWAKE", "keep the computer awake", &[param("minutes", ParamKind::Minutes)]),
     tool("LET_SLEEP", "let the computer sleep again", &[]),
 ];
@@ -154,7 +157,7 @@ pub fn read(answer: &str, now: &ZonedDateTime) -> Option<Command> {
 
 fn hint(param: &Param) -> String {
     match param.kind {
-        ParamKind::Text | ParamKind::Minutes => param.name.into(),
+        ParamKind::Text | ParamKind::Minutes | ParamKind::Count => param.name.into(),
         ParamKind::Moment => "YYYY-MM-DDTHH:MM".into(),
         ParamKind::MaybeMoment => "YYYY-MM-DDTHH:MM or YYYY-MM-DD or -".into(),
         ParamKind::Percent => format!("{} from 0 to 100", param.name),
@@ -172,6 +175,7 @@ fn value(kind: ParamKind, text: &str, now: &ZonedDateTime) -> Option<Value> {
         ParamKind::MaybeMoment => Some(Value::Moment(Some(moment(text, now)?))),
         ParamKind::Minutes => number(1..=LONGEST_MINUTES),
         ParamKind::Percent => number(0..=100),
+        ParamKind::Count => number(0..=HIGHEST_COUNT),
         ParamKind::Site => is_site(text).then(|| Value::Text(text.to_lowercase())),
         ParamKind::OneOf(words) => words.contains(&text).then(|| Value::Text(text.into())),
     }
@@ -291,6 +295,7 @@ fn command(id: &str, values: Vec<Value>) -> Option<Command> {
         ("BATTERY", ..) => system(SystemTool::Battery),
         ("STORAGE", ..) => system(SystemTool::Storage),
         ("LOAD", ..) => system(SystemTool::Load),
+        ("COUNT", Some(Value::Number(from)), Some(Value::Number(to)), _) => Some(Command::Count { from, to }),
         ("AWAKE", Some(Value::Number(minutes)), ..) => Some(Command::StartAwake { span: AwakeSpan::Minutes(minutes) }),
         ("LET_SLEEP", ..) => Some(Command::StopAwake),
         _ => None,

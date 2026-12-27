@@ -241,9 +241,10 @@ impl KaleidoCore {
         self.lock().take_brief()
     }
 
-    /// What to say out loud about an answer; none when silence is better.
-    pub fn spoken(&self, text: String, asked_by_voice: bool, is_muted: bool) -> Option<String> {
-        self.lock().spoken(&text, asked_by_voice, is_muted)
+    /// What to say out loud about an answer, piece by piece; nothing when silence is better.
+    /// `asked_aloud` means that the user asked to hear all of it.
+    pub fn spoken(&self, text: String, asked_by_voice: bool, asked_aloud: bool, is_muted: bool) -> Vec<String> {
+        self.lock().spoken(&text, asked_by_voice, asked_aloud, is_muted)
     }
 
     /// Remembers a copied text, if the user wants that.

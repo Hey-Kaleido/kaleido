@@ -109,8 +109,9 @@ impl<P: Clock + SleepGuard + PresenceKeeper + RunningApps + SettingsStore + Jour
     }
 
     /// Builds the request for a question the commands do not cover.
-    pub fn ask(&mut self, question: String, copied: Option<&str>) -> Prompt {
-        self.conversation.ask(question, copied, &self.settings.brain, &self.ports.now())
+    pub fn ask(&mut self, question: String, copied: Option<&str>, by_voice: bool) -> Prompt {
+        let is_heard = by_voice && self.settings.speech.enabled;
+        self.conversation.ask(question, copied, is_heard, &self.settings.brain, &self.ports.now())
     }
 
     /// Reads the model's answer. A proposal is returned, never carried out.
@@ -123,10 +124,11 @@ impl<P: Clock + SleepGuard + PresenceKeeper + RunningApps + SettingsStore + Jour
         self.conversation.clear();
     }
 
-    /// What to say out loud about an answer; none when silence is better.
-    pub fn spoken(&self, text: &str, asked_by_voice: bool, is_muted: bool) -> Option<String> {
+    /// What to say out loud about an answer, piece by piece; nothing when silence is better.
+    /// `asked_aloud` means that the user asked to hear all of it.
+    pub fn spoken(&self, text: &str, asked_by_voice: bool, asked_aloud: bool, is_muted: bool) -> Vec<String> {
         let in_meeting = self.call.is_some() || in_meeting(&self.meetings, self.ports.now().timestamp());
-        spoken(text, &self.settings.speech, SpeechMoment { asked_by_voice, in_meeting, is_muted })
+        spoken(text, &self.settings.speech, SpeechMoment { asked_by_voice, asked_aloud, in_meeting, is_muted })
     }
 
     /// Remembers a copied text, if the user wants that.

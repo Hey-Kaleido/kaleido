@@ -1,6 +1,6 @@
 //! Requests for the operating system, in every language at once.
 use super::lexicon::{Phrases, lexicon};
-use super::{Token, apps, calculator, desktop, fold, joined, panels, strip, title_from, tokenize, written};
+use super::{Token, apps, calculator, count, desktop, fold, joined, panels, strip, title_from, tokenize, written};
 use crate::{AppRole, Appearance, CallAction, Command, SearchPlace, StudioAction, SystemTool};
 
 pub(super) const VOLUME_STEP: i8 = 12;
@@ -22,6 +22,9 @@ pub(super) fn interpret(input: &str) -> Option<Command> {
     let has = |phrases: &Phrases| phrases.within(&text);
     if say.help.has(&text) {
         return Some(Command::Help);
+    }
+    if let Some(command) = count::interpret(&tokens) {
+        return Some(command);
     }
     if let Some(command) = desktop::interpret(&tokens) {
         return Some(command);
