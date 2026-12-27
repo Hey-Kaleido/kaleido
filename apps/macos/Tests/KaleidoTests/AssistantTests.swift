@@ -582,7 +582,8 @@ private func assistant(
 
 @Test func aFailedVoiceDownloadIsExplained() async {
     let core = KaleidoCore(host: QuietHost()), voice = QuietVoice(), presence = PresenceModel(core: core)
-    let model = SpeechModel(core: core, presence: presence, music: MusicModel(core: core, player: SilentPlayer(), artwork: ShyArtwork()), output: voice, library: voice)
+    let model = SpeechModel(
+        core: core, presence: presence, music: MusicModel(core: core, player: SilentPlayer(), artwork: ShyArtwork()), output: voice, library: voice)
     func finish() async { while model.progress != nil { await Task.yield() } }
     voice.failure = .damaged
     model.install("two")
@@ -673,7 +674,8 @@ private func settle(_ isDone: () -> Bool) async throws {
         rect.fill()
         return true
     }
-    let player = SilentPlayer(), model = MusicModel(core: KaleidoCore(host: QuietHost()), player: player, artwork: ShyArtwork(picture: image.tiffRepresentation))
+    let player = SilentPlayer(),
+        model = MusicModel(core: KaleidoCore(host: QuietHost()), player: player, artwork: ShyArtwork(picture: image.tiffRepresentation))
     player.onChange?(
         MediaReading(appId: "com.spotify.client", title: "One", artist: "Nobody", isPlaying: true, duration: 10, position: 0, measuredAt: 0))
     for _ in 0..<100 where model.coverAccess != .notAsked { try await Task.sleep(for: .milliseconds(10)) }
