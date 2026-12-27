@@ -249,3 +249,59 @@ public protocol ScreenRecorder: AnyObject {
     /// Finishes the file.
     func stop() async
 }
+
+/// An app that makes sound.
+public struct SoundingApp: Sendable, Equatable, Identifiable {
+    /// Bundle identifier.
+    public let id: String
+    /// Name on screen.
+    public let name: String
+    /// Where it is, to show its icon.
+    public let url: URL?
+
+    /// Describes an app.
+    public init(id: String, name: String, url: URL?) {
+        self.id = id
+        self.name = name
+        self.url = url
+    }
+}
+
+/// Where sound comes out.
+public struct SoundOutput: Sendable, Equatable, Identifiable {
+    /// Identifier that survives restarts.
+    public let id: String
+    /// Name on screen.
+    public let name: String
+
+    /// Describes an output.
+    public init(id: String, name: String) {
+        self.id = id
+        self.name = name
+    }
+}
+
+/// Why the volume of an app did not change.
+public enum MixerError: Error, Equatable {
+    /// Nothing arrived from the app: it is silent, or the user has not allowed it.
+    case nothingHeard
+    /// The system refused.
+    case failed
+}
+
+/// Sets the volume of each app and chooses where sound comes out.
+@MainActor
+public protocol SoundMixer: AnyObject {
+    /// Apps making sound now, by name.
+    var apps: [SoundingApp] { get }
+    /// Places where sound can come out.
+    var outputs: [SoundOutput] { get }
+    /// The one in use.
+    var output: String? { get }
+    /// Uses another output.
+    func use(output: String) throws
+    /// Makes an app sound at a volume from 0 to 1. One leaves it untouched.
+    func set(volume: Double, for app: String) async throws
+    /// Follows apps and outputs that changed. Call about once per second.
+    func refresh()
+}

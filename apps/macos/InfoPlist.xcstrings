@@ -86,6 +86,23 @@
           }
         }
       }
+    },
+    "NSAudioCaptureUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kaleido takes the sound of an app only to play it again at the volume you choose. Nothing is recorded."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kaleido toma el sonido de una app solo para reproducirlo al volumen que elijas. No se graba nada."
+          }
+        }
+      }
     }
   }
 }
