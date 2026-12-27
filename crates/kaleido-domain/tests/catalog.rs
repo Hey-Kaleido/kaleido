@@ -33,7 +33,7 @@ fn every_tool_is_described_and_understood() {
 fn nothing_outside_the_list_is_accepted() {
     for answer in [
         "DELETE|everything", "SHELL|rm -rf /", "OPEN", "OPEN|", "OPEN|  ", "BATTERY|now", "VOLUME|101", "VOLUME|loud", "TIMER|0", "TIMER|100000", "SEARCH|tor|x",
-        "SEARCH|web", "COUNT|1|1000000001", "COUNT|1|1.5", "MUSIC|delete", "CALL|record", "SITE|javascript:alert(1)", "SITE|file:///etc", "SITE|a b.com", "EVENT|2026-12-28|30|Ana",
+        "SEARCH|web", "COUNT|1|1000000001", "COUNT|1|1.5", "MUSIC|delete|any", "MUSIC|play", "TAB|chrome|print", "TAB|opera|new", "SITE_IN|chrome|file:///etc", "CALL|record", "SITE|javascript:alert(1)", "SITE|file:///etc", "SITE|a b.com", "EVENT|2026-12-28|30|Ana",
         "EVENT|2026-12-28T16:00|many|Ana", "REMINDER|soon|x", "open|Calendar", "OPEN|Mail\nQUIT|Mail", "Sure: BATTERY",
     ] {
         assert_eq!(read(answer, &now()), None, "{answer}");
@@ -42,7 +42,7 @@ fn nothing_outside_the_list_is_accepted() {
 
 #[test]
 fn tools_that_change_things_still_wait_for_a_yes() {
-    for answer in ["OBS|go-live", "QUIT|Slack", "SHORTCUT|Home", "NOTE|x", "REMINDER|-|x", "EVENT|2026-12-28T16:00|30|Ana"] {
+    for answer in ["OBS|go-live", "QUIT|Slack", "TAB|any|close", "SHORTCUT|Home", "NOTE|x", "REMINDER|-|x", "EVENT|2026-12-28T16:00|30|Ana"] {
         assert!(read(answer, &now()).unwrap().needs_confirmation(), "{answer}");
     }
 }

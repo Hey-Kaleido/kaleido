@@ -34,3 +34,10 @@ pub async fn look_up_music(uri: String) -> Result<SavedMusic, MusicLookupFailure
 pub fn pick_title(wanted: &str, titles: &[String]) -> Option<u32> {
     kaleido_domain::pick_title(wanted, titles)
 }
+
+/// Index of the open tab the user means. Both lists have one entry for each tab.
+#[uniffi::export]
+pub fn pick_tab(wanted: &str, titles: Vec<String>, addresses: Vec<String>) -> Option<u32> {
+    let tabs: Vec<_> = titles.into_iter().zip(addresses).collect();
+    kaleido_domain::pick_tab(wanted, &tabs)
+}

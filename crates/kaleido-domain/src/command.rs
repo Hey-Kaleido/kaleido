@@ -1,4 +1,4 @@
-use crate::{AwakeSpan, CallAction, MusicService, StudioAction, SystemTool, Theme, VolumeChange, WidgetKind};
+use crate::{AwakeSpan, Browser, BrowserAction, CallAction, MusicService, StudioAction, SystemTool, Theme, VolumeChange, WidgetKind};
 use jiff::Timestamp;
 
 /// A moment the user named.
@@ -21,6 +21,16 @@ pub enum MusicAction {
     Next,
     /// Go back.
     Previous,
+    /// Play in random order.
+    Shuffle,
+    /// Play in order.
+    InOrder,
+    /// Start again when the list ends.
+    Repeat,
+    /// Stop when the list ends.
+    PlayOnce,
+    /// Mark the song that plays as a favorite.
+    Favorite,
 }
 
 /// What a request still lacks.
@@ -106,6 +116,17 @@ pub enum Command {
     Music {
         /// What to do.
         action: MusicAction,
+        /// Which app; none for the one that plays.
+        service: Option<MusicService>,
+    },
+    /// Tell the name of the song that plays.
+    NameSong,
+    /// Use the web browser.
+    Browser {
+        /// What to do.
+        action: BrowserAction,
+        /// Which one; none for the one in use.
+        browser: Option<Browser>,
     },
     /// Play a song, an artist, an album or a playlist.
     PlayMusic {
@@ -195,6 +216,7 @@ impl Command {
     pub fn needs_confirmation(&self) -> bool {
         match self {
             Self::CreateReminder { .. } | Self::CreateEvent { .. } => true,
+            Self::Browser { action, .. } => action.needs_confirmation(),
             Self::Studio { action } => action.needs_confirmation(),
             Self::System { tool } => tool.needs_confirmation(),
             _ => false,

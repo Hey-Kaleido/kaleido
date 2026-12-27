@@ -1,5 +1,5 @@
 //! The one list of tools. The model's instructions are written from it, and its answers are checked against it.
-use crate::{Appearance, AwakeSpan, CallAction, Command, HIGHEST_COUNT, MusicAction, MusicService, SearchPlace, StudioAction, SystemTool, Theme, VolumeChange, WidgetKind, When, parser::apps, parser::tools::{is_site, open}};
+use crate::{Appearance, AwakeSpan, Browser, BrowserAction, CallAction, Command, HIGHEST_COUNT, MusicAction, MusicService, SearchPlace, StudioAction, SystemTool, Theme, VolumeChange, WidgetKind, When, parser::apps, parser::steps::{MOST_STEPS, in_context}, parser::tools::{is_site, open}};
 use jiff::{Timestamp, ToSpan, ZonedDateTime, civil::DateTime};
 
 const LONGEST_MINUTES: u32 = 24 * 60;
@@ -53,6 +53,8 @@ const fn tool(id: &'static str, purpose: &'static str, params: &'static [Param])
     Tool { id, purpose, params }
 }
 
+const SERVICES: ParamKind = ParamKind::OneOf(&["any", "spotify", "apple-music"]);
+const BROWSERS: ParamKind = ParamKind::OneOf(&["any", "safari", "chrome", "edge", "brave", "vivaldi", "firefox"]);
 const ON_OFF: ParamKind = ParamKind::OneOf(&["on", "off"]);
 
 /// Every tool, the most used first.
@@ -75,15 +77,31 @@ pub const TOOLS: &[Tool] = &[
     tool("QUIT", "close an app", &[param("app", ParamKind::Text)]),
     tool("SITE", "open a website the user named", &[param("address", ParamKind::Site)]),
     tool(
+        "TAB",
+        "act on the page or the tab in front of the browser",
+        &[param("browser", BROWSERS), param("action", ParamKind::OneOf(&["new", "private", "reload", "back", "forward", "close", "copy-address"]))],
+    ),
+    tool("GO_TO_TAB", "bring a tab that is already open to the front", &[param("browser", BROWSERS), param("name", ParamKind::Text)]),
+    tool("SITE_IN", "open a website in the browser the user named", &[param("browser", BROWSERS), param("address", ParamKind::Site)]),
+    tool("SEARCH_IN", "look something up in the browser the user named", &[param("browser", BROWSERS), param("query", ParamKind::Text)]),
+    tool(
         "SEARCH",
         "look something up, find a video, a place or a file",
         &[param("place", ParamKind::OneOf(&["web", "youtube", "maps", "files"])), param("query", ParamKind::Text)],
     ),
-    tool("MUSIC", "control what is playing", &[param("action", ParamKind::OneOf(&["play", "pause", "next", "previous"]))]),
+    tool(
+        "MUSIC",
+        "control what is playing; shuffle and repeat are turned off with in-order and play-once",
+        &[
+            param("action", ParamKind::OneOf(&["play", "pause", "next", "previous", "shuffle", "in-order", "repeat", "play-once", "favorite"])),
+            param("service", SERVICES),
+        ],
+    ),
+    tool("NAME_SONG", "know which song is playing", &[]),
     tool(
         "PLAY",
         "play a song, an artist, an album or a playlist by its name",
-        &[param("service", ParamKind::OneOf(&["any", "spotify", "apple-music"])), param("name", ParamKind::Text)],
+        &[param("service", SERVICES), param("name", ParamKind::Text)],
     ),
     tool("VOLUME", "set the volume", &[param("percent", ParamKind::Percent)]),
     tool("APP_VOLUME", "set the volume of one app; 0 silences it", &[param("app", ParamKind::Text), param("percent", ParamKind::Percent)]),
@@ -160,6 +178,23 @@ pub fn read(answer: &str, now: &ZonedDateTime) -> Option<Command> {
     command(tool.id, values)
 }
 
+/// Reads one proposal per line, in order. One bad line spoils all of them.
+pub fn read_steps(answer: &str, now: &ZonedDateTime) -> Option<Vec<Command>> {
+    let lines: Vec<_> = answer.lines().map(str::trim).filter(|line| !line.is_empty()).collect();
+    if !(1..=MOST_STEPS).contains(&lines.len()) {
+        return None;
+    }
+    lines.into_iter().map(|line| read(line, now)).collect::<Option<Vec<_>>>().map(in_context)
+}
+
+fn service(name: &str) -> Option<MusicService> {
+    match name {
+        "spotify" => Some(MusicService::Spotify),
+        "apple-music" => Some(MusicService::AppleMusic),
+        _ => None,
+    }
+}
+
 fn hint(param: &Param) -> String {
     match param.kind {
         ParamKind::Text | ParamKind::Minutes | ParamKind::Count => param.name.into(),
@@ -217,23 +252,46 @@ fn command(id: &str, values: Vec<Value>) -> Option<Command> {
             };
             system(SystemTool::Search { place, query })
         }
-        ("MUSIC", Some(Value::Text(action)), ..) => {
+        ("TAB", Some(Value::Text(name)), Some(Value::Text(action)), _) => {
+            let action = match action.as_str() {
+                "new" => BrowserAction::NewTab,
+                "private" => BrowserAction::PrivateWindow,
+                "reload" => BrowserAction::Reload,
+                "back" => BrowserAction::Back,
+                "forward" => BrowserAction::Forward,
+                "close" => BrowserAction::CloseTab,
+                "copy-address" => BrowserAction::CopyAddress,
+                _ => return None,
+            };
+            Some(Command::Browser { action, browser: Browser::named(&name) })
+        }
+        ("GO_TO_TAB", Some(Value::Text(browser)), Some(Value::Text(name)), _) => {
+            Some(Command::Browser { action: BrowserAction::FindTab { name }, browser: Browser::named(&browser) })
+        }
+        ("SITE_IN", Some(Value::Text(browser)), Some(Value::Text(address)), _) => {
+            Some(Command::Browser { action: BrowserAction::Open { address }, browser: Browser::named(&browser) })
+        }
+        ("SEARCH_IN", Some(Value::Text(browser)), Some(Value::Text(query)), _) => {
+            Some(Command::Browser { action: BrowserAction::Search { query }, browser: Browser::named(&browser) })
+        }
+        ("NAME_SONG", ..) => Some(Command::NameSong),
+        ("MUSIC", Some(Value::Text(action)), Some(Value::Text(name)), _) => {
             let action = match action.as_str() {
                 "play" => MusicAction::Play,
                 "pause" => MusicAction::Pause,
                 "next" => MusicAction::Next,
                 "previous" => MusicAction::Previous,
+                "shuffle" => MusicAction::Shuffle,
+                "in-order" => MusicAction::InOrder,
+                "repeat" => MusicAction::Repeat,
+                "play-once" => MusicAction::PlayOnce,
+                "favorite" => MusicAction::Favorite,
                 _ => return None,
             };
-            Some(Command::Music { action })
+            Some(Command::Music { action, service: service(&name) })
         }
         ("PLAY", Some(Value::Text(service)), Some(Value::Text(query)), _) => {
-            let service = match service.as_str() {
-                "spotify" => Some(MusicService::Spotify),
-                "apple-music" => Some(MusicService::AppleMusic),
-                _ => None,
-            };
-            Some(Command::PlayMusic { query, service })
+            Some(Command::PlayMusic { query, service: self::service(&service) })
         }
         ("VOLUME", Some(Value::Number(percent)), ..) => system(SystemTool::SetVolume { percent: u8::try_from(percent).ok()? }),
         ("SILENCE", Some(Value::Text(state)), ..) => system(SystemTool::Mute { on: state == "on" }),

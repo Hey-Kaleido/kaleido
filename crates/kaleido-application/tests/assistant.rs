@@ -113,3 +113,50 @@ fn only_typing_discards_a_proposal() {
     assistant.handle(Event::Edited { text: "note buy milk".into() }, &now());
     assert!(assistant.view().is_empty());
 }
+
+fn done(assistant: &mut Assistant, outcome: Outcome) -> Vec<Effect> {
+    assistant.handle(Event::Performed { outcome }, &now())
+}
+
+#[test]
+fn steps_run_in_order_and_wait_for_their_yes() {
+    let mut assistant = Assistant::default();
+    let effects = assistant.handle(typed("open Spotify and close this tab and pause"), &now());
+    assert!(matches!(&effects[..], [Effect::Hush, Effect::Perform { command: Command::System { .. }, request }] if request == "open Spotify"), "{effects:?}");
+    assert!(done(&mut assistant, Outcome::Done).is_empty());
+    assert!(matches!(assistant.view().pending, Some(Command::Browser { .. })) && !assistant.view().is_working);
+    assistant.handle(Event::Confirmed, &now());
+    let effects = done(&mut assistant, Outcome::Done);
+    assert!(matches!(&effects[..], [Effect::Perform { command: Command::Music { .. }, .. }]), "{effects:?}");
+    assert_eq!(done(&mut assistant, Outcome::Done), [Effect::ClearInput]);
+}
+
+#[test]
+fn a_failure_or_a_no_stops_the_rest() {
+    let mut assistant = Assistant::default();
+    assistant.handle(typed("pause and turn on dark mode"), &now());
+    assert!(done(&mut assistant, Outcome::Problem { text: "no player".into() }).is_empty());
+    assert!(assistant.view().feedback.as_ref().is_some_and(Outcome::is_problem) && !assistant.view().is_working);
+    assistant.handle(typed("close this tab and pause"), &now());
+    assistant.handle(Event::Cancelled, &now());
+    assert!(assistant.view().is_empty() && assistant.handle(Event::Confirmed, &now()).is_empty());
+}
+
+#[test]
+fn what_a_step_finds_out_is_still_told_at_the_end() {
+    let mut assistant = Assistant::default();
+    assistant.handle(typed("how much battery and turn on dark mode"), &now());
+    done(&mut assistant, Outcome::Told { text: "Battery at 80%.".into() });
+    done(&mut assistant, Outcome::Done);
+    assert_eq!(assistant.view().feedback, Some(Outcome::Told { text: "Battery at 80%.".into() }));
+}
+
+#[test]
+fn a_plan_of_the_model_runs_step_by_step() {
+    let (mut assistant, attempt) = asked("get me ready to focus");
+    let commands = vec![Command::StartTimer { minutes: 25 }, Command::ShowDay];
+    let effects = assistant.handle(Event::Answered { attempt, reply: Reply::Plan { commands } }, &now());
+    assert!(matches!(&effects[..], [Effect::Perform { command: Command::StartTimer { .. }, .. }]), "{effects:?}");
+    let effects = done(&mut assistant, Outcome::TimerSet { minutes: 25 });
+    assert!(matches!(&effects[..], [Effect::Perform { command: Command::ShowDay, .. }]), "{effects:?}");
+}

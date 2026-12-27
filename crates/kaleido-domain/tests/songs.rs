@@ -44,7 +44,7 @@ fn music_is_asked_for_by_name() {
 #[test]
 fn plain_controls_are_still_controls() {
     for sentence in ["reproduce", "play", "play some music", "pon música", "reproduce la música", "play the video", "reproduce el video"] {
-        assert_eq!(heard(sentence), Command::Music { action: MusicAction::Play }, "{sentence}");
+        assert_eq!(heard(sentence), Command::Music { action: MusicAction::Play, service: None }, "{sentence}");
     }
-    assert_eq!(heard("play the next song"), Command::Music { action: MusicAction::Next });
+    assert_eq!(heard("play the next song"), Command::Music { action: MusicAction::Next, service: None });
 }

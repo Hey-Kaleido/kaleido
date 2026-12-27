@@ -78,9 +78,9 @@ fn timers() {
 
 #[test]
 fn music_and_day() {
-    assert_eq!(interpret("pausa", &now()), Command::Music { action: MusicAction::Pause });
-    assert_eq!(interpret("pon música", &now()), Command::Music { action: MusicAction::Play });
-    assert_eq!(interpret("siguiente canción", &now()), Command::Music { action: MusicAction::Next });
+    assert_eq!(interpret("pausa", &now()), Command::Music { action: MusicAction::Pause, service: None });
+    assert_eq!(interpret("pon música", &now()), Command::Music { action: MusicAction::Play, service: None });
+    assert_eq!(interpret("siguiente canción", &now()), Command::Music { action: MusicAction::Next, service: None });
     assert_eq!(interpret("¿Qué tengo hoy?", &now()), Command::ShowDay);
 }
 

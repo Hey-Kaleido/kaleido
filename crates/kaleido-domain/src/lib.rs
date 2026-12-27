@@ -44,6 +44,7 @@ pub mod release;
 /// Preferences.
 pub mod settings;
 /// When answers are said out loud.
+pub mod browser;
 pub mod songs;
 pub mod speech;
 /// Recording and live streaming.
@@ -68,6 +69,7 @@ pub use desktop::{Wallpaper, WallpaperMoment, Widget, WidgetKind, move_widget, w
 pub use downloads::{download_name, overall_progress};
 pub use focus::{PillFocus, PillInputs, pill_focus};
 pub use journal::{DayMosaic, Journal, PieceKind};
+pub use browser::{Browser, BrowserAction, pick_tab};
 pub use songs::{MusicService, SavedMusic, pick_title, spotify_page, spotify_uri};
 pub use lyrics::{LyricLine, Lyrics, SongQuery};
 pub use media::{MediaKind, MediaReading, NowPlaying};
@@ -76,6 +78,7 @@ pub use notice::{Inbox, Notice, NoticeKind};
 pub use thumbnail::video_thumbnail;
 pub use pages::{Mood, MoodSigns, Page, mood, page_to_open, pages};
 pub use parser::interpret;
+pub use parser::steps::{Step, interpret_steps};
 pub use parser::lexicon::{Language, languages};
 pub use release::{Release, Version, is_look_due};
 pub use settings::{AppRule, AwakeSpan, Module, Settings, WorkHours};

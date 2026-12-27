@@ -110,7 +110,8 @@ section!(Asking { ask: Phrases, leading: Phrases });
 section!(Event { ask: Phrases, leading: Phrases, nouns: Phrases });
 section!(Timer { nouns: Phrases, cancel: Phrases });
 section!(Awake { start: Phrases, stop: Phrases, until: Phrases });
-section!(Music { named: Phrases, anything: Phrases, play: Phrases, play_alone: Phrases, pause: Phrases, next: Phrases, previous: Phrases });
+section!(Music { named: Phrases, anything: Phrases, shuffle: Phrases, in_order: Phrases, repeat: Phrases, play_once: Phrases, favorite: Phrases, name_song: Phrases,
+    play: Phrases, play_alone: Phrases, pause: Phrases, next: Phrases, previous: Phrases });
 section!(Numbers { words: Values, one: Phrases, link: Phrases, ordinal_endings: Endings });
 section!(Lengths {
     minute: Phrases, hour: Phrases, day: Phrases, week: Phrases, whole: Values, after_hours: Values, from_now: Phrases, lasting: Phrases,
@@ -132,7 +133,8 @@ section!(merged Requests {
     undeafen, load, listen, battery, storage, dark, light, screen_off, screenshot, mute, unmute, screen, record, stop_recording, read_screen,
     pick_color, go_live, end_stream, lyrics, volume, up, down, maximum, shortcut, note, note_leading, mail, mail_leading, route, files, search, open,
     want, quit, place_link, mixer, put, put_up, put_down, softer, louder, r#move, of_volume, percent, level_link, generic_sound, chat, theme, hide,
-    controls, wallpaper, widget, remove, mentions, count, count_from, count_to, million,
+    controls, wallpaper, widget, remove, mentions, count, count_from, count_to, million, then, browser_link, new_tab,
+    private_window, close_tab, reload, page_back, page_forward, find_tab, copy_address,
 });
 section!(merged Math { ask, plus, minus, times, divided, percent_of, to, degrees });
 section!(merged Units { km, m, cm, mm, mi, yd, ft, r#in, kg, g, lb, oz, l, ml, gal, celsius, fahrenheit });

@@ -2,6 +2,7 @@ use crate::assistant::{Assistant, AssistantEffect, AssistantEvent, AssistantStat
 use crate::crew::{Crew, CrewNews};
 use crate::ports::{Clock, JournalStore, PresenceKeeper, RunningApps, SettingsStore, SleepGuard};
 use jiff::{Timestamp, ToSpan};
+use std::collections::VecDeque;
 use kaleido_domain::{AgentAsk, AgentSession, AgentStatus, Todo, Call, Clip, Clips, SpeechMoment, in_meeting, spoken, Conversation, Prompt, Reply, DayMosaic, Journal, PieceKind, Inbox, Notice, NoticeKind, AwakeReason, AwakeSpan, AwakeState, Command, MediaReading, Meeting, MissingDetail, NowPlaying, PillFocus, PillInputs, Settings, TimerState, interpret, next_meeting, pill_focus, remaining_today};
 
 /// How long the closed island spells the latest news out.
@@ -140,7 +141,8 @@ impl<P: Clock + SleepGuard + PresenceKeeper + RunningApps + SettingsStore + Jour
             self.conversation.clear();
         }
         let mut left = Vec::new();
-        for effect in effects {
+        let mut waiting = VecDeque::from(effects);
+        while let Some(effect) = waiting.pop_front() {
             let outcome = match &effect {
                 AssistantEffect::Perform { command, .. } => self.perform(command),
                 _ => None,
@@ -148,7 +150,9 @@ impl<P: Clock + SleepGuard + PresenceKeeper + RunningApps + SettingsStore + Jour
             match outcome {
                 Some(outcome) => {
                     left.push(AssistantEffect::Refresh);
-                    left.extend(self.assistant.handle(AssistantEvent::Performed { outcome }, &self.ports.now()));
+                    // The next step may be one of these too.
+                    let next = self.assistant.handle(AssistantEvent::Performed { outcome }, &self.ports.now());
+                    next.into_iter().rev().for_each(|effect| waiting.push_front(effect));
                 }
                 None => left.push(effect),
             }

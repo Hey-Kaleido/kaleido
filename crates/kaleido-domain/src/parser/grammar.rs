@@ -1,7 +1,7 @@
 //! One grammar for every language: reminders, events, timers, music and the words for time.
 use super::lexicon::{Grammar, Music, Phrases, lexicon};
 use super::{
-    ClockTime, DayPart, POMODORO_MINUTES, Slots, Token, awake_span_from, count_words, event_from, next_date, reminder_from, split_meridiem, title_from,
+    ClockTime, DayPart, POMODORO_MINUTES, Slots, Token, awake_span_from, contains_phrase, count_words, event_from, next_date, reminder_from, split_meridiem, title_from,
     tokenize, written,
 };
 use crate::{Command, MusicAction, MusicService, Repeat};
@@ -48,8 +48,11 @@ impl Grammar {
                 let until = self.awake.until.within(&text);
                 return Command::StartAwake { span: awake_span_from(&self.extract(&mut tokens, now), until, now) };
             }
+            if self.music.name_song.within(&text) {
+                return Command::NameSong;
+            }
             if let Some(action) = self.music_action(&text) {
-                return Command::Music { action };
+                return Command::Music { action, service: service_in(&text) };
             }
         }
         if self.event.ask.within(&text) {
@@ -87,7 +90,8 @@ impl Grammar {
             return Some(MusicAction::Play);
         }
         let options = [
-            (&music.pause, MusicAction::Pause), (&music.next, MusicAction::Next), (&music.previous, MusicAction::Previous),
+            (&music.in_order, MusicAction::InOrder), (&music.play_once, MusicAction::PlayOnce), (&music.shuffle, MusicAction::Shuffle),
+            (&music.repeat, MusicAction::Repeat), (&music.favorite, MusicAction::Favorite), (&music.pause, MusicAction::Pause), (&music.next, MusicAction::Next), (&music.previous, MusicAction::Previous),
             (&music.play, MusicAction::Play),
         ];
         options.into_iter().find(|(phrases, _)| phrases.within(text)).map(|(_, action)| action)
@@ -374,6 +378,11 @@ impl Grammar {
 /// The option with the longest phrase that starts the sentence.
 fn longest(options: [(&Phrases, DayPart); 3], words: &[&str]) -> Option<(DayPart, usize)> {
     options.into_iter().filter_map(|(phrases, part)| Some((part, phrases.start(words)?))).max_by_key(|(_, used)| *used)
+}
+
+fn service_in(text: &str) -> Option<MusicService> {
+    let services = [("spotify", MusicService::Spotify), ("apple music", MusicService::AppleMusic)];
+    services.into_iter().find(|(name, _)| contains_phrase(text, name)).map(|(_, service)| service)
 }
 
 fn norms(tokens: &[Token]) -> Vec<&str> {

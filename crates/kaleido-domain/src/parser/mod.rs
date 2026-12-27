@@ -1,11 +1,13 @@
 //! Deterministic command parser. Works offline on every platform.
 pub(crate) mod apps;
+mod browser;
 mod calculator;
 mod count;
 mod desktop;
 mod grammar;
 pub(crate) mod lexicon;
 mod panels;
+pub(crate) mod steps;
 pub(crate) mod tools;
 
 use crate::{AwakeSpan, Command, MissingDetail, Repeat, When};
