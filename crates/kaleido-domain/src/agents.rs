@@ -18,6 +18,22 @@ pub enum AgentKind {
     OpenCode,
 }
 
+impl AgentKind {
+    /// Every agent Kaleido can connect, in display order.
+    pub const ALL: [Self; 5] = [Self::ClaudeCode, Self::Codex, Self::Cursor, Self::Antigravity, Self::OpenCode];
+
+    /// Product name.
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::ClaudeCode => "Claude Code",
+            Self::Codex => "Codex",
+            Self::Cursor => "Cursor",
+            Self::Antigravity => "Antigravity",
+            Self::OpenCode => "OpenCode",
+        }
+    }
+}
+
 /// What a session is doing right now.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AgentStatus {
@@ -52,6 +68,13 @@ pub struct AgentSession {
     pub detail: String,
     /// When the agent last reported.
     pub updated_at: Timestamp,
+}
+
+impl AgentSession {
+    /// What to call it: its own name, else its folder, else its agent.
+    pub fn name(&self) -> &str {
+        [self.title.as_str(), &self.project].into_iter().find(|name| !name.is_empty()).unwrap_or_else(|| self.kind.name())
+    }
 }
 
 /// What an agent just reported.
@@ -132,6 +155,13 @@ pub struct AgentAsk {
     pub always_rule: Option<String>,
     /// Questions to answer; empty for a plain permission.
     pub questions: Vec<AgentQuestion>,
+}
+
+impl AgentAsk {
+    /// Where the request comes from: the session's name and its folder.
+    pub fn origin(&self) -> String {
+        [self.title.as_str(), &self.project].into_iter().filter(|name| !name.is_empty()).collect::<Vec<_>>().join(" · ")
+    }
 }
 
 /// The user's answer to an [`AgentAsk`].

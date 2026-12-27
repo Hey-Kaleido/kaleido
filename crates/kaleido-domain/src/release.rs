@@ -1,3 +1,4 @@
+use jiff::Timestamp;
 /// A published version, ordered by age.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Version([u32; 3]);
@@ -35,6 +36,11 @@ pub struct Release {
     pub size: u64,
     /// SHA-256 of the file, in lowercase hexadecimal.
     pub sha256: String,
+}
+
+/// Whether a day has passed since Kaleido last looked for a new version.
+pub fn is_look_due(last: Option<Timestamp>, now: Timestamp) -> bool {
+    last.is_none_or(|last| now.as_second() - last.as_second() >= 24 * 60 * 60)
 }
 
 #[cfg(test)]

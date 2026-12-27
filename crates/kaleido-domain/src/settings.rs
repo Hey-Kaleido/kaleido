@@ -159,6 +159,16 @@ pub struct Settings {
     pub wallpaper: Wallpaper,
 }
 
+impl Settings {
+    /// Lengths of a session offered to the user.
+    pub fn spans(&self) -> Vec<AwakeSpan> {
+        let mut minutes = self.span_minutes.clone();
+        minutes.sort_unstable();
+        let timed = minutes.into_iter().map(AwakeSpan::Minutes);
+        [AwakeSpan::Indefinite].into_iter().chain(timed).chain([AwakeSpan::UntilMinute(self.until_minute)]).collect()
+    }
+}
+
 impl Default for Settings {
     fn default() -> Self {
         Self {
