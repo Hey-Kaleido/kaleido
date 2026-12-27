@@ -23,10 +23,10 @@ fn search(place: SearchPlace, query: &str) -> SystemTool {
 
 #[test]
 fn apps_and_sites() {
-    assert_eq!(tool("abre Spotify"), SystemTool::OpenApp { name: "Spotify".into() });
-    assert_eq!(tool("Hey Kaleido, open the app Visual Studio Code please"), SystemTool::OpenApp { name: "Visual Studio Code".into() });
+    assert_eq!(tool("abre Spotify"), SystemTool::OpenApp { name: "Spotify".into(), role: None });
+    assert_eq!(tool("Hey Kaleido, open the app Visual Studio Code please"), SystemTool::OpenApp { name: "Visual Studio Code".into(), role: None });
     assert_eq!(tool("abre github.com/apple"), SystemTool::OpenSite { address: "github.com/apple".into() });
-    assert_eq!(tool("cierra Slack"), SystemTool::QuitApp { name: "Slack".into() });
+    assert_eq!(tool("cierra Slack"), SystemTool::QuitApp { name: "Slack".into(), role: None });
 }
 
 #[test]

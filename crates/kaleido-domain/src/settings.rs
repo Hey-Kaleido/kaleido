@@ -1,4 +1,4 @@
-use crate::BrainSettings;
+use crate::{BrainSettings, SpeechSettings};
 use jiff::{Timestamp, ToSpan, ZonedDateTime, civil::Weekday};
 use serde::{Deserialize, Serialize};
 
@@ -131,6 +131,12 @@ pub struct Settings {
     pub talk_with_right_option: bool,
     /// Who answers what the built-in commands do not cover.
     pub brain: BrainSettings,
+    /// How answers sound.
+    pub speech: SpeechSettings,
+    /// Whether copied texts are remembered until the app closes.
+    pub keeps_clips: bool,
+    /// Discord application that connects to the user's Discord; empty when not connected.
+    pub discord_app_id: String,
 }
 
 impl Default for Settings {
@@ -155,6 +161,9 @@ impl Default for Settings {
             awake_shortcut: true,
             talk_with_right_option: false,
             brain: BrainSettings::default(),
+            speech: SpeechSettings::default(),
+            keeps_clips: false,
+            discord_app_id: String::new(),
         }
     }
 }

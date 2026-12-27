@@ -1,8 +1,9 @@
 //! Deterministic command parser. Works offline on every platform.
+pub(crate) mod apps;
 mod calculator;
 mod english;
 mod spanish;
-mod tools;
+pub(crate) mod tools;
 
 use crate::{AwakeSpan, Command, MissingDetail, When};
 use jiff::{ToSpan, ZonedDateTime, civil::Date};
@@ -180,7 +181,7 @@ fn tokenize(input: &str) -> Vec<Token> {
         .collect()
 }
 
-fn fold(word: &str) -> String {
+pub(crate) fn fold(word: &str) -> String {
     word.to_lowercase()
         .chars()
         .filter(|c| !('\u{300}'..='\u{36f}').contains(c) && !matches!(c, '\'' | '’'))

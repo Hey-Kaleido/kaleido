@@ -1,6 +1,6 @@
 //! Requests for the operating system, in both languages. Phrases must start the sentence.
-use super::{Token, calculator, contains_phrase, title_from, tokenize};
-use crate::{Appearance, Command, SearchPlace, SystemTool};
+use super::{Token, apps, calculator, contains_phrase, fold, title_from, tokenize};
+use crate::{AppRole, Appearance, CallAction, Command, SearchPlace, SystemTool};
 
 const VOLUME_STEP: i8 = 12;
 const POLITE: &[&str] = &["oye", "hey", "kaleido", "please", "por", "favor", "puedes", "podrias", "can", "could", "you"];
@@ -12,6 +12,18 @@ const COPIED: &[&str] = &[
     "lo que copie", "lo copiado", "el texto copiado", "el portapapeles", "mi portapapeles", "what i copied", "the copied text", "the clipboard",
     "my clipboard",
 ];
+const CLIPS: &[&str] = &[
+    "historial del portapapeles", "historial de copias", "mis copias", "clipboard history", "my clips",
+];
+const COPIED_WHAT: &[&str] = &["que copie", "que he copiado", "what did i copy", "what have i copied"];
+const MICROPHONE: &[&str] = &["microfono", "micro", "mic", "microphone"];
+const TURN_ON: &[&str] = &["activa", "activame", "enciende", "prende", "unmute", "on", "abre"];
+const TURN_OFF: &[&str] = &["silencia", "silenciame", "mutea", "muteame", "apaga", "desactiva", "mute", "off", "cierra"];
+const LEAVE_CALL: &[&str] = &["sal de la llamada", "salte de la llamada", "deja la llamada", "cuelga", "cuelga la llamada", "leave the call", "leave call", "hang up"];
+const UNDEAFEN: &[&str] = &["undeafen", "quita el ensordecer", "vuelve a oir"];
+const DEAFEN: &[&str] = &["deafen", "ensordece", "ensordeceme"];
+const LOAD: &[&str] = &["cpu", "ram", "procesador", "processor", "uso de memoria", "cuanta memoria", "memory usage", "how much memory"];
+const LISTEN: &[&str] = &["escuchar algo", "escuchar musica", "oir algo", "oir musica", "listen to something", "listen to music", "listen to some music"];
 const BATTERY: &[&str] = &["bateria", "battery"];
 const STORAGE: &[&str] = &["espacio libre", "espacio me queda", "espacio queda", "espacio tengo", "free space", "space left", "storage left", "disk space"];
 const DARK: &[&str] = &["modo oscuro", "dark mode"];
@@ -34,6 +46,12 @@ const ROUTE: &[&str] = &["como llego a", "como llegar a", "llevame a", "how do i
 const FILES: &[&str] = &["busca el archivo", "busca archivo", "busca los archivos", "encuentra el archivo", "find the file", "find file", "search files for"];
 const SEARCH: &[&str] = &["busca", "buscar", "buscame", "googlea", "search for", "search", "look up", "google"];
 const OPEN: &[&str] = &["abre", "abrir", "abreme", "open", "launch"];
+/// Softer ways to ask for a kind of app; an app's own name needs a clear "open".
+const WANT: &[&str] = &[
+    "quiero ver", "quiero abrir", "quiero usar", "necesito ver", "necesito abrir", "necesito", "muestrame", "ensename", "revisa", "ve a", "vamos a",
+    "i want to see", "i want to open", "i want to use", "i need to see", "i need to open", "i need", "show me", "show", "check", "go to", "bring up",
+    "pull up",
+];
 const QUIT: &[&str] = &["cierra", "cerrar", "quit", "close"];
 const PLACES: &[(&str, SearchPlace)] = &[
     ("youtube", SearchPlace::YouTube), ("mapas", SearchPlace::Maps), ("maps", SearchPlace::Maps), ("google", SearchPlace::Web),
@@ -57,6 +75,9 @@ pub(super) fn interpret(input: &str) -> Option<Command> {
     if let Some(tool) = with_argument(&tokens) {
         return Some(Command::System { tool });
     }
+    if has(CLIPS) || after(&tokens, COPIED_WHAT).is_some() {
+        return Some(Command::ShowClips);
+    }
     // Beyond this point phrases may sit anywhere, so longer sentences are left alone.
     if has(COPIED) {
         return Some(Command::AskAboutClipboard);
@@ -64,7 +85,19 @@ pub(super) fn interpret(input: &str) -> Option<Command> {
     if tokens.len() > 8 || has(&["recuerdame", "remind me", "agenda", "schedule"]) {
         return None;
     }
-    let tool = if has(VOLUME) {
+    let says = |words: &[&str]| tokens.iter().any(|token| words.contains(&token.norm.as_str()));
+    if let Some(action) = call(&has, &says) {
+        return Some(Command::Call { action });
+    }
+    let tool = if says(MICROPHONE) && says(TURN_OFF) {
+        SystemTool::MuteMicrophone { on: true }
+    } else if says(MICROPHONE) && says(TURN_ON) {
+        SystemTool::MuteMicrophone { on: false }
+    } else if has(LISTEN) {
+        open("music".into())
+    } else if has(LOAD) {
+        SystemTool::Load
+    } else if has(VOLUME) {
         volume(&tokens)?
     } else if has(BATTERY) {
         SystemTool::Battery
@@ -115,9 +148,45 @@ fn with_argument(tokens: &[Token]) -> Option<SystemTool> {
     }
     if let Some(rest) = after(tokens, OPEN) {
         let name = plain(trim(rest))?;
-        return Some(if is_site(&name) { SystemTool::OpenSite { address: name.to_lowercase() } } else { SystemTool::OpenApp { name } });
+        // "Open the microphone" is about the microphone.
+        if MICROPHONE.contains(&fold(&name).as_str()) {
+            return None;
+        }
+        return Some(if is_site(&name) { SystemTool::OpenSite { address: name.to_lowercase() } } else { open(name) });
     }
-    after(tokens, QUIT).and_then(|rest| plain(trim(rest))).map(|name| SystemTool::QuitApp { name })
+    if let Some(name) = after(tokens, WANT).and_then(|rest| plain(trim(rest))).filter(|name| is_plain_role(name)) {
+        return Some(open(name));
+    }
+    let name = after(tokens, QUIT).and_then(|rest| plain(trim(rest)))?;
+    let is_microphone = tokens.iter().any(|token| MICROPHONE.contains(&token.norm.as_str()));
+    (!is_microphone).then(|| SystemTool::QuitApp { role: apps::role(&name), name })
+}
+
+/// Opens an app by its name or by what it is for.
+pub(crate) fn open(name: String) -> SystemTool {
+    SystemTool::OpenApp { role: apps::role(&name), name }
+}
+
+/// The agenda has its own page on the island, so only a clear "open" leaves it.
+fn is_plain_role(name: &str) -> bool {
+    apps::role(name).is_some_and(|role| !matches!(role, AppRole::Calendar | AppRole::Reminders))
+}
+
+fn call(has: &dyn Fn(&[&str]) -> bool, says: &dyn Fn(&[&str]) -> bool) -> Option<CallAction> {
+    if has(LEAVE_CALL) {
+        return Some(CallAction::Leave);
+    }
+    if has(UNDEAFEN) {
+        return Some(CallAction::Undeafen);
+    }
+    if has(DEAFEN) {
+        return Some(CallAction::Deafen);
+    }
+    if !says(&["discord", "llamada", "call"]) {
+        return None;
+    }
+    // "On Discord" also says "on", so turning off is read first.
+    if says(TURN_OFF) { Some(CallAction::Mute) } else { says(TURN_ON).then_some(CallAction::Unmute) }
 }
 
 /// What follows the first phrase that starts the sentence.
@@ -166,7 +235,7 @@ fn volume(tokens: &[Token]) -> Option<SystemTool> {
     }
 }
 
-fn is_site(name: &str) -> bool {
+pub(crate) fn is_site(name: &str) -> bool {
     let host = name.split('/').next().unwrap_or_default();
     let is_safe = host.chars().all(|letter| letter.is_ascii_alphanumeric() || matches!(letter, '.' | '-'));
     let ending = host.rsplit_once('.').map(|(_, ending)| ending);

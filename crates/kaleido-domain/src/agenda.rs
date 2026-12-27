@@ -41,6 +41,11 @@ pub fn next_meeting(meetings: &[Meeting], now: Timestamp) -> Option<&Meeting> {
         .min_by_key(|meeting| meeting.start)
 }
 
+/// Whether an event with a time is under way.
+pub fn in_meeting(meetings: &[Meeting], now: Timestamp) -> bool {
+    meetings.iter().any(|meeting| !meeting.is_all_day && meeting.start <= now && now < meeting.end)
+}
+
 /// Events of today that have not ended.
 pub fn remaining_today<'a>(meetings: &'a [Meeting], now: &ZonedDateTime) -> Vec<&'a Meeting> {
     let today = |at: Timestamp| at.to_zoned_datetime(now.time_zone().clone()).date() == now.date();

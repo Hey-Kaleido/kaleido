@@ -1,0 +1,110 @@
+//! When an answer is said out loud, and which part of it.
+use serde::{Deserialize, Serialize};
+
+const LONGEST: usize = 260;
+const MOST_SENTENCES: usize = 2;
+
+/// How answers sound. Off until the user turns it on.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct SpeechSettings {
+    /// Whether answers may be said out loud.
+    pub enabled: bool,
+    /// Identifier of the system voice; empty picks one for the language of the answer.
+    pub voice: String,
+    /// Speed as a percentage of the voice's normal one.
+    pub speed: u8,
+}
+
+impl Default for SpeechSettings {
+    fn default() -> Self {
+        Self { enabled: false, voice: String::new(), speed: 100 }
+    }
+}
+
+/// What surrounds an answer.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct SpeechMoment {
+    /// Whether the question was spoken. Typed questions get silent answers.
+    pub asked_by_voice: bool,
+    /// Whether an event is under way or the user is in a call.
+    pub in_meeting: bool,
+    /// Whether the computer is silenced.
+    pub is_muted: bool,
+}
+
+/// What to say out loud; none when silence is better.
+pub fn spoken(text: &str, settings: &SpeechSettings, moment: SpeechMoment) -> Option<String> {
+    let is_welcome = settings.enabled && moment.asked_by_voice && !moment.in_meeting && !moment.is_muted;
+    is_welcome.then(|| brief(&plain(text))).filter(|text| !text.is_empty())
+}
+
+/// Removes Markdown, code and addresses, which make no sense when heard.
+fn plain(text: &str) -> String {
+    let mut lines = Vec::new();
+    let mut in_code = false;
+    for line in text.lines() {
+        if line.trim_start().starts_with("```") {
+            in_code = !in_code;
+            continue;
+        }
+        let line = line.trim().trim_start_matches(['#', '>', '-', '*', '+', ' ']);
+        if in_code || line.is_empty() {
+            continue;
+        }
+        let line = without_links(line);
+        let words = line.split_whitespace().filter(|word| !word.contains("://")).collect::<Vec<_>>().join(" ");
+        let mut words: String = words.chars().filter(|letter| !matches!(letter, '*' | '`')).collect();
+        // Items of a list have no full stop, and the voice needs a pause.
+        if !words.is_empty() && !words.ends_with(['.', '!', '?', ':', ',', ';', '…']) {
+            words.push('.');
+        }
+        lines.push(words);
+    }
+    lines.join(" ")
+}
+
+/// Keeps the text of `[text](address)`.
+fn without_links(line: &str) -> String {
+    let mut output = String::new();
+    let mut rest = line;
+    while let Some((before, after)) = rest.split_once('[') {
+        let link = after.split_once("](").and_then(|(text, tail)| Some((text, tail.split_once(')')?.1)));
+        output.push_str(before);
+        match link {
+            Some((text, tail)) => {
+                output.push_str(text);
+                rest = tail;
+            }
+            None => {
+                output.push('[');
+                rest = after;
+            }
+        }
+    }
+    output + rest
+}
+
+/// The first sentences, never cut inside a word.
+fn brief(text: &str) -> String {
+    let letters: Vec<(usize, char)> = text.char_indices().collect();
+    let mut end = 0;
+    let mut sentences = 0;
+    for (count, (at, letter)) in letters.iter().enumerate() {
+        let closes = matches!(letter, '.' | '!' | '?' | '…') && letters.get(count + 1).is_none_or(|(_, next)| next.is_whitespace());
+        if closes && count < LONGEST {
+            end = at + letter.len_utf8();
+            sentences += 1;
+        }
+        if count >= LONGEST || sentences == MOST_SENTENCES {
+            break;
+        }
+    }
+    if end > 0 {
+        return text[..end].trim().into();
+    }
+    match letters.get(LONGEST) {
+        Some((limit, _)) => text[..*limit].rsplit_once(' ').map_or(&text[..*limit], |(head, _)| head).trim().to_owned() + "…",
+        None => text.trim().into(),
+    }
+}

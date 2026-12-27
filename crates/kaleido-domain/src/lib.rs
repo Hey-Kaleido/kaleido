@@ -3,10 +3,18 @@
 pub mod agenda;
 /// Coding agents and their requests.
 pub mod agents;
+/// Which app the user means.
+pub mod apps;
 /// Why the computer stays awake.
 pub mod awake;
 /// Questions for a language model.
 pub mod brain;
+/// Voice calls in chat apps.
+pub mod call;
+/// Everything a model may propose.
+pub mod catalog;
+/// What the user copied lately.
+pub mod clips;
 /// What the user can ask for.
 pub mod command;
 /// What the collapsed pill shows.
@@ -20,15 +28,20 @@ pub mod notice;
 mod parser;
 /// Preferences.
 pub mod settings;
+/// When answers are said out loud.
+pub mod speech;
 /// Countdown.
 pub mod timer;
 /// What the operating system can do on request.
 pub mod tools;
 
-pub use agenda::{Meeting, Todo, find_call_link, next_meeting, remaining_today};
+pub use agenda::{Meeting, Todo, find_call_link, in_meeting, next_meeting, remaining_today};
 pub use agents::{AgentAsk, AgentBoard, AgentChange, AgentDecision, AgentEvent, AgentKind, AgentQuestion, AgentSession, AgentStatus};
+pub use apps::{AppMatch, AppRole, match_app};
 pub use awake::{AwakeReason, AwakeState};
 pub use brain::{BrainProvider, BrainSettings, Conversation, Prompt, Reply, Turn};
+pub use call::{Call, CallAction};
+pub use clips::{Clip, Clips};
 pub use command::{Command, MissingDetail, MusicAction, When};
 pub use focus::{PillFocus, PillInputs, pill_focus};
 pub use journal::{DayMosaic, Journal, PieceKind};
@@ -36,5 +49,6 @@ pub use media::{MediaKind, MediaReading, NowPlaying};
 pub use notice::{Inbox, Notice, NoticeKind};
 pub use parser::interpret;
 pub use settings::{AppRule, AwakeSpan, Module, Settings, WorkHours};
+pub use speech::{SpeechMoment, SpeechSettings, spoken};
 pub use timer::TimerState;
 pub use tools::{Appearance, SearchPlace, SystemTool};

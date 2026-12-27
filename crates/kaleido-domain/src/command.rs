@@ -1,4 +1,4 @@
-use crate::{AwakeSpan, SystemTool};
+use crate::{AwakeSpan, CallAction, SystemTool};
 use jiff::Timestamp;
 
 /// A moment the user named.
@@ -70,6 +70,13 @@ pub enum Command {
         /// What to do.
         action: MusicAction,
     },
+    /// Act on the voice call the user is in.
+    Call {
+        /// What to do.
+        action: CallAction,
+    },
+    /// Show what was copied lately.
+    ShowClips,
     /// Show today's agenda.
     ShowDay,
     /// Use the operating system.

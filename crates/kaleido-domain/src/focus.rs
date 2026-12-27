@@ -8,6 +8,8 @@ const MEETING_GRACE_SECONDS: i64 = 5 * 60;
 pub struct PillInputs {
     /// Start of the next event, if any.
     pub next_event_start: Option<Timestamp>,
+    /// Whether the user is in a voice call.
+    pub in_call: bool,
     /// Whether music is playing.
     pub music_playing: bool,
     /// Whether the computer is kept awake.
@@ -27,6 +29,8 @@ pub enum PillFocus {
     AgentNeedsYou,
     /// A meeting is about to start.
     Meeting,
+    /// A voice call is under way.
+    Call,
     /// A timer is on.
     Timer,
     /// Music is playing.
@@ -48,6 +52,7 @@ pub fn pill_focus(inputs: PillInputs, now: Timestamp) -> PillFocus {
     match inputs {
         PillInputs { agent_needs_you: true, .. } => PillFocus::AgentNeedsYou,
         _ if near => PillFocus::Meeting,
+        PillInputs { in_call: true, .. } => PillFocus::Call,
         PillInputs { timer_on: true, .. } => PillFocus::Timer,
         PillInputs { music_playing: true, .. } => PillFocus::Music,
         PillInputs { agents_working: true, .. } => PillFocus::AgentsWorking,

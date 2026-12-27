@@ -1,3 +1,5 @@
+use crate::AppRole;
+
 /// Where a search happens.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SearchPlace {
@@ -27,11 +29,15 @@ pub enum SystemTool {
     OpenApp {
         /// Name as the user said it.
         name: String,
+        /// Kind of app the name stands for, such as "my browser".
+        role: Option<AppRole>,
     },
     /// Ask an app to quit; it may offer to save first.
     QuitApp {
         /// Name as the user said it.
         name: String,
+        /// Kind of app the name stands for.
+        role: Option<AppRole>,
     },
     /// Open a website.
     OpenSite {
@@ -58,6 +64,11 @@ pub enum SystemTool {
     /// Silence the computer, or let it sound again.
     Mute {
         /// True to silence.
+        on: bool,
+    },
+    /// Turn the microphone off for every app, or on again.
+    MuteMicrophone {
+        /// True to turn it off.
         on: bool,
     },
     /// Switch between light and dark.
@@ -88,6 +99,8 @@ pub enum SystemTool {
     Battery,
     /// Say how much disk space is left.
     Storage,
+    /// Say how busy the processor and the memory are.
+    Load,
 }
 
 impl SystemTool {
