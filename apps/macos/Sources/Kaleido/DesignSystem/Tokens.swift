@@ -12,6 +12,8 @@ enum Palette {
     static let blush = Color(red: 0xFF / 255, green: 0xA9 / 255, blue: 0xD6 / 255)
     /// Agents, and anything that went well.
     static let mint = Color(red: 0x35 / 255, green: 0xD0 / 255, blue: 0x7F / 255)
+    /// Darkens floating glass, so white symbols stay readable over a light window.
+    static let smoke = Color.black.opacity(0.55)
     /// Quiet surface for grouped content on black.
     static let card = Color.white.opacity(0.09)
 }
@@ -46,6 +48,10 @@ enum Motion {
     static let content = Animation.smooth(duration: 0.32)
     /// The selection sliding between segments.
     static let bubble = Animation.spring(response: 0.36, dampingFraction: 0.76)
+    /// The edge of the island stretching towards something.
+    static let swell = Animation.spring(response: 0.2, dampingFraction: 0.85)
+    /// The edge going back to its place, like the surface of a liquid.
+    static let settle = Animation.spring(response: 0.5, dampingFraction: 0.42)
 
     /// Replaces movement with a short fade when the user asked for less motion.
     static func pick(_ animation: Animation, reduce: Bool) -> Animation { reduce ? .easeOut(duration: 0.15) : animation }

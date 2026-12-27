@@ -6,8 +6,7 @@ pub enum Page {
     Assistant,
     Day,
     Music,
-    Timer,
-    Presence,
+    Mac,
     Agents,
 }
 
@@ -45,12 +44,6 @@ pub fn pages_shown(kept: Vec<Module>, agent_waits: bool) -> Vec<Page> {
 #[uniffi::export]
 pub fn page_to_open(last: Page, kept: Vec<Module>, agent_waits: bool, news: Option<NoticeKind>) -> Page {
     kaleido_domain::page_to_open(last, &kept, agent_waits, news)
-}
-
-/// Page that shows a piece of the app.
-#[uniffi::export]
-pub fn module_page(module: Module) -> Page {
-    module.page()
 }
 
 /// Page with more about some news.

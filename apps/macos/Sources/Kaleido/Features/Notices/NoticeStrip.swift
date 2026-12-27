@@ -7,6 +7,8 @@ struct NoticeStrip: View {
     let model: NoticesModel
     /// Request to mention while the user is on another page.
     let ask: AgentAsk?
+    /// False while the news waits behind the bell.
+    let showsNews: Bool
     /// Goes to a page.
     let open: (IslandTab) -> Void
     @State private var showsAll = false
@@ -21,7 +23,7 @@ struct NoticeStrip: View {
                     Button("Review") { open(.agents) }.buttonStyle(.borderedProminent).tint(Palette.ember).buttonBorderShape(.capsule)
                 }
             }
-            ForEach(model.all.prefix(showsAll ? 5 : 1), id: \.id) { notice in
+            ForEach(model.all.prefix(showsNews ? showsAll ? 5 : 1 : 0), id: \.id) { notice in
                 row(symbol: notice.symbol, color: notice.color, text: notice.text, detail: notice.detail, at: notice.at.date) {
                     Button {
                         model.dismiss(notice)
@@ -39,7 +41,7 @@ struct NoticeStrip: View {
                 .accessibilityAction { open(notice.tab) }
                 .transition(.blurReplace)
             }
-            if model.all.count > 1 {
+            if showsNews, model.all.count > 1 {
                 HStack {
                     Button(showsAll ? "Show less" : "\(model.all.count - 1) more") { showsAll.toggle() }
                     Spacer()

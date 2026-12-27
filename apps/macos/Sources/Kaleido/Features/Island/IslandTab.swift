@@ -11,8 +11,7 @@ extension IslandTab {
         case .assistant: "Ask"
         case .day: "Today"
         case .music: "Music"
-        case .timer: "Focus"
-        case .presence: "Presence"
+        case .mac: "Mac"
         case .agents: "Agents"
         }
     }
@@ -23,8 +22,7 @@ extension IslandTab {
         case .assistant: .white
         case .day: Palette.ember
         case .music: Palette.blush
-        case .timer: Palette.sun
-        case .presence: Palette.sky
+        case .mac: Palette.sky
         case .agents: Palette.mint
         }
     }
@@ -35,8 +33,7 @@ extension IslandTab {
         case .assistant: "sparkles"
         case .day: "calendar"
         case .music: "music.note"
-        case .timer: "timer"
-        case .presence: "sun.max.fill"
+        case .mac: "switch.2"
         case .agents: "terminal.fill"
         }
     }

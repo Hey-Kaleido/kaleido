@@ -5,11 +5,15 @@ import SwiftUI
 struct ShelfStrip: View {
     /// Feature state.
     let model: ShelfModel
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             if model.files.isEmpty {
-                Label("Drop it here", systemImage: "tray.and.arrow.down").font(.body.weight(.medium)).foregroundStyle(.secondary)
+                Label("Drop it here", systemImage: "tray.and.arrow.down")
+                    .symbolEffect(.bounce, options: .repeat(.periodic(delay: 0.6)), isActive: model.isTargeted && !reduceMotion).font(
+                        .body.weight(.medium)
+                    ).foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, minHeight: 64)
             } else {
                 ScrollView(.horizontal) { HStack(spacing: 6) { ForEach(model.files, id: \.self, content: tile) } }.scrollIndicators(.never)
@@ -27,7 +31,7 @@ struct ShelfStrip: View {
             RoundedRectangle(cornerRadius: Metrics.cardRadius, style: .continuous)
                 .strokeBorder(Palette.sky, style: StrokeStyle(lineWidth: 1.5, dash: [6, 5])).opacity(model.isTargeted ? 1 : 0)
         }
-        .animation(Motion.content, value: model.files)
+        .animation(Motion.pick(Motion.settle, reduce: reduceMotion), value: model.files)
         .animation(Motion.content, value: model.isTargeted)
     }
 
@@ -41,6 +45,7 @@ struct ShelfStrip: View {
         }
         .frame(width: 84)
         .padding(.vertical, 6)
+        .transition(reduceMotion ? .opacity : .scale(scale: 0.2, anchor: .bottom).combined(with: .offset(y: 46)).combined(with: .opacity))
         .contentShape(.rect)
         .draggable(file)
         .onTapGesture { NSWorkspace.shared.open(file) }

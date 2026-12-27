@@ -47,7 +47,8 @@ struct Adapters {
         #endif
         let speech = NaturalVoiceOutput(system: SystemVoiceOutput())
         return Adapters(
-            storage: .standard, agenda: EventKitAgenda(), player: SystemMusicPlayer(), artwork: ScriptedArtwork(), voice: LocalVoiceInput(), speech: speech,
+            storage: .standard, agenda: EventKitAgenda(), player: SystemMusicPlayer(), artwork: ScriptedArtwork(), voice: LocalVoiceInput(),
+            speech: speech,
             voiceLibrary: speech, controls: MacControls(), tools: MacTools(),
             clipboard: PasteboardWatcher(), recorder: SystemScreenRecorder(), lyrics: findLyrics(media:), mixer: SystemSoundMixer(),
             chat: { try await readTwitchChat(channel: $0, listener: $1) }, downloads: PublishedDownloads(),

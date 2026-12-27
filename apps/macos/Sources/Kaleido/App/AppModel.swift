@@ -127,10 +127,17 @@ final class AppModel {
     func prepareToOpen() {
         let kept = presence.settings.modules
         island.show(pageToOpen(last: island.tab, kept: kept, agentWaits: !agents.asks.isEmpty, news: notices.flash?.kind))
+        island.showsNews = notices.hasUnseen
     }
 
     /// Goes to the page about what the closed island shows.
     func showFocus() { if let page = focusPage(focus: focus) { island.show(page) } }
+
+    /// Picks again what the closed island shows. Waiting for the next second would leave old news on it.
+    func refreshFocus() {
+        let next = core.focus()
+        if next != focus { focus = next }
+    }
 
     private func connect() {
         assistant.onShow = { [weak self] in self?.show($0) }
@@ -153,13 +160,18 @@ final class AppModel {
             guard let self else { return }
             // Nobody can see the island before the welcome ends, so the terminal must ask.
             guard island.isPresent else { return agents.returnToTerminal() }
+            refreshFocus()
             play("Funk")
             onAttention()
         }
-        agents.onClear = { [weak self] in self?.onRelax() }
-        agents.onChange = { [notices, week] in
-            notices.refresh()
-            week.refresh()
+        agents.onClear = { [weak self] in
+            self?.refreshFocus()
+            self?.onRelax()
+        }
+        agents.onChange = { [weak self] in
+            self?.notices.refresh()
+            self?.week.refresh()
+            self?.refreshFocus()
         }
         agents.start()
     }
@@ -174,8 +186,8 @@ final class AppModel {
             lyrics.isOpen = command == .showLyrics
             mixer.isOpen = command == .showMixer
             island.show(.music)
-        case .showControls: island.show(.presence)
-        case .showDesktop: island.requestedSettings = .desktop
+        case .showControls: island.show(.mac)
+        case .showDesktop: island.requestedSettings = .appearance
         default: break
         }
     }
@@ -237,7 +249,6 @@ final class AppModel {
         greet()
         listenForAwakeKey()
         listenForMicrophoneKey()
-        let next = core.focus()
-        if next != focus { focus = next }
+        refreshFocus()
     }
 }

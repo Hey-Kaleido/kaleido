@@ -5,9 +5,10 @@ import SwiftUI
 struct PresenceView: View {
     /// Feature state.
     @Bindable var model: PresenceModel
-    /// Quick controls, below everything else.
+    /// Quick controls.
     let controls: ControlsModel
-    @State private var editsHours = false
+    /// Opens the settings of the working day.
+    let editHours: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -44,6 +45,7 @@ struct PresenceView: View {
             if model.isManual, case .untilMinute = model.settings.lastSpan {
                 MinutePicker("Until", minute: Binding(get: { model.settings.untilMinute }, set: model.setUntil)).transition(.blurReplace)
             }
+            ControlsCard(model: controls)
             Card {
                 HStack(spacing: 10) {
                     VStack(alignment: .leading, spacing: 2) {
@@ -51,16 +53,13 @@ struct PresenceView: View {
                         Text(verbatim: model.settings.workHours.summary).font(.callout).foregroundStyle(.secondary).lineLimit(1)
                     }
                     Spacer(minLength: 8)
-                    Button(editsHours ? "Done" : "Edit") { editsHours.toggle() }.buttonStyle(.bordered).buttonBorderShape(.capsule)
+                    Button("Edit", action: editHours).buttonStyle(.bordered).buttonBorderShape(.capsule)
                     Toggle("My work hours", isOn: $model.settings.workHoursEnabled).labelsHidden().toggleStyle(.switch).tint(Palette.mint)
                 }
-                if editsHours { WorkdayFields(model: model) }
             }
-            ControlsCard(model: controls)
         }
         .animation(Motion.content, value: model.state)
         .animation(Motion.content, value: model.settings.presenceEnabled)
-        .animation(Motion.content, value: editsHours)
     }
 
     private func title(_ span: AwakeSpan) -> String {

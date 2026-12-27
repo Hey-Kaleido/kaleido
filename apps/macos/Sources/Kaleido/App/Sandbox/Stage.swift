@@ -48,7 +48,7 @@
                 await still(scenario)
             case .focus:
                 model.timer.start(minutes: 25)
-                await open(.timer)
+                await open(.day)
                 await still(scenario)
             case .voice:
                 await film(scenario, seconds: 11) {
@@ -92,14 +92,31 @@
                 Sandbox.player.set(playing: true)
                 await film(scenario, seconds: 11) {
                     await wait(1.2)
+                    model.timer.start(minutes: 25)
                     model.island.show(.day)
                     controller.expand(takingFocus: false)
-                    for tab in [IslandTab.music, .timer, .assistant] {
+                    for tab in [IslandTab.music, .mac, .assistant] {
                         await wait(2)
-                        if tab == .timer { model.timer.start(minutes: 25) }
                         model.island.show(tab)
                     }
                     await wait(1.6)
+                    controller.collapse()
+                }
+            case .drop:
+                await film(scenario, seconds: 8) {
+                    await wait(1)
+                    model.shelf.reach = -150
+                    model.shelf.isTargeted = true
+                    for step in 0...40 {
+                        model.shelf.reach = -150 + CGFloat(step) * 5
+                        await wait(0.04)
+                    }
+                    await still(scenario, "near")
+                    model.shelf.isTargeted = false
+                    model.island.catches += 1
+                    model.shelf.add([URL(filePath: "/System/Applications/Calendar.app")])
+                    await wait(2.5)
+                    model.shelf.clear()
                     controller.collapse()
                 }
             case .settings:
@@ -187,7 +204,7 @@
 
     /// What can be staged, in capture order.
     private enum Scenario: String, CaseIterable {
-        case playing, music, day, focus, voice, answer, tour, agents, settings
+        case playing, music, day, focus, voice, answer, tour, drop, agents, settings
 
         var wallpaper: String {
             switch self {
@@ -196,7 +213,7 @@
             case .day, .settings: "patio"
             case .focus: "agave"
             case .answer: "fern"
-            case .tour: "agave"
+            case .tour, .drop: "agave"
             }
         }
     }

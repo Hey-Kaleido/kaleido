@@ -42,7 +42,7 @@
                     save(controller.contentView, folder, "1\(index)-\(tab)")
                 }
                 model.timer.start(minutes: 25)
-                model.island.show(.timer)
+                model.island.show(.day)
                 controller.expand(takingFocus: false)
                 try? await Task.sleep(for: .seconds(1.2))
                 save(controller.contentView, folder, "20-timer")
@@ -271,7 +271,7 @@
             save(controller.contentView, folder, "26-flash")
             controller.expand(takingFocus: false)
             controller.isPinned = true
-            model.island.show(.presence)
+            model.island.show(.mac)
             try? await Task.sleep(for: .seconds(1))
             save(controller.contentView, folder, "24-awake")
         }
