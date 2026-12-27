@@ -1,6 +1,6 @@
 //! Restates domain types for UniFFI so the domain never depends on it.
 use jiff::Timestamp;
-use kaleido_domain::{AppMatch, AppRole, Call, CallAction, LyricLine, Lyrics, Studio, StudioAction, Clip, SpeechSettings, Appearance, SearchPlace, SystemTool, BrainProvider, BrainSettings, Reply, DayMosaic, Module, PieceKind, Notice, NoticeKind, MediaKind, MediaReading, Meeting, NowPlaying, Todo, AgentAsk, AgentDecision, AgentKind, AgentQuestion, AgentSession, AgentStatus, TimerState, AppRule, AwakeReason, AwakeSpan, AwakeState, Command, MissingDetail, MusicAction, PillFocus, Settings, When, WorkHours};
+use kaleido_domain::{AppMatch, AppRole, Call, CallAction, LyricLine, Lyrics, Studio, StudioAction, ChatMessage, Theme, VolumeChange, Clip, SpeechSettings, Appearance, SearchPlace, SystemTool, BrainProvider, BrainSettings, Reply, DayMosaic, Module, PieceKind, Notice, NoticeKind, MediaKind, MediaReading, Meeting, NowPlaying, Todo, AgentAsk, AgentDecision, AgentKind, AgentQuestion, AgentSession, AgentStatus, TimerState, AppRule, AwakeReason, AwakeSpan, AwakeState, Command, MissingDetail, MusicAction, PillFocus, Settings, When, WorkHours};
 
 uniffi::custom_type!(Timestamp, i64, {
     remote,
@@ -69,6 +69,8 @@ pub struct Settings {
     pub shows_lyrics: bool,
     pub follows_studio: bool,
     pub studio_port: u16,
+    pub chat_channel: String,
+    pub theme: Theme,
 }
 
 #[uniffi::remote(Enum)]
@@ -150,6 +152,10 @@ pub enum Command {
     Call { action: CallAction },
     Studio { action: StudioAction },
     ShowLyrics,
+    SetAppVolume { name: String, change: VolumeChange },
+    ShowMixer,
+    ShowChat { on: bool },
+    SetTheme { theme: Theme },
     ShowClips,
     ShowDay,
     System { tool: SystemTool },
@@ -425,4 +431,41 @@ pub struct LyricLine {
 pub struct Lyrics {
     pub lines: Vec<LyricLine>,
     pub is_timed: bool,
+}
+
+#[uniffi::remote(Record)]
+pub struct ChatMessage {
+    pub id: String,
+    pub login: String,
+    pub author: String,
+    pub color: u32,
+    pub text: String,
+}
+
+#[uniffi::remote(Enum)]
+pub enum Theme {
+    Black,
+    Graphite,
+    Dusk,
+    Ocean,
+    Forest,
+    Orchid,
+}
+
+#[uniffi::remote(Enum)]
+pub enum VolumeChange {
+    Set { percent: u8 },
+    Move { points: i8 },
+}
+
+/// The new volume of an app that is at `current`, from 0 to 100.
+#[uniffi::export]
+pub fn changed_volume(change: VolumeChange, current: u8) -> u8 {
+    change.apply(current)
+}
+
+/// Every look of the island, the default first.
+#[uniffi::export]
+pub fn all_themes() -> Vec<Theme> {
+    Theme::ALL.into()
 }

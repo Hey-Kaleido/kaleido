@@ -2,6 +2,7 @@
 mod agents;
 mod brain;
 mod call;
+mod chat;
 mod lyrics;
 mod studio;
 mod types;

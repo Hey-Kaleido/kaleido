@@ -37,9 +37,9 @@ jobs:
           key: ${{ matrix.os }}-${{ hashFiles('Cargo.lock') }}
           restore-keys: ${{ matrix.os }}-
       - name: Lint
-        run: cargo clippy --locked -p kaleido-domain -p kaleido-application -p kaleido-brain -p kaleido-discord -p kaleido-lyrics -p kaleido-studio -p kaleido-agents --all-targets
+        run: cargo clippy --locked -p kaleido-domain -p kaleido-application -p kaleido-brain -p kaleido-chat -p kaleido-discord -p kaleido-lyrics -p kaleido-studio -p kaleido-agents --all-targets
       - name: Test
-        run: cargo test --locked -p kaleido-domain -p kaleido-application -p kaleido-brain -p kaleido-discord -p kaleido-lyrics -p kaleido-studio -p kaleido-agents
+        run: cargo test --locked -p kaleido-domain -p kaleido-application -p kaleido-brain -p kaleido-chat -p kaleido-discord -p kaleido-lyrics -p kaleido-studio -p kaleido-agents
 
   macos:
     name: App on macOS

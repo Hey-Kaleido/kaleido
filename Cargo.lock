@@ -1073,6 +1073,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "kaleido-chat"
+version = "0.1.0"
+dependencies = [
+ "futures-util",
+ "kaleido-application",
+ "kaleido-domain",
+ "rustls",
+ "rustls-platform-verifier",
+ "tokio",
+ "tokio-tungstenite",
+]
+
+[[package]]
 name = "kaleido-discord"
 version = "0.1.0"
 dependencies = [
@@ -1102,6 +1115,7 @@ dependencies = [
  "kaleido-agents",
  "kaleido-application",
  "kaleido-brain",
+ "kaleido-chat",
  "kaleido-discord",
  "kaleido-domain",
  "kaleido-lyrics",
@@ -1987,7 +2001,11 @@ checksum = "17a073bfed563fa236697a068031408a93cd9522e08abf9933ead3e73411bd71"
 dependencies = [
  "futures-util",
  "log",
+ "rustls",
+ "rustls-native-certs",
+ "rustls-pki-types",
  "tokio",
+ "tokio-rustls",
  "tungstenite",
 ]
 
@@ -2127,6 +2145,8 @@ dependencies = [
  "httparse",
  "log",
  "rand",
+ "rustls",
+ "rustls-pki-types",
  "sha1",
  "thiserror",
 ]
