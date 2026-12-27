@@ -14,6 +14,7 @@ kaleido-domain = { version = "0.1.0", path = "../kaleido-domain" }
 thiserror = "2.0.24"
 uniffi = { version = "0.33", features = ["cli", "tokio"] }
 kaleido-brain = { version = "0.1.0", path = "../kaleido-brain" }
+kaleido-discord = { version = "0.1.0", path = "../kaleido-discord" }
 
 [lib]
 name = "kaleido_core"

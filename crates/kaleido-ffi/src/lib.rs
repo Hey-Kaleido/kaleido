@@ -2,12 +2,13 @@
 #[cfg(unix)]
 mod agents;
 mod brain;
+mod call;
 mod types;
 
 use jiff::ZonedDateTime;
 use std::{collections::HashSet, sync::{Arc, Mutex, MutexGuard, PoisonError}};
 use kaleido_application::{Clock, Engine, JournalStore, PresenceKeeper, RunningApps, SettingsStore, SleepGuard};
-use kaleido_domain::{DayMosaic, Journal, PieceKind, Notice, NoticeKind, AwakeSpan, AwakeState, Command, MediaReading, Meeting, NowPlaying, PillFocus, Settings, TimerState};
+use kaleido_domain::{AppMatch, AppRole, Call, Clip, DayMosaic, Journal, PieceKind, Notice, NoticeKind, AwakeSpan, AwakeState, Command, MediaReading, Meeting, NowPlaying, PillFocus, Settings, TimerState};
 
 uniffi::setup_scaffolding!();
 
@@ -234,6 +235,36 @@ impl KaleidoCore {
         self.lock().take_brief()
     }
 
+    /// What to say out loud about an answer; none when silence is better.
+    pub fn spoken(&self, text: String, asked_by_voice: bool, is_muted: bool) -> Option<String> {
+        self.lock().spoken(&text, asked_by_voice, is_muted)
+    }
+
+    /// Remembers a copied text, if the user wants that.
+    pub fn record_clip(&self, text: String, is_secret: bool) {
+        self.lock().record_clip(text, is_secret);
+    }
+
+    /// Copied texts, newest first.
+    pub fn clips(&self) -> Vec<Clip> {
+        self.lock().clips().to_vec()
+    }
+
+    /// Forgets one copied text.
+    pub fn forget_clip(&self, id: u64) {
+        self.lock().forget_clip(id);
+    }
+
+    /// Forgets every copied text.
+    pub fn clear_clips(&self) {
+        self.lock().clear_clips();
+    }
+
+    /// Stores the call the user is in; none outside a call.
+    pub fn record_call(&self, call: Option<Call>) {
+        self.lock().record_call(call);
+    }
+
     /// Current countdown.
     pub fn timer(&self) -> TimerState {
         self.lock().timer()
@@ -287,4 +318,10 @@ pub fn media_position(media: NowPlaying, unix_seconds: f64) -> f64 {
 #[uniffi::export]
 pub fn find_call_link(fields: Vec<String>) -> Option<String> {
     kaleido_domain::find_call_link(&fields)
+}
+
+/// Finds an app among the installed ones. Each app comes with every name it goes by.
+#[uniffi::export]
+pub fn match_app(wanted: String, role: Option<AppRole>, apps: Vec<Vec<String>>) -> AppMatch {
+    kaleido_domain::match_app(&wanted, role, &apps)
 }

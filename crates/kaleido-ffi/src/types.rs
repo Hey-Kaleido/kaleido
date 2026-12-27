@@ -1,6 +1,6 @@
 //! Restates domain types for UniFFI so the domain never depends on it.
 use jiff::Timestamp;
-use kaleido_domain::{Appearance, SearchPlace, SystemTool, BrainProvider, BrainSettings, Reply, DayMosaic, Module, PieceKind, Notice, NoticeKind, MediaKind, MediaReading, Meeting, NowPlaying, Todo, AgentAsk, AgentDecision, AgentKind, AgentQuestion, AgentSession, AgentStatus, TimerState, AppRule, AwakeReason, AwakeSpan, AwakeState, Command, MissingDetail, MusicAction, PillFocus, Settings, When, WorkHours};
+use kaleido_domain::{AppMatch, AppRole, Call, CallAction, Clip, SpeechSettings, Appearance, SearchPlace, SystemTool, BrainProvider, BrainSettings, Reply, DayMosaic, Module, PieceKind, Notice, NoticeKind, MediaKind, MediaReading, Meeting, NowPlaying, Todo, AgentAsk, AgentDecision, AgentKind, AgentQuestion, AgentSession, AgentStatus, TimerState, AppRule, AwakeReason, AwakeSpan, AwakeState, Command, MissingDetail, MusicAction, PillFocus, Settings, When, WorkHours};
 
 uniffi::custom_type!(Timestamp, i64, {
     remote,
@@ -63,6 +63,9 @@ pub struct Settings {
     pub awake_shortcut: bool,
     pub talk_with_right_option: bool,
     pub brain: BrainSettings,
+    pub speech: SpeechSettings,
+    pub keeps_clips: bool,
+    pub discord_app_id: String,
 }
 
 #[uniffi::remote(Enum)]
@@ -141,6 +144,8 @@ pub enum Command {
     StartTimer { minutes: u32 },
     StopTimer,
     Music { action: MusicAction },
+    Call { action: CallAction },
+    ShowClips,
     ShowDay,
     System { tool: SystemTool },
     Show { text: String },
@@ -166,13 +171,14 @@ pub enum Appearance {
 
 #[uniffi::remote(Enum)]
 pub enum SystemTool {
-    OpenApp { name: String },
-    QuitApp { name: String },
+    OpenApp { name: String, role: Option<AppRole> },
+    QuitApp { name: String, role: Option<AppRole> },
     OpenSite { address: String },
     Search { place: SearchPlace, query: String },
     SetVolume { percent: u8 },
     ChangeVolume { points: i8 },
     Mute { on: bool },
+    MuteMicrophone { on: bool },
     SetAppearance { look: Appearance },
     SleepDisplay,
     Screenshot,
@@ -181,12 +187,14 @@ pub enum SystemTool {
     DraftMail { text: String },
     Battery,
     Storage,
+    Load,
 }
 
 #[uniffi::remote(Enum)]
 pub enum PillFocus {
     AgentNeedsYou,
     Meeting,
+    Call,
     Timer,
     Music,
     AgentsWorking,
@@ -325,4 +333,61 @@ pub struct Notice {
     pub detail: String,
     pub at: Timestamp,
     pub is_seen: bool,
+}
+
+#[uniffi::remote(Enum)]
+pub enum AppRole {
+    Calendar,
+    Browser,
+    Mail,
+    Music,
+    Notes,
+    Terminal,
+    Files,
+    Messages,
+    Maps,
+    Photos,
+    Reminders,
+    Calculator,
+    SystemSettings,
+    Store,
+}
+
+#[uniffi::remote(Enum)]
+pub enum AppMatch {
+    App { index: u32 },
+    Default { role: AppRole },
+    Several { indexes: Vec<u32> },
+    Nothing,
+}
+
+#[uniffi::remote(Record)]
+pub struct SpeechSettings {
+    pub enabled: bool,
+    pub voice: String,
+    pub speed: u8,
+}
+
+#[uniffi::remote(Record)]
+pub struct Clip {
+    pub id: u64,
+    pub text: String,
+    pub at: Timestamp,
+}
+
+#[uniffi::remote(Enum)]
+pub enum CallAction {
+    Mute,
+    Unmute,
+    Deafen,
+    Undeafen,
+    Leave,
+}
+
+#[uniffi::remote(Record)]
+pub struct Call {
+    pub channel_id: String,
+    pub channel: String,
+    pub is_muted: bool,
+    pub is_deafened: bool,
 }
