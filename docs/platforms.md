@@ -37,7 +37,7 @@ The core defines what it needs and each system provides it.
 | Processor and memory | Mach | `GetSystemTimes`, `GlobalMemoryStatusEx` | `/proc` |
 | Secrets | Keychain | Credential Manager | Secret Service |
 | Discord call | Unix socket | Named pipe, already in `kaleido-discord` | Unix socket, unchanged |
-| Agent hooks | Unix socket | Named pipe, only for the current user | Unix socket, unchanged |
+| Agent hooks | Unix socket | Named pipe with a random name, and a key kept in the user's profile | Unix socket, unchanged |
 
 ## Open questions
 
@@ -57,6 +57,6 @@ These need a small prototype before anything is built on top.
 4. **Linux, first light.** The same as milestone 2, on one Wayland compositor with layer shell and on X11.
 5. **Linux, the pieces.** The same as milestone 3.
 
-Progress on milestone 1: the domain, application, model and Discord crates compile for Windows. Their tests have not run there yet, and the agent bridge still needs its named pipe.
+Progress on milestone 1: every crate compiles and passes the lints for Windows, and the agent bridge has its named pipe. The tests of the Discord crate and of that pipe have not run on Windows yet. The commands written into each agent's configuration use the syntax of a Unix shell, so milestone 3 has to adapt them.
 
 A milestone is done when its behavior matches macOS, its tests run in CI and both languages are complete.
