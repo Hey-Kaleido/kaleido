@@ -38,6 +38,9 @@ public struct MacTools: SystemTools {
         case .draftMail(let text): try open("mailto:?body=" + Self.escaped(text))
         case .battery: return battery()
         case .storage: return try storage()
+        case .setWifi(let on): try MacControls.setWiFi(on)
+        // macOS has no public way to switch Bluetooth, so its settings open instead.
+        case .openBluetooth: try open("x-apple.systempreferences:com.apple.BluetoothSettings")
         case .load: return try await SystemLoad.measure()
         }
         return .done

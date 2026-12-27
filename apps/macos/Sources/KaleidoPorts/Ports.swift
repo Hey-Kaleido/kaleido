@@ -305,3 +305,60 @@ public protocol SoundMixer: AnyObject {
     /// Follows apps and outputs that changed. Call about once per second.
     func refresh()
 }
+
+/// How the switches of this computer are now.
+public struct ControlState: Sendable, Equatable {
+    /// Volume of the speakers from 0 to 1; nil when they have no control.
+    public var volume: Double?
+    /// Whether the speakers are off.
+    public var isMuted: Bool
+    /// Whether the microphone is off; nil when it has no switch.
+    public var isMicrophoneMuted: Bool?
+    /// Whether Wi-Fi is on; nil without a Wi-Fi card.
+    public var isWiFiOn: Bool?
+    /// Whether windows are dark.
+    public var isDark: Bool
+
+    /// Describes the switches.
+    public init(volume: Double? = nil, isMuted: Bool = false, isMicrophoneMuted: Bool? = nil, isWiFiOn: Bool? = nil, isDark: Bool = false) {
+        self.volume = volume
+        self.isMuted = isMuted
+        self.isMicrophoneMuted = isMicrophoneMuted
+        self.isWiFiOn = isWiFiOn
+        self.isDark = isDark
+    }
+}
+
+/// Reads the switches of this computer. `SystemTools` moves the ones a sentence can ask for.
+@MainActor
+public protocol SystemControls: AnyObject {
+    /// How they are now.
+    func read() -> ControlState
+    /// Changes the volume of the speakers, from 0 to 1.
+    func set(volume: Double) throws
+}
+
+/// Why the natural voice was not installed.
+public enum VoicePackError: Error, Equatable {
+    /// The files could not be downloaded.
+    case unreachable
+    /// A file is not what it should be.
+    case damaged
+    /// The files could not be saved.
+    case noRoom
+    /// The user stopped it.
+    case cancelled
+}
+
+/// A voice the user may download, which then works without the internet.
+@MainActor
+public protocol VoicePack: AnyObject {
+    /// Whether it can speak.
+    var isInstalled: Bool { get }
+    /// Size of the download in bytes.
+    var size: Int64 { get }
+    /// Downloads it. `progress` goes from 0 to 1. Cancel the task to stop.
+    func install(progress: @escaping @MainActor (Double) -> Void) async throws
+    /// Erases it.
+    func remove() throws
+}

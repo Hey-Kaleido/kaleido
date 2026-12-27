@@ -1,3 +1,4 @@
+import AudioToolbox
 import CoreAudio
 import KaleidoPorts
 
@@ -8,6 +9,25 @@ enum SoundDevices {
         guard let device = device(kAudioHardwarePropertyDefaultOutputDevice) else { return true }
         let isMuted: UInt32 = read(device, address(kAudioDevicePropertyMute, kAudioDevicePropertyScopeOutput)) ?? 0
         return isMuted != 0
+    }
+
+    /// Volume of the speakers from 0 to 1; nil when they have no control.
+    static var outputVolume: Double? {
+        guard let device = device(kAudioHardwarePropertyDefaultOutputDevice) else { return nil }
+        var volume = address(kAudioHardwareServiceDeviceProperty_VirtualMainVolume, kAudioDevicePropertyScopeOutput)
+        var value: Float32 = 0, size = UInt32(MemoryLayout<Float32>.size)
+        guard AudioObjectHasProperty(device, &volume), AudioObjectGetPropertyData(device, &volume, 0, nil, &size, &value) == noErr else { return nil }
+        return Double(value)
+    }
+
+    /// Changes the volume of the speakers.
+    static func setOutput(volume wanted: Double) throws {
+        guard let device = device(kAudioHardwarePropertyDefaultOutputDevice) else { throw ToolError.failed }
+        var volume = address(kAudioHardwareServiceDeviceProperty_VirtualMainVolume, kAudioDevicePropertyScopeOutput),
+            isSettable = DarwinBoolean(false)
+        guard AudioObjectIsPropertySettable(device, &volume, &isSettable) == noErr, isSettable.boolValue else { throw ToolError.unsupported }
+        var value = Float32(min(max(0, wanted), 1))
+        guard AudioObjectSetPropertyData(device, &volume, 0, nil, UInt32(MemoryLayout<Float32>.size), &value) == noErr else { throw ToolError.failed }
     }
 
     /// Whether the default microphone is off; nil when it has no switch.
