@@ -5,6 +5,8 @@ import SwiftUI
 struct PresenceView: View {
     /// Feature state.
     @Bindable var model: PresenceModel
+    /// Quick controls, below everything else.
+    let controls: ControlsModel
     @State private var editsHours = false
 
     var body: some View {
@@ -54,6 +56,7 @@ struct PresenceView: View {
                 }
                 if editsHours { WorkdayFields(model: model) }
             }
+            ControlsCard(model: controls)
         }
         .animation(Motion.content, value: model.state)
         .animation(Motion.content, value: model.settings.presenceEnabled)

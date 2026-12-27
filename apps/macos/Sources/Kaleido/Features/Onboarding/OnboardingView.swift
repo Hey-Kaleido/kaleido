@@ -4,10 +4,8 @@ import SwiftUI
 
 /// Steps of the welcome window, in order.
 enum OnboardingPage: Int, CaseIterable {
-    /// Greeting.
-    case hello
     /// Name and pieces.
-    case you
+    case you = 1
     /// Calendar and reminders.
     case day
     /// Awake and chat presence.
@@ -17,26 +15,26 @@ enum OnboardingPage: Int, CaseIterable {
     /// First request.
     case ready
 
-    /// Where the user left off.
-    static var saved: OnboardingPage {
-        get { OnboardingPage(rawValue: UserDefaults.standard.integer(forKey: "onboarding.page")) ?? .hello }
-        set { UserDefaults.standard.set(newValue.rawValue, forKey: "onboarding.page") }
+    /// Where the user left off; nil before the greeting.
+    static var saved: OnboardingPage? {
+        get { OnboardingPage(rawValue: UserDefaults.standard.integer(forKey: "onboarding.page")) }
+        set { UserDefaults.standard.set(newValue?.rawValue ?? 0, forKey: "onboarding.page") }
     }
 }
 
-/// Greets the user and sets up each feature, all of it optional.
+/// Sets up each feature, all of it optional.
 struct OnboardingView: View {
     /// Whole app state.
     let model: AppModel
     /// Page on screen.
-    @State var page = OnboardingPage.hello
+    @State var page = OnboardingPage.you
     /// Called after the last page.
     let finish: () -> Void
     @State private var forward = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// Creates the window's content, starting at `page`.
-    init(model: AppModel, page: OnboardingPage = .hello, finish: @escaping () -> Void) {
+    init(model: AppModel, page: OnboardingPage = .you, finish: @escaping () -> Void) {
         self.model = model
         self.finish = finish
         _page = State(initialValue: page)
@@ -45,7 +43,7 @@ struct OnboardingView: View {
     var body: some View {
         ZStack {
             Color.black
-            Aurora().opacity(page == .hello ? 1 : page == .ready ? 0.7 : 0).animation(.smooth(duration: 1), value: page)
+            Aurora().opacity(page == .ready ? 0.7 : 0).animation(.smooth(duration: 1), value: page)
             VStack(spacing: 0) {
                 content
                     .id(page)
@@ -67,7 +65,6 @@ struct OnboardingView: View {
 
     @ViewBuilder private var content: some View {
         switch page {
-        case .hello: HelloPage()
         case .you: YouPage(model: model.presence)
         case .day:
             StepPage(
@@ -143,8 +140,8 @@ struct OnboardingView: View {
             Button("Back") { move(-1) }
                 .buttonStyle(.plain)
                 .foregroundStyle(.secondary)
-                .opacity(page == .hello ? 0 : 1)
-                .disabled(page == .hello)
+                .opacity(page == .you ? 0 : 1)
+                .disabled(page == .you)
                 .frame(width: 90, alignment: .leading)
             Spacer()
             HStack(spacing: 7) {
@@ -169,7 +166,7 @@ struct OnboardingView: View {
         let kept = model.presence.settings.modules
         return OnboardingPage.allCases.filter { step in
             switch step {
-            case .hello, .you, .ready: true
+            case .you, .ready: true
             case .day: kept.contains(.today)
             case .presence: kept.contains(.presence)
             case .agents: kept.contains(.agents)
@@ -183,62 +180,6 @@ struct OnboardingView: View {
         forward = step > 0
         // The outgoing page must know the direction before it leaves.
         Task { page = next }
-    }
-}
-
-/// Writes the greeting by hand, then the mark unfolds.
-private struct HelloPage: View {
-    @State private var isWriting = false
-    @State private var written: CGFloat = 0
-    @State private var awake = false
-    @State private var explained = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    var body: some View {
-        VStack(spacing: 30) {
-            greeting
-            KaleidoMark(mood: awake ? .awake : .asleep, size: 34)
-                .shadow(color: Palette.ember.opacity(awake ? 0.5 : 0), radius: 24)
-                .opacity(explained ? 1 : 0)
-            Text("I'm Kaleido. All your little tools, in one piece, at the top of your screen.")
-                .font(.title3)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: 380)
-                .opacity(explained ? 1 : 0)
-                .offset(y: explained ? 0 : 8)
-        }
-        .task { await perform() }
-    }
-
-    @ViewBuilder private var greeting: some View {
-        let word = String(localized: "Hello")
-        if let writing = Handwriting(word) {
-            writing
-                .trim(from: 0, to: written)
-                .stroke(.white, style: StrokeStyle(lineWidth: 12, lineCap: .round, lineJoin: .round))
-                // A round cap would leave a dot before the pen moves.
-                .opacity(isWriting ? 1 : 0)
-                .frame(width: 400, height: 172)
-                .accessibilityElement()
-                .accessibilityLabel(Text(verbatim: word))
-        } else {
-            Text(verbatim: word).font(.system(size: 76, weight: .bold)).opacity(written)
-        }
-    }
-
-    private func perform() async {
-        guard !reduceMotion else {
-            (isWriting, written, awake, explained) = (true, 1, true, true)
-            return
-        }
-        try? await Task.sleep(for: .seconds(0.8))
-        isWriting = true
-        withAnimation(.timingCurve(0.45, 0.05, 0.35, 1, duration: 3)) { written = 1 }
-        try? await Task.sleep(for: .seconds(3))
-        withAnimation(.smooth(duration: 0.9)) { explained = true }
-        try? await Task.sleep(for: .seconds(0.7))
-        withAnimation(.spring(response: 0.6, dampingFraction: 0.55)) { awake = true }
     }
 }
 
@@ -317,24 +258,5 @@ private struct ReadyPage: View {
             .accessibilityLabel("Control Option Command K")
             Text("“Remind me tomorrow at 9 to pay the bill”").font(.title3.italic())
         }
-    }
-}
-
-/// Slow light rising from the bottom edge.
-private struct Aurora: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    var body: some View {
-        TimelineView(.animation(minimumInterval: 1 / 30, paused: reduceMotion)) { context in
-            let time = Float(context.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 3600))
-            let sway = sin(time * 0.5) * 0.12, lift = cos(time * 0.38) * 0.07
-            MeshGradient(
-                width: 3, height: 3,
-                points: [
-                    [0, 0], [0.5, 0], [1, 0], [0, 0.62 + lift], [0.5 + sway, 0.68 - lift], [1, 0.6 - lift], [0, 1], [0.5 - sway, 1], [1, 1],
-                ],
-                colors: [.black, .black, .black, .black, .black, .black, Palette.sky.opacity(0.75), Palette.ember, Palette.sun.opacity(0.8)])
-        }
-        .accessibilityHidden(true)
     }
 }

@@ -3,38 +3,77 @@
 pub mod agenda;
 /// Coding agents and their requests.
 pub mod agents;
+/// Which app the user means.
+pub mod apps;
 /// Why the computer stays awake.
 pub mod awake;
 /// Questions for a language model.
 pub mod brain;
+/// Voice calls in chat apps.
+pub mod call;
+/// Everything a model may propose.
+pub mod catalog;
+/// Chat of a live stream.
+pub mod chat;
+/// What the user copied lately.
+pub mod clips;
 /// What the user can ask for.
 pub mod command;
+/// Widgets and the wallpaper.
+pub mod desktop;
 /// What the collapsed pill shows.
 pub mod focus;
 /// What got done each day.
 pub mod journal;
+/// Words of the song that plays.
+pub mod lyrics;
 /// What is playing.
 pub mod media;
+/// Files a browser is still writing.
+pub mod downloads;
+/// Volume of each app.
+pub mod mixer;
 /// News kept until dismissed.
 pub mod notice;
 mod parser;
+/// Published versions of the app.
+pub mod release;
 /// Preferences.
 pub mod settings;
+/// When answers are said out loud.
+pub mod speech;
+/// Recording and live streaming.
+pub mod studio;
+/// Looks of the island.
+pub mod theme;
 /// Countdown.
 pub mod timer;
 /// What the operating system can do on request.
 pub mod tools;
 
-pub use agenda::{Meeting, Todo, find_call_link, next_meeting, remaining_today};
+pub use agenda::{Meeting, Todo, find_call_link, in_meeting, next_meeting, remaining_today};
 pub use agents::{AgentAsk, AgentBoard, AgentChange, AgentDecision, AgentEvent, AgentKind, AgentQuestion, AgentSession, AgentStatus};
+pub use apps::{AppMatch, AppRole, match_app};
 pub use awake::{AwakeReason, AwakeState};
 pub use brain::{BrainProvider, BrainSettings, Conversation, Prompt, Reply, Turn};
-pub use command::{Command, MissingDetail, MusicAction, When};
+pub use call::{Call, CallAction};
+pub use chat::{ChatEvent, ChatLog, ChatMessage, chat_channel};
+pub use clips::{Clip, Clips};
+pub use command::{Command, MissingDetail, MusicAction, Repeat, When};
+pub use desktop::{Wallpaper, WallpaperMoment, Widget, WidgetKind, move_widget, wallpaper_moves, with_widget};
+pub use downloads::download_name;
 pub use focus::{PillFocus, PillInputs, pill_focus};
 pub use journal::{DayMosaic, Journal, PieceKind};
+pub use lyrics::{LyricLine, Lyrics, SongQuery};
 pub use media::{MediaKind, MediaReading, NowPlaying};
+pub use mixer::VolumeChange;
 pub use notice::{Inbox, Notice, NoticeKind};
 pub use parser::interpret;
+pub use parser::lexicon::{Language, languages};
+pub use release::{Release, Version};
 pub use settings::{AppRule, AwakeSpan, Module, Settings, WorkHours};
+pub use speech::{SpeechMoment, SpeechSettings, spoken};
+pub use studio::{Studio, StudioAction};
+pub use theme::Theme;
 pub use timer::TimerState;
 pub use tools::{Appearance, SearchPlace, SystemTool};

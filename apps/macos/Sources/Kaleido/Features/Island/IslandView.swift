@@ -12,6 +12,8 @@ struct IslandView: View {
     let escape: () -> Void
     @Namespace private var namespace
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.openSettings) private var openSettings
+    @AppStorage(SettingsPage.key) private var settingsPage = SettingsPage.general
 
     private var island: IslandModel { model.island }
     private var talksHere: Bool { model.assistant.isListening && !model.assistant.isApart }
@@ -43,6 +45,13 @@ struct IslandView: View {
         .environment(\.colorScheme, .dark)
         .tick(on: island.isExpanded)
         .onExitCommand(perform: escape)
+        .onChange(of: island.requestedSettings) { _, page in
+            guard let page else { return }
+            settingsPage = page
+            island.requestedSettings = nil
+            NSApp.activate()
+            openSettings()
+        }
     }
 
     private var surface: some View {
@@ -65,7 +74,7 @@ struct IslandView: View {
             }
         }
         .padding(.horizontal, Metrics.shoulder)
-        .background(shape.fill(.black))
+        .background { ThemeFill(shape: shape, theme: model.presence.settings.theme, isOpen: island.isExpanded) }
         .clipShape(shape)
         .background {
             if talksHere && island.isExpanded || model.assistant.isThinking {
@@ -76,6 +85,11 @@ struct IslandView: View {
         .animation(Motion.pick(Motion.expand, reduce: reduceMotion), value: model.assistant.feedback)
         .shadow(color: .black.opacity(island.isExpanded ? 0.4 : 0), radius: 22, y: 8)
         .onHover { island.isHovering = $0 }
+        .dropDestination(for: URL.self) { urls, _ in
+            model.shelf.add(urls)
+        } isTargeted: {
+            model.shelf.isTargeted = $0
+        }
     }
 }
 
@@ -164,8 +178,36 @@ private struct CollapsedIsland: View {
     @ViewBuilder private var status: some View {
         switch model.focus {
         case .agentNeedsYou: Text("An agent needs you").foregroundStyle(Palette.ember)
+        case .onAir:
+            Label {
+                if let start = model.recording.startedAt {
+                    Text(timerInterval: start...Date.distantFuture, countsDown: false)
+                } else if !hasHousing {
+                    Text(verbatim: "OBS")
+                }
+            } icon: {
+                Image(systemName: model.studio.state.isLive ? "dot.radiowaves.left.and.right" : "record.circle.fill").symbolEffect(.pulse)
+            }
+            .foregroundStyle(Palette.ember)
+            .accessibilityLabel(model.studio.state.isLive ? "Live" : "Recording")
         case .meeting: meeting
+        case .call:
+            if let call = model.calls.call {
+                Label {
+                    Text(verbatim: hasHousing ? "" : call.channel.shortened(to: 24))
+                } icon: {
+                    Image(systemName: call.isMuted ? "mic.slash.fill" : "headphones").foregroundStyle(call.isMuted ? Palette.ember : Palette.sky)
+                }
+                .accessibilityLabel(call.isMuted ? "In a call, muted" : "In a call")
+            }
         case .timer: timer
+        case .downloading:
+            Label {
+                if let fraction = model.downloads.fraction { Text(fraction, format: .percent.precision(.fractionLength(0))) }
+            } icon: {
+                Image(systemName: "arrow.down.circle.fill").foregroundStyle(Palette.sky)
+            }
+            .accessibilityLabel("Downloading a file")
         case .music:
             HStack(spacing: 7) {
                 CoverArt(model: model.music, size: 16)
@@ -226,11 +268,21 @@ private struct ExpandedIsland: View {
             if hasStrip {
                 NoticeStrip(model: model.notices, ask: hiddenAsk, open: model.island.show).transition(.blurReplace)
             }
+            if isOnAir { RecordingStrip(recording: model.recording, studio: model.studio).transition(.blurReplace) }
+            if model.chat.isOpen { ChatStrip(model: model.chat).transition(.blurReplace) }
+            if let call = model.calls.call { CallStrip(model: model.calls, call: call).transition(.blurReplace) }
+            if !model.downloads.items.isEmpty { DownloadsStrip(model: model.downloads).transition(.blurReplace) }
+            if hasShelf { ShelfStrip(model: model.shelf).transition(.blurReplace) }
             page
                 .id(model.island.tab)
                 .transition(PageTransition(forward: model.island.movesForward))
         }
         .animation(Motion.expand, value: hasStrip)
+        .animation(Motion.expand, value: isOnAir)
+        .animation(Motion.expand, value: model.chat.isOpen)
+        .animation(Motion.expand, value: model.downloads.items.isEmpty)
+        .animation(Motion.expand, value: model.calls.call == nil)
+        .animation(Motion.expand, value: hasShelf)
         .foregroundStyle(.white)
         .padding(.horizontal, 20)
         .padding(.top, model.island.notchWidth > 0 ? model.island.barHeight + 8 : 18)
@@ -238,15 +290,19 @@ private struct ExpandedIsland: View {
     }
 
     private var hiddenAsk: AgentAsk? { model.island.tab == .agents ? nil : model.agents.asks.first }
+    private var isOnAir: Bool { model.recording.startedAt != nil || model.studio.isOnAir }
+    private var hasShelf: Bool { model.shelf.isTargeted || !model.shelf.files.isEmpty }
     private var hasStrip: Bool { hiddenAsk != nil || !model.notices.all.isEmpty }
 
     @ViewBuilder private var page: some View {
         switch model.island.tab {
-        case .assistant: AssistantView(model: model.assistant, agents: model.agents, mood: model.mood, gaze: model.island.gaze, namespace: namespace)
+        case .assistant:
+            AssistantView(
+                model: model.assistant, agents: model.agents, clips: model.clips, mood: model.mood, gaze: model.island.gaze, namespace: namespace)
         case .day: DayView(model: model.day, week: model.week, name: model.presence.settings.name)
-        case .music: MusicView(model: model.music)
+        case .music: MusicView(model: model.music, lyrics: model.lyrics, mixer: model.mixer)
         case .timer: TimerView(model: model.timer)
-        case .presence: PresenceView(model: model.presence)
+        case .presence: PresenceView(model: model.presence, controls: model.controls)
         case .agents: AgentsView(model: model.agents)
         }
     }

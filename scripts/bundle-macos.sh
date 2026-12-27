@@ -20,9 +20,12 @@ cp apps/macos/Info.plist "$APP/Contents/"
 cp brand/out/AppIcon.icns "$APP/Contents/Resources/"
 cp legal/*.md legal/third-party.txt LICENSE "$APP/Contents/Resources/Legal/"
 cp "target/${ARCH/arm64/aarch64}-apple-darwin/release/kaleido-hook" "$APP/Contents/Helpers/"
-for table in Localizable InfoPlist; do
-  xcrun xcstringstool compile "apps/macos/$table.xcstrings" --output-directory "$APP/Contents/Resources"
+STRINGS="$(mktemp -d)"
+./scripts/strings.py build "$STRINGS"
+for table in "$STRINGS"/*.xcstrings; do
+  xcrun xcstringstool compile "$table" --output-directory "$APP/Contents/Resources"
 done
+rm -rf "$STRINGS"
 codesign --force --sign "$IDENTITY" --options runtime "$APP/Contents/Helpers/kaleido-hook"
 codesign --force --sign "$IDENTITY" --options runtime --entitlements apps/macos/Kaleido.entitlements "$APP"
 echo "Built $APP for $(lipo -archs "$APP/Contents/MacOS/Kaleido")"

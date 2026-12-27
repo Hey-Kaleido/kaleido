@@ -1,6 +1,6 @@
 //! Restates domain types for UniFFI so the domain never depends on it.
 use jiff::Timestamp;
-use kaleido_domain::{Appearance, SearchPlace, SystemTool, BrainProvider, BrainSettings, Reply, DayMosaic, Module, PieceKind, Notice, NoticeKind, MediaKind, MediaReading, Meeting, NowPlaying, Todo, AgentAsk, AgentDecision, AgentKind, AgentQuestion, AgentSession, AgentStatus, TimerState, AppRule, AwakeReason, AwakeSpan, AwakeState, Command, MissingDetail, MusicAction, PillFocus, Settings, When, WorkHours};
+use kaleido_domain::{Release, AppMatch, AppRole, Call, CallAction, LyricLine, Lyrics, Studio, StudioAction, ChatMessage, Theme, Wallpaper, WallpaperMoment, Widget, WidgetKind, VolumeChange, Clip, SpeechSettings, Appearance, SearchPlace, SystemTool, BrainProvider, BrainSettings, Reply, DayMosaic, Module, PieceKind, Notice, NoticeKind, MediaKind, MediaReading, Meeting, NowPlaying, Todo, AgentAsk, AgentDecision, AgentKind, AgentQuestion, AgentSession, AgentStatus, TimerState, AppRule, AwakeReason, AwakeSpan, AwakeState, Command, MissingDetail, MusicAction, Repeat, PillFocus, Settings, When, WorkHours};
 
 uniffi::custom_type!(Timestamp, i64, {
     remote,
@@ -61,8 +61,21 @@ pub struct Settings {
     pub until_minute: u16,
     pub extend_minutes: u32,
     pub awake_shortcut: bool,
+    pub microphone_shortcut: bool,
+    pub shows_downloads: bool,
+    pub checks_updates: bool,
     pub talk_with_right_option: bool,
     pub brain: BrainSettings,
+    pub speech: SpeechSettings,
+    pub keeps_clips: bool,
+    pub discord_app_id: String,
+    pub shows_lyrics: bool,
+    pub follows_studio: bool,
+    pub studio_port: u16,
+    pub chat_channel: String,
+    pub theme: Theme,
+    pub widgets: Vec<Widget>,
+    pub wallpaper: Wallpaper,
 }
 
 #[uniffi::remote(Enum)]
@@ -127,6 +140,14 @@ pub enum MusicAction {
 }
 
 #[uniffi::remote(Enum)]
+pub enum Repeat {
+    Daily,
+    Days { days: Vec<u8> },
+    Weekly,
+    Monthly,
+}
+
+#[uniffi::remote(Enum)]
 pub enum MissingDetail {
     Title,
     Time,
@@ -134,13 +155,24 @@ pub enum MissingDetail {
 
 #[uniffi::remote(Enum)]
 pub enum Command {
-    CreateReminder { title: String, when: Option<When> },
-    CreateEvent { title: String, start: Timestamp, end: Timestamp },
+    CreateReminder { title: String, when: Option<When>, repeats: Option<Repeat> },
+    CreateEvent { title: String, start: Timestamp, end: Timestamp, repeats: Option<Repeat> },
     StartAwake { span: AwakeSpan },
     StopAwake,
     StartTimer { minutes: u32 },
     StopTimer,
     Music { action: MusicAction },
+    Call { action: CallAction },
+    Studio { action: StudioAction },
+    ShowLyrics,
+    SetAppVolume { name: String, change: VolumeChange },
+    ShowMixer,
+    ShowChat { on: bool },
+    SetTheme { theme: Theme },
+    ShowControls,
+    SetWidget { kind: WidgetKind, on: bool },
+    ShowDesktop,
+    ShowClips,
     ShowDay,
     System { tool: SystemTool },
     Show { text: String },
@@ -166,28 +198,38 @@ pub enum Appearance {
 
 #[uniffi::remote(Enum)]
 pub enum SystemTool {
-    OpenApp { name: String },
-    QuitApp { name: String },
+    OpenApp { name: String, role: Option<AppRole> },
+    QuitApp { name: String, role: Option<AppRole> },
     OpenSite { address: String },
     Search { place: SearchPlace, query: String },
     SetVolume { percent: u8 },
     ChangeVolume { points: i8 },
     Mute { on: bool },
+    MuteMicrophone { on: bool },
     SetAppearance { look: Appearance },
+    SetWifi { on: bool },
+    OpenBluetooth,
     SleepDisplay,
     Screenshot,
+    RecordScreen { on: bool },
+    ReadScreen,
+    PickColor,
     RunShortcut { name: String },
     CreateNote { text: String },
     DraftMail { text: String },
     Battery,
     Storage,
+    Load,
 }
 
 #[uniffi::remote(Enum)]
 pub enum PillFocus {
     AgentNeedsYou,
+    OnAir,
     Meeting,
+    Call,
     Timer,
+    Downloading,
     Music,
     AgentsWorking,
     Awake,
@@ -325,4 +367,165 @@ pub struct Notice {
     pub detail: String,
     pub at: Timestamp,
     pub is_seen: bool,
+}
+
+#[uniffi::remote(Enum)]
+pub enum AppRole {
+    Calendar,
+    Browser,
+    Mail,
+    Music,
+    Notes,
+    Terminal,
+    Files,
+    Messages,
+    Maps,
+    Photos,
+    Reminders,
+    Calculator,
+    SystemSettings,
+    Store,
+}
+
+#[uniffi::remote(Enum)]
+pub enum AppMatch {
+    App { index: u32 },
+    Default { role: AppRole },
+    Several { indexes: Vec<u32> },
+    Nothing,
+}
+
+#[uniffi::remote(Record)]
+pub struct SpeechSettings {
+    pub enabled: bool,
+    pub voice: String,
+    pub speed: u8,
+}
+
+#[uniffi::remote(Record)]
+pub struct Clip {
+    pub id: u64,
+    pub text: String,
+    pub at: Timestamp,
+}
+
+#[uniffi::remote(Enum)]
+pub enum CallAction {
+    Mute,
+    Unmute,
+    Deafen,
+    Undeafen,
+    Leave,
+}
+
+#[uniffi::remote(Record)]
+pub struct Call {
+    pub channel_id: String,
+    pub channel: String,
+    pub is_muted: bool,
+    pub is_deafened: bool,
+}
+
+#[uniffi::remote(Enum)]
+pub enum StudioAction {
+    StartRecording,
+    StopRecording,
+    StartStream,
+    StopStream,
+}
+
+#[uniffi::remote(Record)]
+pub struct Studio {
+    pub is_recording: bool,
+    pub is_live: bool,
+}
+
+#[uniffi::remote(Record)]
+pub struct LyricLine {
+    pub at: f64,
+    pub text: String,
+}
+
+#[uniffi::remote(Record)]
+pub struct Lyrics {
+    pub lines: Vec<LyricLine>,
+    pub is_timed: bool,
+}
+
+#[uniffi::remote(Record)]
+pub struct ChatMessage {
+    pub id: String,
+    pub login: String,
+    pub author: String,
+    pub color: u32,
+    pub text: String,
+}
+
+#[uniffi::remote(Enum)]
+pub enum Theme {
+    Black,
+    Graphite,
+    Dusk,
+    Ocean,
+    Forest,
+    Orchid,
+}
+
+#[uniffi::remote(Enum)]
+pub enum VolumeChange {
+    Set { percent: u8 },
+    Move { points: i8 },
+}
+
+/// The new volume of an app that is at `current`, from 0 to 100.
+#[uniffi::export]
+pub fn changed_volume(change: VolumeChange, current: u8) -> u8 {
+    change.apply(current)
+}
+
+/// Every look of the island, the default first.
+#[uniffi::export]
+pub fn all_themes() -> Vec<Theme> {
+    Theme::ALL.into()
+}
+
+#[uniffi::remote(Enum)]
+pub enum WidgetKind {
+    Clock,
+    Day,
+    Music,
+    Focus,
+    Load,
+    Week,
+}
+
+#[uniffi::remote(Record)]
+pub struct Widget {
+    pub kind: WidgetKind,
+    pub x: i32,
+    pub y: i32,
+}
+
+#[uniffi::remote(Enum)]
+pub enum Wallpaper {
+    System,
+    Lights,
+    Picture(String),
+    Movie(String),
+}
+
+#[uniffi::remote(Record)]
+pub struct WallpaperMoment {
+    pub is_covered: bool,
+    pub saves_power: bool,
+    pub reduces_motion: bool,
+}
+
+#[uniffi::remote(Record)]
+pub struct Release {
+    pub version: String,
+    pub notes: String,
+    pub file: String,
+    pub size: u64,
+    pub sha256: String,
 }

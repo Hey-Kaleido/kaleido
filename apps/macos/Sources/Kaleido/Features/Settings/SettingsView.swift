@@ -5,15 +5,18 @@ import SwiftUI
 
 /// Areas of the settings window. Other screens can open one directly.
 enum SettingsPage: String, CaseIterable {
-    case general, assistant, presence, agents, privacy
+    case general, assistant, presence, desktop, calls, recording, agents, privacy
     /// Where the open page is remembered.
     static let key = "settings.page"
 
     fileprivate var look: (symbol: String, color: Color, title: LocalizedStringKey, note: LocalizedStringKey) {
         switch self {
         case .general: ("gearshape.fill", Palette.ember, "General", "Name, pieces and shortcuts")
-        case .assistant: ("sparkles", Palette.ember, "Assistant", "Who answers your questions")
+        case .assistant: ("sparkles", Palette.ember, "Assistant", "Who answers, and how")
         case .presence: ("sun.max.fill", Palette.sun, "Presence", "Work hours and awake Mac")
+        case .desktop: ("macwindow", Palette.blush, "Desktop", "Widgets and wallpaper")
+        case .calls: ("headphones", Palette.sky, "Calls", "Discord and your microphone")
+        case .recording: ("record.circle", Palette.ember, "Recording", "Your screen, OBS and Twitch")
         case .agents: ("terminal.fill", Palette.mint, "Agents", "Claude Code, Cursor and more")
         case .privacy: ("hand.raised.fill", Palette.sky, "Privacy", "Your data, your keys, terms")
         }
@@ -22,15 +25,13 @@ enum SettingsPage: String, CaseIterable {
 
 /// Preferences: a sheet of glass with areas on a floating sidebar and one page beside it. Rare options wait under "More options".
 struct SettingsView: View {
-    /// Awake and presence preferences.
-    let presence: PresenceModel
-    /// Agent connections.
-    let agents: AgentsModel
-    /// The model that answers questions.
-    let brain: BrainModel
+    /// Whole app state.
+    let model: AppModel
     @AppStorage(SettingsPage.key) private var page = SettingsPage.general
     /// Taller than the window's toolbar, which blurs any scroll view that touches it.
     private static let header: CGFloat = 68
+
+    private var presence: PresenceModel { model.presence }
 
     var body: some View {
         HStack(spacing: 0) {
@@ -68,10 +69,21 @@ struct SettingsView: View {
 
     @ViewBuilder private var detail: some View {
         switch page {
-        case .general: GeneralSettings(model: presence)
-        case .assistant: Form { BrainSettingsView(model: brain) }
+        case .general: GeneralSettings(model: presence, clips: model.clips, updates: model.updates)
+        case .assistant:
+            Form {
+                BrainSettingsView(model: model.brain)
+                SpeechSettingsView(model: model.speech)
+            }
         case .presence: PresenceSettings(model: presence)
-        case .agents: Form { AgentSettings(agents: agents, presence: presence) }
+        case .desktop: Form { DesktopSettingsView(model: model.desktop) }
+        case .agents: Form { AgentSettings(agents: model.agents, presence: presence) }
+        case .calls: Form { CallSettingsView(model: model.calls) }
+        case .recording:
+            Form {
+                StudioSettingsView(model: model.studio)
+                ChatSettingsView(model: model.chat)
+            }
         case .privacy: LegalView()
         }
     }
@@ -115,6 +127,8 @@ private struct SidebarRow: View {
 
 private struct GeneralSettings: View {
     @Bindable var model: PresenceModel
+    @Bindable var clips: ClipsModel
+    let updates: UpdatesModel
     @State private var opensAtLogin = SMAppService.mainApp.status == .enabled
     @State private var problem: String?
 
@@ -124,17 +138,22 @@ private struct GeneralSettings: View {
                 TextField("What should I call you?", text: $model.settings.name)
                 Toggle("Open at login", isOn: Binding(get: { opensAtLogin }, set: setLogin))
                 if let problem { Text(problem).foregroundStyle(Palette.ember) }
+                LanguageRow()
+                LabeledContent("Color of the open island") { ThemePicker(selection: $model.settings.theme) }
                 LabeledContent("Pieces on the island") { ModuleRow(selection: $model.settings.modules) }
             }
             Section {
                 LabeledContent("Open Kaleido") { Text(verbatim: "⌃⌥⌘K") }
                 LabeledContent("Talk") { Text("Hold ⌃⌥⌘K") }
             } footer: {
-                Text("Kaleido understands every language in your Mac's settings. Speak in any of them.")
+                Text("Write in \(LanguageRow.names). Speak in the ones your Mac's settings have.")
             }
+            UpdatesSettingsView(model: updates)
             Section {
                 MoreOptions {
                     Toggle("Greet me with my day, once a day", isOn: $model.settings.dailyBrief)
+                    Toggle("Remember the last texts I copy, until I quit", isOn: $clips.isOn)
+                    Toggle("Show the progress of downloads", isOn: $model.settings.showsDownloads)
                     Toggle("Play sounds", isOn: $model.settings.sounds)
                     Toggle("Talk by holding the right ⌥ key too", isOn: $model.settings.talkWithRightOption)
                     if model.settings.talkWithRightOption, !model.authorized {
@@ -180,6 +199,7 @@ private struct PresenceSettings: View {
                 MoreOptions {
                     Toggle("Keep the display on too", isOn: $model.settings.keepDisplayAwake)
                     Toggle("Turn on and off with ⌃⌥⌘A", isOn: $model.settings.awakeShortcut)
+                    Toggle("Mute the microphone with ⌃⌥⌘M", isOn: $model.settings.microphoneShortcut)
                     Picker("Move the pointer after", selection: $model.settings.presenceIdleSeconds) {
                         ForEach([UInt32(30), 60, 120, 240], id: \.self) { seconds in
                             Text(Duration.seconds(Int(seconds)).formatted(.units(allowed: [.minutes, .seconds], width: .wide))).tag(seconds)

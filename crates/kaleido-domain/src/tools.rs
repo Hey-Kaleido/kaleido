@@ -1,5 +1,9 @@
+use crate::AppRole;
+use serde::Deserialize;
+
 /// Where a search happens.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum SearchPlace {
     /// The default browser.
     Web,
@@ -27,11 +31,15 @@ pub enum SystemTool {
     OpenApp {
         /// Name as the user said it.
         name: String,
+        /// Kind of app the name stands for, such as "my browser".
+        role: Option<AppRole>,
     },
     /// Ask an app to quit; it may offer to save first.
     QuitApp {
         /// Name as the user said it.
         name: String,
+        /// Kind of app the name stands for.
+        role: Option<AppRole>,
     },
     /// Open a website.
     OpenSite {
@@ -60,15 +68,36 @@ pub enum SystemTool {
         /// True to silence.
         on: bool,
     },
+    /// Turn the microphone off for every app, or on again.
+    MuteMicrophone {
+        /// True to turn it off.
+        on: bool,
+    },
     /// Switch between light and dark.
     SetAppearance {
         /// The new look.
         look: Appearance,
     },
+    /// Connect to wireless networks, or stop using them.
+    SetWifi {
+        /// True to connect.
+        on: bool,
+    },
+    /// Open the Bluetooth settings, where the user can switch it.
+    OpenBluetooth,
     /// Turn the screen off without sleeping.
     SleepDisplay,
     /// Open the screenshot tool.
     Screenshot,
+    /// Record the screen to a file, or finish.
+    RecordScreen {
+        /// True to start.
+        on: bool,
+    },
+    /// Copy the text and codes in a window or screen the user points at.
+    ReadScreen,
+    /// Copy the color of a point the user picks.
+    PickColor,
     /// Run an automation the user made.
     RunShortcut {
         /// Name as the user said it.
@@ -88,6 +117,8 @@ pub enum SystemTool {
     Battery,
     /// Say how much disk space is left.
     Storage,
+    /// Say how busy the processor, the graphics and the memory are.
+    Load,
 }
 
 impl SystemTool {

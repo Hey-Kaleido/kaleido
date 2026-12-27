@@ -1,6 +1,6 @@
 use jiff::ZonedDateTime;
-use std::collections::HashSet;
-use kaleido_domain::{BrainSettings, Journal, Prompt, Settings};
+use std::{collections::HashSet, path::Path};
+use kaleido_domain::{BrainSettings, Call, CallAction, ChatMessage, Journal, Lyrics, Prompt, Release, Settings, SongQuery, Studio, StudioAction};
 
 /// Tells the time in the user's time zone.
 pub trait Clock {
@@ -77,4 +77,150 @@ pub trait Brain {
     fn complete(&self, prompt: &Prompt, key: &str) -> impl Future<Output = Result<String, BrainError>> + Send;
     /// Lists the models the key can use, which also proves that it works.
     fn models(&self, settings: &BrainSettings, key: &str) -> impl Future<Output = Result<Vec<String>, BrainError>> + Send;
+}
+
+/// Why a chat app could not be reached or did not obey.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum CallError {
+    /// The chat app is not open.
+    NotRunning,
+    /// The user has not allowed the connection, or withdrew it.
+    NotAllowed,
+    /// The chat app does not know this application.
+    UnknownApp,
+    /// It did not answer in time.
+    Unreachable,
+    /// Anything else, in its own words.
+    Failed(String),
+}
+
+/// Learns what happens in the user's calls. Called from any thread.
+pub trait CallObserver: Send + Sync {
+    /// The user joined, left or changed something; none outside a call.
+    fn call_changed(&self, call: Option<Call>);
+    /// The permission to reconnect was renewed; keep it as a secret and forget the previous one.
+    fn permit_changed(&self, permit: String);
+    /// The connection ended.
+    fn call_link_closed(&self);
+}
+
+/// Acts on the call the user is in.
+pub trait CallLink {
+    /// Asks the chat app to do it.
+    fn act(&self, action: CallAction) -> impl Future<Output = Result<(), CallError>> + Send;
+}
+
+/// Why the words of a song could not be looked up.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LyricsError {
+    /// Too many questions in a short time; wait before asking again.
+    Busy,
+    /// The service could not be reached or did not make sense.
+    Unreachable,
+}
+
+/// Finds the words of a song.
+pub trait LyricsSource {
+    /// Sends only what the query holds. None when nobody has written them down, or the song has no words.
+    fn find(&self, song: &SongQuery) -> impl Future<Output = Result<Option<Lyrics>, LyricsError>> + Send;
+}
+
+/// Why the studio app could not be reached or did not obey.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum StudioError {
+    /// It is not open, or does not accept connections.
+    NotRunning,
+    /// The password is missing or wrong.
+    WrongPassword,
+    /// It did not answer in time.
+    Unreachable,
+    /// Anything else, in its own words.
+    Failed(String),
+}
+
+/// Learns what the studio app is doing. Called from any thread.
+pub trait StudioObserver: Send + Sync {
+    /// A recording or a stream started or ended.
+    fn studio_changed(&self, studio: Studio);
+    /// The connection ended.
+    fn studio_link_closed(&self);
+}
+
+/// Acts on the studio app.
+pub trait StudioLink {
+    /// Asks the studio app to do it.
+    fn act(&self, action: StudioAction) -> impl Future<Output = Result<(), StudioError>> + Send;
+}
+
+/// Why a chat could not be read.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ChatError {
+    /// No channel has that name.
+    NoChannel,
+    /// The service did not answer.
+    Unreachable,
+}
+
+/// Learns what a chat says. Called from any thread.
+pub trait ChatObserver: Send + Sync {
+    /// The chat looks different. Carries everything kept, oldest first.
+    fn chat_changed(&self, messages: Vec<ChatMessage>);
+    /// The connection ended.
+    fn chat_link_closed(&self);
+}
+
+/// Why the natural voice did not speak or was not installed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum VoiceError {
+    /// It is not installed, or does not know that voice or language.
+    NotReady,
+    /// The files could not be downloaded.
+    Unreachable,
+    /// A file is not what it should be.
+    Damaged,
+    /// The files could not be saved or erased.
+    NoRoom,
+    /// The user stopped the download.
+    Cancelled,
+}
+
+/// Learns how a download goes. Called from any thread.
+pub trait VoicePackObserver: Send + Sync {
+    /// Receives how much is done, from 0 to 1, and says whether to go on.
+    fn voice_progress(&self, fraction: f64) -> bool;
+}
+
+/// Turns text into sound on this computer.
+pub trait VoiceMaker {
+    /// Returns mono samples from -1 to 1. Takes a moment, so never call it from the main thread. One is the normal speed.
+    fn say(&self, text: &str, language: &str, voice: &str, speed: f32) -> Result<Vec<f32>, VoiceError>;
+}
+
+/// Why a new version was not found or downloaded.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum UpdateError {
+    /// Too many questions; wait before asking again.
+    Busy,
+    /// The place where versions are published could not be reached.
+    Unreachable,
+    /// The file is not what was published.
+    Damaged,
+    /// The file could not be saved.
+    NoRoom,
+    /// The user stopped the download.
+    Cancelled,
+}
+
+/// Learns how the download of a version goes. Called from any thread.
+pub trait UpdateObserver: Send + Sync {
+    /// Receives how much is done, from 0 to 1, and says whether to go on.
+    fn update_progress(&self, fraction: f64) -> bool;
+}
+
+/// Finds and downloads published versions of the app. It never installs them.
+pub trait ReleaseSource {
+    /// The newest version, only when it is newer than `current` and has a file called `file`. Sends nothing about the user.
+    fn newer(&self, current: &str, file: &str) -> impl Future<Output = Result<Option<Release>, UpdateError>> + Send;
+    /// Saves the file in `place`, which only exists afterwards if it is exactly what was published.
+    fn download(&self, release: &Release, place: &Path, observer: &dyn UpdateObserver) -> impl Future<Output = Result<(), UpdateError>> + Send;
 }

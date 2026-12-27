@@ -1,11 +1,15 @@
 # Kaleido
 
-All your little tools in one piece, at the top of your screen. Ask in English or Spanish and it gets done.
+All your little tools in one piece, at the top of your screen. Ask in English, Spanish, Portuguese or French and it gets done.
 
 ![Holding the shortcut, saying "Schedule a meeting with Ana on Monday at 4" and confirming the proposal](docs/media/voice.gif)
 
-- **Ask** by voice or keyboard. Events, reminders, notes and apps wait for your yes.
+- **Ask** by voice or keyboard. Say what you want, not its exact name: "open the calendar". Events, reminders and notes wait for your yes.
 - **Your day**, your music, a focus timer and a mosaic of your week.
+- **What you need now**: spoken answers, a shelf for files, an optional clipboard history, lyrics and your Discord call. Built, not in a release yet.
+- **Your screen**: record it, copy its text or a QR code, pick a color, or run OBS with your Twitch chat in view. Also for the next release.
+- **Your sound**: a volume for each app, and where it plays. Also for the next release.
+- **Your desktop**: quick controls, widgets and a wallpaper that moves. Also for the next version.
 - **Your coding agents** report here: Claude Code, Codex, Cursor, Antigravity and OpenCode.
 - **No account, no servers, no analytics.** Keys stay in your Keychain.
 
@@ -19,14 +23,21 @@ Download the early preview for [Apple silicon](https://github.com/Hey-Kaleido/ka
 
 | Path | What it is |
 | --- | --- |
-| `crates/kaleido-domain` | Pure rules: English and Spanish commands, agenda, media, agents, timer, awake sessions, weekly journal, pill priority |
+| `crates/kaleido-domain` | Pure rules: commands in every language of `locale/`, agenda, media, agents, timer, awake sessions, weekly journal, pill priority |
 | `crates/kaleido-application` | Use cases and ports |
 | `crates/kaleido-agents` | Local bridge with the hooks of Claude Code, Codex, Cursor and Antigravity, and a plugin for OpenCode |
 | `crates/kaleido-brain` | Optional answers: the user's Claude Code, the Claude API or any compatible server |
+| `crates/kaleido-discord` | Your Discord call, through the Discord app on the same computer |
+| `crates/kaleido-lyrics` | Optional lyrics from LRCLIB |
+| `crates/kaleido-studio` | OBS on the same computer: record, go live and their state |
+| `crates/kaleido-chat` | The chat of a Twitch channel, to read without an account |
+| `crates/kaleido-voice` | The optional natural voice, on the computer |
+| `crates/kaleido-updates` | New versions, from the public releases |
 | `crates/kaleido-ffi` | UniFFI bridge for the native apps |
 | `apps/macos` | SwiftUI app (macOS 26+, Apple silicon and Intel) |
 | `design/tokens.json` | Shared colors, sizes and motion |
 | `docs/platforms.md` | The plan for Windows and Linux |
+| `docs/landscape.md` | What similar apps offer and what Kaleido leaves out |
 | `brand` | Logo generator, its open font and rendered assets |
 
 ## Build for macOS
@@ -41,6 +52,14 @@ Requires Rust and Xcode 27 or later. The compiler in Xcode 26 crashes on this pr
 
 After changing Rust code, run `build-core-macos.sh` again. Set `ARCH=x86_64` in the first and last script to build for Intel. Without `SIGN_IDENTITY` the app is ad-hoc signed and macOS may ask for permissions again after each build.
 
+## Checks and releases
+
+They run on the maintainer's computer, not on GitHub: `./scripts/check.sh` before each push, and `./scripts/release-macos.sh` to build, sign and pack both versions. With `publish`, the last one also tags the commit and publishes it. The Check workflow is started by hand, to try the core on Linux and Windows.
+
+## Updates
+
+Settings, General looks for a newer release when you ask, or once a day if you turn it on. Kaleido downloads it, compares its SHA-256, and replaces itself only when the same certificate signed it. A copy you built yourself is never replaced.
+
 ## Now playing
 
 macOS has no public API for what other apps play. Kaleido reads the system's private "Now Playing" service through `osascript`, so web videos appear too. If a macOS update removes it, Music and Spotify still work through AppleScript. The Mac App Store does not accept private APIs, so Kaleido is distributed outside it.
@@ -53,7 +72,23 @@ Built-in commands work without a model. For everything else, Settings, Assistant
 - **Claude, with an API key**, kept in the Keychain and sent only to `api.anthropic.com`.
 - **OpenAI or another server**, including Ollama and LM Studio.
 
+Short answers can be read aloud with the voices of your Mac: Settings, Assistant.
+
 Models only propose; saving anything waits for a yes. See `legal/` for privacy, security and terms.
+
+## Discord calls
+
+Discord reserves voice access for applications it approves, and Kaleido has none yet. Until then you can use your own:
+
+1. Create an application in the [Discord developer portal](https://discord.com/developers/applications).
+2. In OAuth2, turn on Public Client and add the redirect `http://127.0.0.1`.
+3. Paste its application ID in Settings, Calls, and accept in Discord.
+
+It works for you and for the testers you invite. The permit stays in your Keychain. This piece is tested against a simulated Discord only: reports are welcome.
+
+## OBS
+
+In OBS open Tools, WebSocket Server Settings, and turn it on. Copy its password into Settings, Recording. Kaleido connects only to the OBS on your own Mac. Like Discord, this piece is tested against a simulated OBS only.
 
 ## Contributing
 

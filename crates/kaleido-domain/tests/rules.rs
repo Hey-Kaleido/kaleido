@@ -59,3 +59,12 @@ fn the_board_puts_blocked_agents_first_and_forgets_dead_ones() {
     board.forget_stale(now + 4.hours());
     assert!(board.sessions().is_empty());
 }
+
+#[test]
+fn a_download_goes_before_music_but_after_what_needs_attention() {
+    let now = zoned(25, 15).timestamp();
+    let inputs = PillInputs { downloading: true, music_playing: true, agents_working: true, ..PillInputs::default() };
+    assert_eq!(pill_focus(inputs, now), PillFocus::Downloading);
+    assert_eq!(pill_focus(PillInputs { timer_on: true, ..inputs }, now), PillFocus::Timer);
+    assert_eq!(pill_focus(PillInputs { in_call: true, ..inputs }, now), PillFocus::Call);
+}

@@ -20,7 +20,7 @@ Hexagonal with Clean Architecture. Dependencies point inward only.
 | --- | --- | --- | --- |
 | Domain | `crates/kaleido-domain` | Shared from Rust through `KaleidoCore` | Nothing in this repo |
 | Application | `crates/kaleido-application` | `KaleidoPorts`, feature models | Domain |
-| Infrastructure | `crates/kaleido-agents`, `crates/kaleido-brain` | `KaleidoInfrastructure` | Domain, application ports |
+| Infrastructure | `crates/kaleido-agents`, `crates/kaleido-brain`, `crates/kaleido-chat`, `crates/kaleido-discord`, `crates/kaleido-lyrics`, `crates/kaleido-studio`, `crates/kaleido-updates`, `crates/kaleido-voice` | `KaleidoInfrastructure` | Domain, application ports |
 | Entry points | `crates/kaleido-ffi` | `Kaleido/App` | Everything |
 
 - Rules and entities shared by all platforms live in Rust, never twice. Native apps hold UI, operating system ports and their adapters.
@@ -32,7 +32,9 @@ Hexagonal with Clean Architecture. Dependencies point inward only.
 ## Code
 
 - English only: names, comments, documentation, commits and files.
-- User-facing text is written in English in code and translated in `Localizable.xcstrings`. The command vocabulary in `parser/` is data, not prose. A new command needs both languages and a test in each.
+- User-facing text is written in English in code and translated in `locale/languages/<code>/interface.json`. What people say lives in `commands.toml` next to it, never in Rust: `parser/` holds one grammar for every language.
+- A new command needs a phrase in every language and an entry in every `examples.toml`. Mark a language as a draft until someone who speaks it has read it all.
+- Languages and voices belong to the `kaleido-languages` repository; `locale/` is its copy. Change it there and run `scripts/sync-languages.sh`. Legal texts are never translated by a machine.
 - Fix the root cause. No workaround without an issue that explains it.
 - Inline comments: one line at most, and only for a reason the code cannot show.
 
@@ -58,7 +60,11 @@ Never hand-write a file that a tool can generate.
 | Rust crate, dependency | `cargo new`, `cargo add` |
 | Swift package | `swift package init` |
 | Swift bindings, XCFramework | `scripts/build-core-macos.sh` |
-| Localization keys | `scripts/sync-strings.sh` |
+| Interface keys | `scripts/sync-strings.sh`, then `scripts/sync-languages.sh back` |
+| Languages and voices | `scripts/sync-languages.sh` |
+| Entries of `examples.toml` | `cargo run -p kaleido-domain --example understand -- "<sentence>"` |
+| Third-party licenses, after a dependency changes | `cargo about generate about.hbs -o legal/third-party.txt` |
+| Images to publish, and the release | `scripts/release-macos.sh` |
 | Logos, icons, favicons | `swift brand/scripts/render.swift` |
 | Web or Node project | The framework's official CLI |
 
@@ -68,7 +74,7 @@ Never edit generated output: `apps/macos/Generated`, `brand/out`, `dist`, lockfi
 
 - Follow the Human Interface Guidelines. Use system fonts, colors, controls and SF Symbols.
 - Each piece owns one brand color (`design/tokens.json`): ember today, blush music, sun focus, sky presence, mint agents.
-- The island is pure black. The settings window is one sheet of Liquid Glass (`GlassSheet`); elsewhere glass is only for floating navigation.
+- The closed island and the top edge are always pure black. A theme tints only the bottom of the open island, and black is the default. The settings window is one sheet of Liquid Glass (`GlassSheet`); elsewhere glass is only for floating navigation.
 - Animate with native SwiftUI APIs, use the values in `design/tokens.json`, and respect Reduce Motion.
 - Ask for a permission when its feature is used, and say why.
 
@@ -88,7 +94,15 @@ It must pass. Never weaken a test or a lint to get there.
 ## Models and credentials
 
 - A model never executes anything. It returns text or a proposal; `kaleido-domain` parses it.
+- A new tool goes in `catalog.rs`: what a model may propose and how it is validated come from that single list.
+- A remote model never receives the list of installed apps.
 - Copied text is data: an answer about it is only text.
+- The Discord permit lives only in the Keychain and goes only to `discord.com` and the local Discord app.
+- The OBS password lives only in the Keychain and never leaves this computer. Going live always waits for a yes.
+- Lyrics are off by default. A lookup sends the title, artist and length of a song, and nothing else. Never commit real lyrics.
+- What to record or read from the screen is picked by the user each time, in the system picker.
+- Clipboard history is off by default, lives in memory and never reads what a password manager marks.
+- An update is installed only after a click, and only with the signature of the running app. Looking for one is off by default and says nothing about the user.
 - API keys live only in the Keychain and go only to the host the user chose. Never follow redirects with a key.
 - Never read, store or ask for a Claude session or `setup-token`. Run the user's own unmodified `claude` instead.
 - Text for `claude -p` must not contain a bare at sign: it would attach files.

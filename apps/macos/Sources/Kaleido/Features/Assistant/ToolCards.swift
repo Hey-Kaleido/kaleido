@@ -1,5 +1,6 @@
 import AppKit
 import KaleidoCore
+import KaleidoPorts
 import SwiftUI
 
 /// Files that match a search. A click opens one.
@@ -34,6 +35,33 @@ struct FilesCard: View {
     }
 }
 
+/// Apps that fit what the user said. A click opens one.
+struct ChoicesCard: View {
+    /// Best match first.
+    let apps: [AppChoice]
+    /// Receives the chosen app.
+    let choose: (AppChoice) -> Void
+
+    var body: some View {
+        Card {
+            Text("Which one?").font(.callout).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
+            ForEach(apps, id: \.self) { app in
+                Button {
+                    choose(app)
+                } label: {
+                    HStack(spacing: 12) {
+                        Image(nsImage: NSWorkspace.shared.icon(forFile: app.url.path)).resizable().frame(width: 28, height: 28)
+                        Text(verbatim: app.name).font(.body).lineLimit(1)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+}
+
 /// Everything the assistant can do, with an example of each. A click writes the example.
 struct HelpCard: View {
     /// Receives the chosen example.
@@ -61,6 +89,7 @@ struct HelpCard: View {
                 }
             }
         }
+        .scrollIndicators(.never)
         .frame(height: Self.tallest)
         .clipShape(.rect(cornerRadius: Metrics.cardRadius, style: .continuous))
     }
@@ -101,6 +130,12 @@ struct Ability {
             symbol: "doc.on.clipboard", color: Palette.mint, name: String(localized: "Work with copied text"),
             example: String(localized: "Summarize what I copied")),
         Ability(
+            symbol: "list.clipboard", color: Palette.mint, name: String(localized: "What you copied lately"),
+            example: String(localized: "What did I copy?")),
+        Ability(
+            symbol: "mic.slash", color: Palette.blush, name: String(localized: "Microphone and Discord calls"),
+            example: String(localized: "Mute my microphone")),
+        Ability(
             symbol: "square.2.layers.3d", color: Palette.blush, name: String(localized: "Run your Shortcuts"),
             example: String(localized: "Run the shortcut Good Night")),
         Ability(
@@ -113,13 +148,37 @@ struct Ability {
             symbol: "circle.lefthalf.filled", color: .white, name: String(localized: "Dark mode, screen and screenshots"),
             example: String(localized: "Turn on dark mode")),
         Ability(
+            symbol: "record.circle", color: Palette.ember, name: String(localized: "Record the screen, or use OBS"),
+            example: String(localized: "Record the screen")),
+        Ability(
+            symbol: "text.viewfinder", color: Palette.sky, name: String(localized: "Copy text, QR codes and colors from the screen"),
+            example: String(localized: "Copy the text on my screen")),
+        Ability(
+            symbol: "quote.bubble", color: Palette.blush, name: String(localized: "Words of the song"),
+            example: String(localized: "Show the lyrics")),
+        Ability(
+            symbol: "slider.vertical.3", color: Palette.blush, name: String(localized: "Volume of each app"),
+            example: String(localized: "Open the volume mixer")),
+        Ability(
+            symbol: "bubble.left.and.text.bubble.right", color: Palette.ember, name: String(localized: "Chat of your Twitch stream"),
+            example: String(localized: "Show the Twitch chat")),
+        Ability(
+            symbol: "switch.2", color: Palette.sky, name: String(localized: "Quick controls and Wi-Fi"),
+            example: String(localized: "Turn off the Wi-Fi")),
+        Ability(
+            symbol: "macwindow.on.rectangle", color: Palette.blush, name: String(localized: "Widgets and wallpaper"),
+            example: String(localized: "Add the clock widget")),
+        Ability(
+            symbol: "paintpalette", color: Palette.sky, name: String(localized: "Color of the island"),
+            example: String(localized: "Use the ocean theme")),
+        Ability(
             symbol: "envelope", color: Palette.sky, name: String(localized: "Mail drafts"),
             example: String(localized: "Write an email saying I am running late")),
         Ability(
             symbol: "sun.max", color: Palette.sun, name: String(localized: "Keep the Mac awake"),
             example: String(localized: "Keep my Mac awake for 2 hours")),
         Ability(
-            symbol: "internaldrive", color: .white, name: String(localized: "Battery and storage"),
+            symbol: "internaldrive", color: .white, name: String(localized: "Battery, storage, processor and memory"),
             example: String(localized: "How much free space do I have")),
     ]
 }

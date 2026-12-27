@@ -1,30 +1,54 @@
 #if DEBUG
     import AppKit
     import KaleidoCore
+    import KaleidoInfrastructure
     import KaleidoPorts
     import SwiftUI
     import Synchronization
 
     /// Runs the whole app on invented data, so a capture never shows the user's own.
     enum Sandbox {
-        /// True for `--stage` and `--snapshots`.
-        static let isOn = !Set(ProcessInfo.processInfo.arguments).isDisjoint(with: ["--stage", "--snapshots"])
+        /// True for `--stage`, `--snapshots` and `--rehearse-update`.
+        static let isOn = !Set(ProcessInfo.processInfo.arguments).isDisjoint(with: ["--stage", "--snapshots", "--rehearse-update"])
         /// Follows the language the app was opened in.
         nonisolated static let isSpanish = Locale.preferredLanguages.first?.hasPrefix("es") == true
         /// The player scenarios turn on and off.
         static let player = SamplePlayer()
+        /// The downloads a capture turns on and off.
+        static let downloads = SampleDownloads()
 
         /// Chooses the text of the current language.
         nonisolated static func say(_ english: String, _ spanish: String) -> String { isSpanish ? spanish : english }
 
         /// Invented calendar, music and voice, with storage that starts clean.
-        static var adapters: Adapters { Adapters(storage: storage(), agenda: SampleAgenda(), player: player, voice: SampleVoice()) }
+        static var adapters: Adapters {
+            let speech = SampleSpeech()
+            return Adapters(
+                storage: storage(), agenda: SampleAgenda(), player: player, voice: SampleVoice(), speech: speech,
+                voiceLibrary: speech, controls: SampleControls(), tools: MacTools(),
+                clipboard: SampleClipboard(), recorder: SampleRecorder(), lyrics: { _ in sampleLyrics },
+                mixer: SampleMixer(), chat: { SampleChat(listener: $1) }, downloads: downloads, updater: SampleUpdater(), secrets: SampleSecrets())
+        }
+
+        /// Invented words that fit the invented song.
+        nonisolated private static var sampleLyrics: Lyrics {
+            let lines = [
+                (52.0, say("Morning leans against the window", "La mañana se apoya en la ventana")),
+                (60, say("Every leaf is made of light", "Cada hoja está hecha de luz")),
+                (68, say("Walk with me through the glass garden", "Camina conmigo por el jardín de vidrio")),
+                (90, say("Nothing here will break tonight", "Nada aquí se rompe esta noche")),
+                (100, say("Only colors, only rain", "Solo colores, solo lluvia")),
+            ]
+            return Lyrics(lines: lines.map { LyricLine(at: $0.0, text: $0.1) }, isTimed: true)
+        }
 
         private static func storage() -> UserDefaults {
             let suite = "com.heykaleido.snapshots"
             guard let samples = UserDefaults(suiteName: suite) else { return .standard }
             samples.removePersistentDomain(forName: suite)
-            samples.set(#"{"name":"\#(say("Sofia", "Sofía"))","sounds":false,"daily_brief":false,"awake_shortcut":false}"#, forKey: "settings.v1")
+            samples.set(
+                #"{"name":"\#(say("Sofia", "Sofía"))","sounds":false,"daily_brief":false,"awake_shortcut":false,"microphone_shortcut":false,"keeps_clips":true,"shows_lyrics":true,"chat_channel":"marea_norte"}"#,
+                forKey: "settings.v1")
             samples.set(journal, forKey: "journal.v1")
             return samples
         }
@@ -73,11 +97,11 @@
             state.withLock { $0.meetings.filter { $0.start.date >= start && $0.start.date < end } }
         }
         func openTodos(dueBefore end: Date) async -> [Todo] { state.withLock { $0.todos } }
-        func createMeeting(title: String, start: Date, end: Date) async throws {
+        func createMeeting(title: String, start: Date, end: Date, repeats: Repeat?) async throws {
             let new = Meeting(id: title, title: title, start: start.timestamp, end: end.timestamp, isAllDay: false, joinUrl: nil)
             state.withLock { $0.meetings.append(new) }
         }
-        func createTodo(title: String, due: Date?, hasTime: Bool) async throws {
+        func createTodo(title: String, due: Date?, hasTime: Bool, repeats: Repeat?) async throws {
             state.withLock { $0.todos.append(Todo(id: title, title: title, due: due?.timestamp, hasTime: hasTime)) }
         }
         func setTodo(id: String, done: Bool) async throws { state.withLock { if done { $0.todos.removeAll { $0.id == id } } } }
@@ -164,5 +188,113 @@
         }
 
         func stop() { finish() }
+    }
+
+    /// Pretends to talk, in silence.
+    final class SampleSpeech: VoiceOutput, VoiceLibrary {
+        private(set) var packs = [
+            VoicePack(
+                id: "sample", name: "Supertonic 2", author: "Supertone", license: URL(string: "https://heykaleido.com"),
+                languages: ["en", "es", "fr", "ko", "pt"], size: 268_000_000, isInstalled: false)
+        ]
+        let voices = [VoiceChoice(id: "sample", name: "Paulina", language: "es-MX")]
+        let isMuted = false
+        private var wait: Task<Void, Never>?
+
+        func speak(_ text: String, voice: String, speed: Double) async {
+            wait = Task { try? await Task.sleep(for: .seconds(6)) }
+            await wait?.value
+        }
+        func stop() { wait?.cancel() }
+        func install(_ id: VoicePack.ID, progress: @escaping @MainActor (Double) -> Void) async throws { packs[0].isInstalled = true }
+        func remove(_ id: VoicePack.ID) throws { packs[0].isInstalled = false }
+    }
+
+    /// Two invented files.
+    final class SampleDownloads: DownloadSource {
+        var isOn = false
+        /// Whether something is on its way.
+        var isBusy = false
+        private let ids = [UUID(), UUID()]
+        func read() -> [FileDownload] {
+            guard isBusy else { return [] }
+            return [
+                FileDownload(
+                    id: ids[0], name: Sandbox.say("Brand guide.pdf", "Guía de marca.pdf"), fraction: 0.62, secondsLeft: 48, isCancellable: true),
+                FileDownload(id: ids[1], name: "", fraction: 0.18, secondsLeft: 190, isCancellable: true),
+            ]
+        }
+        func cancel(_ id: FileDownload.ID) { isBusy = false }
+    }
+
+    /// Offers a version that is never installed.
+    final class SampleUpdater: AppUpdater {
+        let version = "1.0.0"
+        func check() async throws -> AppUpdate? { AppUpdate(version: "1.1.0", notes: URL(string: "https://heykaleido.com"), size: 18_000_000) }
+        func install(progress: @escaping @MainActor (Double) -> Void) async throws { progress(1) }
+        func relaunch() {}
+    }
+
+    /// Switches that move nothing.
+    final class SampleControls: SystemControls {
+        private var state = ControlState(volume: 0.6, isMicrophoneMuted: false, isWiFiOn: true, isDark: true)
+        func read() -> ControlState { state }
+        func set(volume: Double) { state.volume = volume }
+    }
+
+    /// Invented texts, one per second.
+    final class SampleClipboard: ClipboardSource {
+        private var texts = [
+            "https://example.com/brief", Sandbox.say("Meet at the main entrance at 7:30", "Nos vemos en la entrada principal a las 7:30"), "#FF5B2E",
+        ]
+
+        func next() -> CopiedText? { texts.popLast().map { CopiedText(text: $0, isSecret: false) } }
+        func skip() {}
+        func copy(_ text: String) {}
+    }
+
+    /// Never films anything.
+    final class SampleRecorder: ScreenRecorder {
+        var onEnd: ((Result<URL, any Error>) -> Void)?
+        func start() async throws -> Bool { true }
+        func stop() async { onEnd?(.success(URL(filePath: "/etc/hosts"))) }
+    }
+
+    /// Three apps that make no sound.
+    final class SampleMixer: SoundMixer {
+        let apps = [(Sandbox.say("Music", "Música"), "com.apple.Music"), ("Podcasts", "com.apple.podcasts"), ("Safari", "com.apple.Safari")].map {
+            name, id in
+            SoundingApp(id: id, name: name, url: NSWorkspace.shared.urlForApplication(withBundleIdentifier: id))
+        }
+        let outputs = [
+            SoundOutput(id: "1", name: Sandbox.say("MacBook Pro Speakers", "Bocinas (MacBook Pro)")),
+            SoundOutput(id: "2", name: Sandbox.say("Headphones", "Audífonos")),
+        ]
+        private(set) var output: String? = "1"
+        func use(output: String) { self.output = output }
+        func set(volume: Double, for app: String) async {}
+        func refresh() {}
+    }
+
+    /// An invented chat.
+    final class SampleChat {
+        init(listener: any ChatListener) {
+            let lines = [
+                ("Vera", 0xFFA9D6, Sandbox.say("that cover came out great", "esa portada quedó increíble")),
+                ("kiwi_dev", 0x35D07F, Sandbox.say("what font is that?", "¿qué fuente es esa?")),
+                ("Tomás", 0x4CB4FF, Sandbox.say("first time catching it live!", "¡primera vez que llego en vivo!")),
+                ("lofi_lu", 0xFFC21A, "GG"),
+            ]
+            listener.chatChanged(
+                messages: lines.map { ChatMessage(id: $0.0, login: $0.0, author: $0.0, color: UInt32($0.1), text: $0.2) })
+        }
+    }
+
+    /// Never touches the user's Keychain.
+    struct SampleSecrets: SecretStore {
+        func contains(_ name: String) -> Bool { false }
+        func read(_ name: String) -> String? { nil }
+        func save(_ secret: String, for name: String) {}
+        func delete(_ name: String) {}
     }
 #endif

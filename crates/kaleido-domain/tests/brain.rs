@@ -34,10 +34,10 @@ fn answers_become_text_or_a_proposal() {
     assert_eq!(read(" Paris. "), Reply::Say { text: "Paris.".into() });
     let Reply::Propose { command: event } = read("EVENT|2026-12-28T16:00|30|Ana | demo") else { panic!("not a proposal") };
     assert!(event.needs_confirmation());
-    let Command::CreateEvent { title, start, end } = event else { panic!("not an event") };
+    let Command::CreateEvent { title, start, end, .. } = event else { panic!("not an event") };
     assert_eq!((title.as_str(), end.as_second() - start.as_second()), ("Ana | demo", 1800));
     let Reply::Propose { command: reminder } = read("REMINDER|-|Buy milk") else { panic!("not a proposal") };
-    assert_eq!(reminder, Command::CreateReminder { title: "Buy milk".into(), when: None });
+    assert_eq!(reminder, Command::CreateReminder { title: "Buy milk".into(), when: None, repeats: None });
     assert_eq!(read("TIMER|25"), Reply::Propose { command: Command::StartTimer { minutes: 25 } });
 }
 

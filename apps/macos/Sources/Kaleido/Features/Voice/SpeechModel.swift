@@ -1,0 +1,106 @@
+import KaleidoCore
+import KaleidoPorts
+import Observation
+
+/// Says answers out loud when the shared rules allow it.
+@Observable
+final class SpeechModel {
+    @ObservationIgnored private let core: KaleidoCore
+    @ObservationIgnored private let presence: PresenceModel
+    @ObservationIgnored private let music: MusicModel
+    @ObservationIgnored private let output: any VoiceOutput
+    @ObservationIgnored private let library: any VoiceLibrary
+    @ObservationIgnored private var download: Task<Void, Never>?
+    /// Natural voices, installed or not.
+    private(set) var packs: [VoicePack]
+    /// The one being downloaded and how much of it, from 0 to 1.
+    private(set) var progress: (id: VoicePack.ID, fraction: Double)?
+    /// Why a natural voice was not installed or erased.
+    private(set) var problem: String?
+    /// True while something is being said.
+    private(set) var isSpeaking = false
+    @ObservationIgnored private var turn = 0
+
+    /// Connects the voice and the music it interrupts.
+    init(core: KaleidoCore, presence: PresenceModel, music: MusicModel, output: any VoiceOutput, library: any VoiceLibrary) {
+        self.core = core
+        self.presence = presence
+        self.music = music
+        self.output = output
+        self.library = library
+        packs = library.packs
+    }
+
+    /// How answers sound.
+    var settings: SpeechSettings {
+        get { presence.settings.speech }
+        set { presence.settings.speech = newValue }
+    }
+
+    /// Voices for the user's languages.
+    var voices: [VoiceChoice] {
+        // Reading them here refreshes the list when a natural voice arrives or leaves.
+        _ = packs
+        return output.voices
+    }
+
+    /// Downloads a natural voice, one at a time.
+    func install(_ id: VoicePack.ID) {
+        guard download == nil else { return }
+        (progress, problem) = ((id, 0), nil)
+        download = Task { [weak self] in
+            guard let self else { return }
+            do { try await library.install(id) { [weak self] in if self?.progress != nil { self?.progress = (id, $0) } } } catch {
+                problem = Self.explain(error)
+            }
+            (progress, download, packs) = (nil, nil, library.packs)
+        }
+    }
+
+    /// Stops the download.
+    func cancelInstall() { download?.cancel() }
+
+    /// Erases a natural voice.
+    func uninstall(_ id: VoicePack.ID) {
+        do { try library.remove(id) } catch { problem = Self.explain(error) }
+        packs = library.packs
+    }
+
+    /// Says the short version of an answer to a spoken question, pausing the music meanwhile.
+    func answer(_ text: String, askedByVoice: Bool) async {
+        guard let words = core.spoken(text: text, askedByVoice: askedByVoice, isMuted: output.isMuted) else { return }
+        await say(words)
+    }
+
+    /// Says a sample with the current voice.
+    func tryOut() async { await say(String(localized: "This is how I sound.")) }
+
+    /// Stops talking. Returns false when nothing was being said.
+    @discardableResult
+    func stop() -> Bool {
+        guard isSpeaking else { return false }
+        output.stop()
+        return true
+    }
+
+    private static func explain(_ error: any Error) -> String? {
+        switch error as? VoicePackError {
+        case .cancelled: nil
+        case .unreachable: String(localized: "The voice could not be downloaded. Check your connection and try again.")
+        case .damaged: String(localized: "The download arrived damaged. Try again.")
+        case .noRoom, nil: String(localized: "The voice could not be saved or erased. Check the free space.")
+        }
+    }
+
+    private func say(_ words: String) async {
+        turn += 1
+        let current = turn
+        let pausesMusic = !isSpeaking && music.isPlaying
+        isSpeaking = true
+        if pausesMusic { await music.send(.pause) }
+        // The user may have stopped it while the player answered.
+        if current == turn { await output.speak(words, voice: settings.voice, speed: Double(settings.speed) / 100) }
+        if pausesMusic { await music.send(.play) }
+        if current == turn { isSpeaking = false }
+    }
+}

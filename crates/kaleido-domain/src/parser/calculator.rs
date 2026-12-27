@@ -1,12 +1,6 @@
 //! Arithmetic and unit conversion, without a network.
-use super::fold;
-
-const ASKING: &[&str] = &["cuanto es", "cuanto son", "calcula", "convierte", "what is", "whats", "how much is", "calculate", "convert"];
-const WORDS: &[(&str, &str)] = &[
-    (" dividido entre ", " / "), (" dividido por ", " / "), (" divided by ", " / "), (" multiplicado por ", " * "), (" % de ", " % * "),
-    (" % of ", " % * "), (" por ciento de ", " % * "), (" percent of ", " % * "), (" por ", " * "), (" times ", " * "), (" x ", " * "),
-    (" entre ", " / "), (" mas ", " + "), (" plus ", " + "), (" menos ", " - "), (" minus ", " - "),
-];
+use super::{fold, lexicon::{Phrases, Units, lexicon}};
+use std::{cmp::Reverse, sync::LazyLock};
 
 #[derive(Clone, Copy, PartialEq)]
 enum Measure {
@@ -16,32 +10,61 @@ enum Measure {
     Heat,
 }
 
-/// Names, kind, size in the base unit, and shift for temperatures. The first name is the one shown.
-const UNITS: &[(&[&str], Measure, f64, f64)] = &[
-    (&["km", "kilometro", "kilometros", "kilometer", "kilometers"], Measure::Length, 1000.0, 0.0),
-    (&["m", "metro", "metros", "meter", "meters"], Measure::Length, 1.0, 0.0),
-    (&["cm", "centimetro", "centimetros", "centimeter", "centimeters"], Measure::Length, 0.01, 0.0),
-    (&["mm", "milimetro", "milimetros", "millimeter", "millimeters"], Measure::Length, 0.001, 0.0),
-    (&["mi", "milla", "millas", "mile", "miles"], Measure::Length, 1609.344, 0.0),
-    (&["yd", "yarda", "yardas", "yard", "yards"], Measure::Length, 0.9144, 0.0),
-    (&["ft", "pie", "pies", "foot", "feet"], Measure::Length, 0.3048, 0.0),
-    (&["in", "pulgada", "pulgadas", "inch", "inches"], Measure::Length, 0.0254, 0.0),
-    (&["kg", "kilo", "kilos", "kilogramo", "kilogramos", "kilogram", "kilograms"], Measure::Mass, 1000.0, 0.0),
-    (&["g", "gramo", "gramos", "gram", "grams"], Measure::Mass, 1.0, 0.0),
-    (&["lb", "lbs", "libra", "libras", "pound", "pounds"], Measure::Mass, 453.59237, 0.0),
-    (&["oz", "onza", "onzas", "ounce", "ounces"], Measure::Mass, 28.349523125, 0.0),
-    (&["L", "l", "litro", "litros", "liter", "liters"], Measure::Volume, 1.0, 0.0),
-    (&["ml", "mililitro", "mililitros", "milliliter", "milliliters"], Measure::Volume, 0.001, 0.0),
-    (&["gal", "galon", "galones", "gallon", "gallons"], Measure::Volume, 3.785411784, 0.0),
-    (&["°C", "c", "°c", "celsius", "centigrados"], Measure::Heat, 1.0, 0.0),
-    (&["°F", "f", "°f", "fahrenheit"], Measure::Heat, 5.0 / 9.0, 32.0),
+struct Unit {
+    /// Written after the result, and understood in every language.
+    symbol: &'static str,
+    kind: Measure,
+    size: f64,
+    shift: f64,
+    names: fn(&Units) -> &Phrases,
+}
+
+const fn unit(symbol: &'static str, kind: Measure, size: f64, names: fn(&Units) -> &Phrases) -> Unit {
+    Unit { symbol, kind, size, shift: 0.0, names }
+}
+
+const UNITS: &[Unit] = &[
+    unit("km", Measure::Length, 1000.0, |names| &names.km),
+    unit("m", Measure::Length, 1.0, |names| &names.m),
+    unit("cm", Measure::Length, 0.01, |names| &names.cm),
+    unit("mm", Measure::Length, 0.001, |names| &names.mm),
+    unit("mi", Measure::Length, 1609.344, |names| &names.mi),
+    unit("yd", Measure::Length, 0.9144, |names| &names.yd),
+    unit("ft", Measure::Length, 0.3048, |names| &names.ft),
+    unit("in", Measure::Length, 0.0254, |names| &names.r#in),
+    unit("kg", Measure::Mass, 1000.0, |names| &names.kg),
+    unit("g", Measure::Mass, 1.0, |names| &names.g),
+    unit("lb", Measure::Mass, 453.59237, |names| &names.lb),
+    unit("oz", Measure::Mass, 28.349523125, |names| &names.oz),
+    unit("L", Measure::Volume, 1.0, |names| &names.l),
+    unit("ml", Measure::Volume, 0.001, |names| &names.ml),
+    unit("gal", Measure::Volume, 3.785411784, |names| &names.gal),
+    unit("°C", Measure::Heat, 1.0, |names| &names.celsius),
+    Unit { symbol: "°F", kind: Measure::Heat, size: 5.0 / 9.0, shift: 32.0, names: |names| &names.fahrenheit },
 ];
+
+impl Unit {
+    fn is(&self, name: &str) -> bool {
+        let symbol = self.symbol.to_lowercase();
+        name == symbol || name == symbol.trim_start_matches('°') || (name == "lbs" && symbol == "lb") || (self.names)(&lexicon().units).has(name)
+    }
+}
+
+/// Words for each sign, longest first so that "divided by" wins over "by".
+static SIGNS: LazyLock<Vec<(String, &str)>> = LazyLock::new(|| {
+    let math = &lexicon().math;
+    let all = [(&math.percent_of, " % * "), (&math.divided, " / "), (&math.times, " * "), (&math.plus, " + "), (&math.minus, " - ")];
+    let mut signs: Vec<_> = all.into_iter().flat_map(|(words, sign)| words.iter().map(move |word| (format!(" {word} "), sign))).collect();
+    signs.push((" x ".into(), " * "));
+    signs.sort_by_key(|(word, _)| Reverse(word.len()));
+    signs
+});
 
 /// Solves the whole sentence, or returns none if any part of it is not a calculation.
 pub(super) fn answer(input: &str) -> Option<String> {
     let folded = input.split_whitespace().map(fold).collect::<Vec<_>>().join(" ");
     let mut text = folded.trim_matches(|c: char| c.is_whitespace() || "¿?=¡!.".contains(c));
-    for phrase in ASKING {
+    for phrase in lexicon().math.ask.iter() {
         text = text.strip_prefix(phrase).map_or(text, |rest| rest.trim_start_matches([' ', ':']));
     }
     if !text.contains(|c: char| c.is_ascii_digit()) {
@@ -53,7 +76,7 @@ pub(super) fn answer(input: &str) -> Option<String> {
     let mut formula = format!(" {} ", text.replace('%', " % "));
     formula = formula.split_whitespace().collect::<Vec<_>>().join(" ");
     formula = format!(" {formula} ");
-    for (word, sign) in WORDS {
+    for (word, sign) in SIGNS.iter() {
         formula = formula.replace(word, sign);
     }
     let compact: Vec<char> = formula.chars().map(|c| match c { '×' => '*', '÷' => '/', '−' => '-', c => c }).filter(|c| !c.is_whitespace()).collect();
@@ -68,13 +91,17 @@ pub(super) fn answer(input: &str) -> Option<String> {
 }
 
 fn convert(text: &str) -> Option<String> {
+    let math = &lexicon().math;
     let split = text.find(|c: char| !(c.is_ascii_digit() || matches!(c, '.' | ',' | '-')))?;
     let value = number(&text[..split])?;
-    let words: Vec<&str> = text[split..].split_whitespace().filter(|word| !matches!(*word, "grados" | "degrees")).collect();
-    let [from, "a" | "en" | "to" | "in", to] = words[..] else { return None };
-    let unit = |name: &str| UNITS.iter().find(|unit| unit.0.contains(&name));
-    let ((_, kind, size, shift), (names, target, target_size, target_shift)) = (unit(from)?, unit(to)?);
-    (kind == target).then(|| format!("{} {}", show((value - shift) * size / target_size + target_shift), names[0]))
+    let words: Vec<&str> = text[split..].split_whitespace().filter(|word| !math.degrees.has(word)).collect();
+    let [from, link, to] = words[..] else { return None };
+    if !math.to.has(link) {
+        return None;
+    }
+    let named = |name: &str| UNITS.iter().find(|unit| unit.is(name));
+    let (from, to) = (named(from)?, named(to)?);
+    (from.kind == to.kind).then(|| format!("{} {}", show((value - from.shift) * from.size / to.size + to.shift), to.symbol))
 }
 
 /// A comma before exactly three digits groups thousands; otherwise it marks decimals.

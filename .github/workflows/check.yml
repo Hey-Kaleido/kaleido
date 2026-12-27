@@ -1,11 +1,8 @@
+# Checks run on the maintainer's computer. This one is started by hand, to try the core on Linux and Windows.
 name: Check
 
 on:
-  push:
-    branches: [main]
-    paths: &code [".github/workflows/check.yml", "apps/**", "crates/**", "parser/**", "design/**", "scripts/**", "Cargo.*", "rust-toolchain*"]
-  pull_request:
-    paths: *code
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -37,24 +34,6 @@ jobs:
           key: ${{ matrix.os }}-${{ hashFiles('Cargo.lock') }}
           restore-keys: ${{ matrix.os }}-
       - name: Lint
-        run: cargo clippy --locked -p kaleido-domain -p kaleido-application -p kaleido-brain -p kaleido-agents --all-targets
+        run: cargo clippy --locked -p kaleido-domain -p kaleido-application -p kaleido-brain -p kaleido-chat -p kaleido-discord -p kaleido-lyrics -p kaleido-studio -p kaleido-updates -p kaleido-voice -p kaleido-agents --all-targets
       - name: Test
-        run: cargo test --locked -p kaleido-domain -p kaleido-application -p kaleido-brain -p kaleido-agents
-
-  macos:
-    name: App on macOS
-    runs-on: xcode-27
-    timeout-minutes: 40
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/cache@v6
-        with:
-          path: |
-            ~/.cargo/registry
-            target
-          key: macos-${{ hashFiles('Cargo.lock') }}
-          restore-keys: macos-
-      - name: Build the core and its bindings
-        run: ./scripts/build-core-macos.sh
-      - name: Lint and test
-        run: ./scripts/check.sh
+        run: cargo test --locked -p kaleido-domain -p kaleido-application -p kaleido-brain -p kaleido-chat -p kaleido-discord -p kaleido-lyrics -p kaleido-studio -p kaleido-updates -p kaleido-voice -p kaleido-agents

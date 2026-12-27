@@ -1,13 +1,20 @@
 //! Bridge between the Rust core and the native apps.
-#[cfg(unix)]
 mod agents;
 mod brain;
+mod call;
+mod chat;
+mod desktop;
+mod locale;
+mod lyrics;
+mod studio;
 mod types;
+mod updates;
+mod voice;
 
 use jiff::ZonedDateTime;
 use std::{collections::HashSet, sync::{Arc, Mutex, MutexGuard, PoisonError}};
 use kaleido_application::{Clock, Engine, JournalStore, PresenceKeeper, RunningApps, SettingsStore, SleepGuard};
-use kaleido_domain::{DayMosaic, Journal, PieceKind, Notice, NoticeKind, AwakeSpan, AwakeState, Command, MediaReading, Meeting, NowPlaying, PillFocus, Settings, TimerState};
+use kaleido_domain::{AppMatch, AppRole, Call, Clip, DayMosaic, Journal, PieceKind, Notice, NoticeKind, AwakeSpan, AwakeState, Command, MediaReading, Meeting, NowPlaying, PillFocus, Settings, TimerState};
 
 uniffi::setup_scaffolding!();
 
@@ -234,6 +241,46 @@ impl KaleidoCore {
         self.lock().take_brief()
     }
 
+    /// What to say out loud about an answer; none when silence is better.
+    pub fn spoken(&self, text: String, asked_by_voice: bool, is_muted: bool) -> Option<String> {
+        self.lock().spoken(&text, asked_by_voice, is_muted)
+    }
+
+    /// Remembers a copied text, if the user wants that.
+    pub fn record_clip(&self, text: String, is_secret: bool) {
+        self.lock().record_clip(text, is_secret);
+    }
+
+    /// Copied texts, newest first.
+    pub fn clips(&self) -> Vec<Clip> {
+        self.lock().clips().to_vec()
+    }
+
+    /// Forgets one copied text.
+    pub fn forget_clip(&self, id: u64) {
+        self.lock().forget_clip(id);
+    }
+
+    /// Forgets every copied text.
+    pub fn clear_clips(&self) {
+        self.lock().clear_clips();
+    }
+
+    /// Stores the call the user is in; none outside a call.
+    pub fn record_call(&self, call: Option<Call>) {
+        self.lock().record_call(call);
+    }
+
+    /// Tells whether a file is being downloaded.
+    pub fn set_downloading(&self, downloading: bool) {
+        self.lock().set_downloading(downloading);
+    }
+
+    /// Stores whether the screen is being recorded or shown live.
+    pub fn set_on_air(&self, on_air: bool) {
+        self.lock().set_on_air(on_air);
+    }
+
     /// Current countdown.
     pub fn timer(&self) -> TimerState {
         self.lock().timer()
@@ -287,4 +334,16 @@ pub fn media_position(media: NowPlaying, unix_seconds: f64) -> f64 {
 #[uniffi::export]
 pub fn find_call_link(fields: Vec<String>) -> Option<String> {
     kaleido_domain::find_call_link(&fields)
+}
+
+/// Finds an app among the installed ones. Each app comes with every name it goes by.
+#[uniffi::export]
+pub fn match_app(wanted: String, role: Option<AppRole>, apps: Vec<Vec<String>>) -> AppMatch {
+    kaleido_domain::match_app(&wanted, role, &apps)
+}
+
+/// Name to show for a file a browser is still writing. None when it has none yet.
+#[uniffi::export]
+pub fn download_name(file: &str) -> Option<String> {
+    kaleido_domain::download_name(file).map(Into::into)
 }

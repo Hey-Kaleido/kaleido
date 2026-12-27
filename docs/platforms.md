@@ -28,17 +28,35 @@ The core defines what it needs and each system provides it.
 | Keep awake | Power assertion | `SetThreadExecutionState` | `logind` inhibitor |
 | Idle time and presence | Event source, one-pixel nudge | `GetLastInputInfo`, `SendInput` | X11 only at first |
 | What is playing | Now Playing, AppleScript | `GlobalSystemMediaTransportControlsSessionManager` | MPRIS over D-Bus |
+| Installed apps, and the default one of each kind | Launch Services | Start menu shortcuts, packaged apps, default associations | Desktop entries, `xdg-mime` |
 | Calendar and reminders | EventKit | To decide | Evolution Data Server |
 | Speech to text, on the device | Speech framework | To decide | To decide |
+| Desktop widgets and wallpaper | Windows at the level of the desktop | Child windows of the desktop, to prove | Layer shell, background and bottom layers |
+| Wi-Fi switch | CoreWLAN | `Windows.Devices.Radios`, also for Bluetooth | NetworkManager |
+| Natural voice | `kaleido-voice` | The same crate, unchanged | The same crate, unchanged |
+| Reading answers aloud | AVSpeechSynthesizer | `Windows.Media.SpeechSynthesis` | Speech Dispatcher |
+| Clipboard changes, and marks of secrets | Pasteboard | Clipboard listener, `ExcludeClipboardContentFromMonitorProcessing` | To decide on Wayland |
+| Volume and microphone | CoreAudio | Core Audio, `IAudioEndpointVolume` | PipeWire |
+| Volume of each app | Core Audio process taps | Audio sessions, `ISimpleAudioVolume` | PipeWire |
+| Processor and memory | Mach | `GetSystemTimes`, `GlobalMemoryStatusEx` | `/proc` |
+| Screen recording | ScreenCaptureKit, with the system picker | `Windows.Graphics.Capture`, with its picker | ScreenCast portal, PipeWire |
+| Text and codes in an image | Vision | `Windows.Media.Ocr`; codes to decide | To decide |
+| Color from the screen | `NSColorSampler` | To decide | Screenshot portal, `PickColor` |
+| Files to a nearby device | AirDrop | Nearby Sharing, through the share sheet | To decide |
+| Progress of downloads | Published `Progress` of a folder | To decide: `.crdownload` and `.part` files give a size, not a total | To decide |
+| New versions: find and download | `kaleido-updates` | The same crate, unchanged | The same crate, unchanged |
+| New versions: check the signature and replace the app | Disk image, code signature | To decide with the installer | To decide with the package |
+| Lyrics, OBS, stream chat | `kaleido-lyrics`, `kaleido-studio`, `kaleido-chat` | The same crates, unchanged | The same crates, unchanged |
 | Secrets | Keychain | Credential Manager | Secret Service |
-| Agent hooks | Unix socket | Named pipe, only for the current user | Unix socket, unchanged |
+| Discord call | Unix socket | Named pipe, already in `kaleido-discord` | Unix socket, unchanged |
+| Agent hooks | Unix socket | Named pipe with a random name, and a key kept in the user's profile | Unix socket, unchanged |
 
 ## Open questions
 
 These need a small prototype before anything is built on top.
 
 1. **Calendar on Windows.** There is no shared system store as useful as EventKit. The options are Microsoft Graph, which needs a sign-in, or CalDAV.
-2. **Speech without a cloud.** Whatever is chosen must run on the device, understand English and Spanish, and detect which one is spoken.
+2. **Speech without a cloud.** Whatever is chosen must run on the device, understand the languages of `locale/languages`, and detect which one is spoken.
 3. **GNOME on Wayland.** Its compositor does not offer layer shell, so the surface may need a Shell extension.
 4. **Presence on Wayland.** Simulated input needs a portal and the user's consent. If it is not honest and simple, that piece stays out.
 5. **C# bindings.** The generator is a community project and has to support the UniFFI version this workspace uses.
@@ -51,4 +69,6 @@ These need a small prototype before anything is built on top.
 4. **Linux, first light.** The same as milestone 2, on one Wayland compositor with layer shell and on X11.
 5. **Linux, the pieces.** The same as milestone 3.
 
-A milestone is done when its behavior matches macOS, its tests run in CI and both languages are complete.
+Progress on milestone 1: every crate compiles and passes the lints for Windows, and the agent bridge has its named pipe. The tests of the Discord crate and of that pipe have not run on Windows yet. The commands written into each agent's configuration use the syntax of a Unix shell, so milestone 3 has to adapt them.
+
+A milestone is done when its behavior matches macOS, its tests pass on that system and every language is complete.

@@ -12,12 +12,13 @@ struct KaleidoApp: App {
             Button("Welcome…") { delegate.welcome.show() }
             Divider()
             SettingsLink { Text("Settings…") }.keyboardShortcut(",")
+            UpdatesMenuItem(model: delegate.model.updates)
             if let page = SupportLink.page { Link("Support Kaleido", destination: page) }
             Button("Quit Kaleido") { NSApp.terminate(nil) }.keyboardShortcut("q")
         } label: {
             MenuBarIcon(awake: delegate.model.presence.isAwake)
         }
-        Settings { SettingsView(presence: delegate.model.presence, agents: delegate.model.agents, brain: delegate.model.brain) }
+        Settings { SettingsView(model: delegate.model) }
     }
 }
 
@@ -45,6 +46,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let model = AppModel()
     /// The island's window.
     lazy var controller = IslandController(model: model)
+    /// Widgets and wallpaper.
+    lazy var desktop = DesktopController(model: model)
     /// The welcome window.
     lazy var welcome = OnboardingController(model: model) { [weak self] in self?.enter() }
 
@@ -58,9 +61,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self?.controller.retire()
         }
         #if DEBUG
+            if UpdateRehearsal.runIfRequested() { return }
             if Stage.runIfRequested(model: model, controller: controller) { return }
             if DebugSnapshot.runIfRequested(model: model, controller: controller) { return }
         #endif
+        model.onTick = { [weak self] in self?.desktop.sync() }
         welcome.isCompleted ? controller.show() : welcome.show()
     }
 

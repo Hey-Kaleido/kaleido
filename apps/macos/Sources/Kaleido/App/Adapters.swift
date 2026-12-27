@@ -1,4 +1,5 @@
 import Foundation
+import KaleidoCore
 import KaleidoInfrastructure
 import KaleidoPorts
 
@@ -12,12 +13,42 @@ struct Adapters {
     let player: any MusicPlayer
     /// The microphone.
     let voice: any VoiceInput
+    /// The voice that answers.
+    let speech: any VoiceOutput
+    /// The natural voice the user may download.
+    let voiceLibrary: any VoiceLibrary
+    /// Switches of this Mac.
+    let controls: any SystemControls
+    /// Requests for macOS.
+    let tools: any SystemTools
+    /// What the user copies.
+    let clipboard: any ClipboardSource
+    /// Films the screen.
+    let recorder: any ScreenRecorder
+    /// Finds the words of what plays.
+    let lyrics: LyricsModel.Search
+    /// Volume of each app.
+    let mixer: any SoundMixer
+    /// Reads the chat of a stream.
+    let chat: ChatModel.Reader
+    /// Downloads of other apps.
+    let downloads: any DownloadSource
+    /// New versions of the app.
+    let updater: any AppUpdater
+    /// Keys and permissions.
+    let secrets: any SecretStore
 
     /// The real ones, or invented ones inside the sandbox.
     static var current: Adapters {
         #if DEBUG
             if Sandbox.isOn { return Sandbox.adapters }
         #endif
-        return Adapters(storage: .standard, agenda: EventKitAgenda(), player: SystemMusicPlayer(), voice: LocalVoiceInput())
+        let speech = NaturalVoiceOutput(system: SystemVoiceOutput())
+        return Adapters(
+            storage: .standard, agenda: EventKitAgenda(), player: SystemMusicPlayer(), voice: LocalVoiceInput(), speech: speech,
+            voiceLibrary: speech, controls: MacControls(), tools: MacTools(),
+            clipboard: PasteboardWatcher(), recorder: SystemScreenRecorder(), lyrics: findLyrics(media:), mixer: SystemSoundMixer(),
+            chat: { try await readTwitchChat(channel: $0, listener: $1) }, downloads: PublishedDownloads(),
+            updater: BundleUpdater(), secrets: KeychainStore())
     }
 }

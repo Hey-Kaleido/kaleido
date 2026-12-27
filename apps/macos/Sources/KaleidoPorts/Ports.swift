@@ -37,10 +37,10 @@ public protocol AgendaStore: Sendable {
     func meetings(from start: Date, to end: Date) async -> [Meeting]
     /// Unfinished reminders due before a date, earliest first. Empty without access.
     func openTodos(dueBefore end: Date) async -> [Todo]
-    /// Adds an event to the default calendar.
-    func createMeeting(title: String, start: Date, end: Date) async throws
-    /// Adds a reminder to the default list.
-    func createTodo(title: String, due: Date?, hasTime: Bool) async throws
+    /// Adds an event to the default calendar. When it repeats, `start` is the first time.
+    func createMeeting(title: String, start: Date, end: Date, repeats: Repeat?) async throws
+    /// Adds a reminder to the default list. When it repeats, `due` is the first time.
+    func createTodo(title: String, due: Date?, hasTime: Bool, repeats: Repeat?) async throws
     /// Marks a reminder as done, or as pending again.
     func setTodo(id: String, done: Bool) async throws
     /// Yields whenever another app or device changes the data.
@@ -113,6 +113,61 @@ public protocol VoiceInput: AnyObject {
     func stop()
 }
 
+/// A voice installed on this computer.
+public struct VoiceChoice: Sendable, Equatable, Hashable {
+    /// Identifier for the system.
+    public let id: String
+    /// Name on screen.
+    public let name: String
+    /// Language and region, such as "es-MX".
+    public let language: String
+
+    /// Describes a voice.
+    public init(id: String, name: String, language: String) {
+        self.id = id
+        self.name = name
+        self.language = language
+    }
+}
+
+/// Turns text into speech on this computer.
+@MainActor
+public protocol VoiceOutput: AnyObject {
+    /// Voices for the user's languages, best first.
+    var voices: [VoiceChoice] { get }
+    /// Whether the speakers are off.
+    var isMuted: Bool { get }
+    /// Says a text and returns when it ends or is stopped. An empty `voice` picks one; `speed` is 1 for normal.
+    func speak(_ text: String, voice: String, speed: Double) async
+    /// Stops at once.
+    func stop()
+}
+
+/// A text the user copied.
+public struct CopiedText: Sendable, Equatable {
+    /// The text; empty when it is a secret.
+    public let text: String
+    /// Whether the app that copied it marked it as private.
+    public let isSecret: Bool
+
+    /// Describes a copied text.
+    public init(text: String, isSecret: Bool) {
+        self.text = text
+        self.isSecret = isSecret
+    }
+}
+
+/// Notices what the user copies.
+@MainActor
+public protocol ClipboardSource: AnyObject {
+    /// The text copied since the last call, if any.
+    func next() -> CopiedText?
+    /// Skips everything copied until now.
+    func skip()
+    /// Copies a text.
+    func copy(_ text: String)
+}
+
 /// Keeps the user's keys. Implementations must never write them anywhere else.
 public protocol SecretStore: Sendable {
     /// Whether a secret exists, without reading it.
@@ -137,6 +192,28 @@ public enum ToolOutcome: Sendable, Equatable {
     case noBattery
     /// Free and total disk space in bytes.
     case storage(free: Int64, total: Int64)
+    /// Processor and graphics use from 0 to 1, and memory in bytes. Graphics are nil when the system does not tell.
+    case load(processor: Double, graphics: Double?, usedMemory: Int64, totalMemory: Int64)
+    /// This text was copied.
+    case copied(String)
+    /// The user changed their mind.
+    case cancelled
+    /// Several apps fit; the user must choose one.
+    case choices([AppChoice])
+}
+
+/// An installed app.
+public struct AppChoice: Sendable, Equatable, Hashable {
+    /// Name on screen.
+    public let name: String
+    /// Where it is.
+    public let url: URL
+
+    /// Describes an app.
+    public init(name: String, url: URL) {
+        self.name = name
+        self.url = url
+    }
 }
 
 /// Why a system request failed.
@@ -145,6 +222,8 @@ public enum ToolError: Error, Equatable {
     case notFound(String)
     /// The user has not allowed automation.
     case notAllowed
+    /// This computer cannot do it.
+    case unsupported
     /// The system refused.
     case failed
 }
@@ -158,4 +237,226 @@ public protocol SystemTools: Sendable {
 extension VoiceInput {
     /// Nothing to prepare by default.
     public func prepare() async {}
+}
+
+/// Records the screen to a file.
+@MainActor
+public protocol ScreenRecorder: AnyObject {
+    /// Called when a recording ends, by itself or not, with the finished file or what went wrong.
+    var onEnd: ((Result<URL, any Error>) -> Void)? { get set }
+    /// Lets the user choose what to record, then starts. Returns false when they change their mind.
+    func start() async throws -> Bool
+    /// Finishes the file.
+    func stop() async
+}
+
+/// An app that makes sound.
+public struct SoundingApp: Sendable, Equatable, Identifiable {
+    /// Bundle identifier.
+    public let id: String
+    /// Name on screen.
+    public let name: String
+    /// Where it is, to show its icon.
+    public let url: URL?
+
+    /// Describes an app.
+    public init(id: String, name: String, url: URL?) {
+        self.id = id
+        self.name = name
+        self.url = url
+    }
+}
+
+/// Where sound comes out.
+public struct SoundOutput: Sendable, Equatable, Identifiable {
+    /// Identifier that survives restarts.
+    public let id: String
+    /// Name on screen.
+    public let name: String
+
+    /// Describes an output.
+    public init(id: String, name: String) {
+        self.id = id
+        self.name = name
+    }
+}
+
+/// Why the volume of an app did not change.
+public enum MixerError: Error, Equatable {
+    /// Nothing arrived from the app: it is silent, or the user has not allowed it.
+    case nothingHeard
+    /// The system refused.
+    case failed
+}
+
+/// Sets the volume of each app and chooses where sound comes out.
+@MainActor
+public protocol SoundMixer: AnyObject {
+    /// Apps making sound now, by name.
+    var apps: [SoundingApp] { get }
+    /// Places where sound can come out.
+    var outputs: [SoundOutput] { get }
+    /// The one in use.
+    var output: String? { get }
+    /// Uses another output.
+    func use(output: String) throws
+    /// Makes an app sound at a volume from 0 to 1. One leaves it untouched.
+    func set(volume: Double, for app: String) async throws
+    /// Follows apps and outputs that changed. Call about once per second.
+    func refresh()
+}
+
+/// How the switches of this computer are now.
+public struct ControlState: Sendable, Equatable {
+    /// Volume of the speakers from 0 to 1; nil when they have no control.
+    public var volume: Double?
+    /// Whether the speakers are off.
+    public var isMuted: Bool
+    /// Whether the microphone is off; nil when it has no switch.
+    public var isMicrophoneMuted: Bool?
+    /// Whether Wi-Fi is on; nil without a Wi-Fi card.
+    public var isWiFiOn: Bool?
+    /// Whether windows are dark.
+    public var isDark: Bool
+
+    /// Describes the switches.
+    public init(volume: Double? = nil, isMuted: Bool = false, isMicrophoneMuted: Bool? = nil, isWiFiOn: Bool? = nil, isDark: Bool = false) {
+        self.volume = volume
+        self.isMuted = isMuted
+        self.isMicrophoneMuted = isMicrophoneMuted
+        self.isWiFiOn = isWiFiOn
+        self.isDark = isDark
+    }
+}
+
+/// Reads the switches of this computer. `SystemTools` moves the ones a sentence can ask for.
+@MainActor
+public protocol SystemControls: AnyObject {
+    /// How they are now.
+    func read() -> ControlState
+    /// Changes the volume of the speakers, from 0 to 1.
+    func set(volume: Double) throws
+}
+
+/// Why the natural voice was not installed.
+public enum VoicePackError: Error, Equatable {
+    /// The files could not be downloaded.
+    case unreachable
+    /// A file is not what it should be.
+    case damaged
+    /// The files could not be saved.
+    case noRoom
+    /// The user stopped it.
+    case cancelled
+}
+
+/// A voice the user may download, which then works without the internet.
+public struct VoicePack: Identifiable, Equatable, Sendable {
+    /// Unique.
+    public let id: String
+    /// Its name.
+    public let name: String
+    /// Who made it.
+    public let author: String
+    /// Where its license can be read.
+    public let license: URL?
+    /// Languages it speaks, as two letters.
+    public let languages: [String]
+    /// Size of the download in bytes.
+    public let size: Int64
+    /// Whether it can speak.
+    public var isInstalled: Bool
+
+    /// Describes a voice.
+    public init(id: String, name: String, author: String, license: URL?, languages: [String], size: Int64, isInstalled: Bool) {
+        (self.id, self.name, self.author, self.license) = (id, name, author, license)
+        (self.languages, self.size, self.isInstalled) = (languages, size, isInstalled)
+    }
+}
+
+/// The voices the user may download.
+@MainActor
+public protocol VoiceLibrary: AnyObject {
+    /// All of them, installed or not.
+    var packs: [VoicePack] { get }
+    /// Downloads one. `progress` goes from 0 to 1. Cancel the task to stop.
+    func install(_ id: VoicePack.ID, progress: @escaping @MainActor (Double) -> Void) async throws
+    /// Erases one.
+    func remove(_ id: VoicePack.ID) throws
+}
+
+/// A newer version of the app.
+public struct AppUpdate: Equatable, Sendable {
+    /// Its number, like "1.2.3".
+    public let version: String
+    /// Page that says what changed.
+    public let notes: URL?
+    /// Size of the download in bytes.
+    public let size: Int64
+
+    /// Describes a version.
+    public init(version: String, notes: URL?, size: Int64) { (self.version, self.notes, self.size) = (version, notes, size) }
+}
+
+/// Why the app was not updated. It stays as it was.
+public enum AppUpdateError: Error, Equatable {
+    /// Too many questions; wait before asking again.
+    case busy
+    /// The published versions could not be reached.
+    case unreachable
+    /// The download is not what was published, or someone else signed it.
+    case damaged
+    /// The download could not be saved.
+    case noRoom
+    /// The user stopped it.
+    case cancelled
+    /// The app runs from a place where it cannot be replaced.
+    case notMovable
+    /// This copy was built from source, so no published version can take its place.
+    case ownBuild
+    /// macOS did not let the app be replaced.
+    case notAllowed
+}
+
+/// Finds newer versions of the app and puts them in its place.
+@MainActor
+public protocol AppUpdater: AnyObject {
+    /// The version that is running.
+    var version: String { get }
+    /// The newest version, or nil when this is it.
+    func check() async throws -> AppUpdate?
+    /// Downloads the version found last, makes sure the same person signed it, and replaces the app. `progress` goes from 0 to 1. Cancel the task to stop.
+    func install(progress: @escaping @MainActor (Double) -> Void) async throws
+    /// Quits and opens the app again.
+    func relaunch() throws
+}
+
+/// A file another app is downloading.
+public struct FileDownload: Identifiable, Equatable, Sendable {
+    /// Unique while it lasts.
+    public let id: UUID
+    /// Name of the file, or empty while it has none.
+    public let name: String
+    /// How much is done, from 0 to 1. Nil when its size is unknown.
+    public let fraction: Double?
+    /// Seconds left, when the other app says so.
+    public let secondsLeft: Double?
+    /// Whether it can be stopped from here.
+    public let isCancellable: Bool
+
+    /// Describes a download.
+    public init(id: UUID, name: String, fraction: Double?, secondsLeft: Double?, isCancellable: Bool) {
+        (self.id, self.name, self.fraction, self.secondsLeft, self.isCancellable) = (id, name, fraction, secondsLeft, isCancellable)
+    }
+}
+
+/// Follows the downloads of other apps. Never opens the files.
+@MainActor
+public protocol DownloadSource: AnyObject {
+    /// Whether to follow them.
+    var isOn: Bool { get set }
+    /// The ones under way, oldest first.
+    func read() -> [FileDownload]
+    /// Asks the app that downloads it to stop.
+    func cancel(_ id: FileDownload.ID)
 }

@@ -1,6 +1,6 @@
 use crate::ports::{Clock, JournalStore, PresenceKeeper, RunningApps, SettingsStore, SleepGuard};
 use jiff::{Timestamp, ToSpan};
-use kaleido_domain::{Conversation, Prompt, Reply, DayMosaic, Journal, PieceKind, Inbox, Notice, NoticeKind, AwakeReason, AwakeSpan, AwakeState, Command, MediaReading, Meeting, NowPlaying, PillFocus, PillInputs, Settings, TimerState, interpret, next_meeting, pill_focus, remaining_today};
+use kaleido_domain::{Call, Clip, Clips, SpeechMoment, in_meeting, spoken, Conversation, Prompt, Reply, DayMosaic, Journal, PieceKind, Inbox, Notice, NoticeKind, AwakeReason, AwakeSpan, AwakeState, Command, MediaReading, Meeting, NowPlaying, PillFocus, PillInputs, Settings, TimerState, interpret, next_meeting, pill_focus, remaining_today};
 
 /// Owns the awake session and the user's settings.
 pub struct Engine<P> {
@@ -16,6 +16,10 @@ pub struct Engine<P> {
     inbox: Inbox,
     journal: Journal,
     conversation: Conversation,
+    clips: Clips,
+    call: Option<Call>,
+    on_air: bool,
+    downloading: bool,
 }
 
 impl<P: Clock + SleepGuard + PresenceKeeper + RunningApps + SettingsStore + JournalStore> Engine<P> {
@@ -36,6 +40,10 @@ impl<P: Clock + SleepGuard + PresenceKeeper + RunningApps + SettingsStore + Jour
             inbox: Inbox::default(),
             journal,
             conversation: Conversation::default(),
+            clips: Clips::default(),
+            call: None,
+            on_air: false,
+            downloading: false,
         };
         engine.evaluate();
         engine
@@ -55,6 +63,9 @@ impl<P: Clock + SleepGuard + PresenceKeeper + RunningApps + SettingsStore + Jour
     pub fn update_settings(&mut self, settings: Settings) {
         self.ports.save(&settings);
         self.settings = settings;
+        if !self.settings.keeps_clips {
+            self.clips.clear();
+        }
         self.evaluate();
     }
 
@@ -110,6 +121,49 @@ impl<P: Clock + SleepGuard + PresenceKeeper + RunningApps + SettingsStore + Jour
     /// Forgets the conversation.
     pub fn forget_conversation(&mut self) {
         self.conversation.clear();
+    }
+
+    /// What to say out loud about an answer; none when silence is better.
+    pub fn spoken(&self, text: &str, asked_by_voice: bool, is_muted: bool) -> Option<String> {
+        let in_meeting = self.call.is_some() || in_meeting(&self.meetings, self.ports.now().timestamp());
+        spoken(text, &self.settings.speech, SpeechMoment { asked_by_voice, in_meeting, is_muted })
+    }
+
+    /// Remembers a copied text, if the user wants that.
+    pub fn record_clip(&mut self, text: String, is_secret: bool) {
+        if self.settings.keeps_clips {
+            self.clips.record(text, is_secret, self.ports.now().timestamp());
+        }
+    }
+
+    /// Copied texts, newest first.
+    pub fn clips(&self) -> &[Clip] {
+        self.clips.items()
+    }
+
+    /// Forgets one copied text.
+    pub fn forget_clip(&mut self, id: u64) {
+        self.clips.forget(id);
+    }
+
+    /// Forgets every copied text.
+    pub fn clear_clips(&mut self) {
+        self.clips.clear();
+    }
+
+    /// Stores the call the user is in; none outside a call.
+    pub fn record_call(&mut self, call: Option<Call>) {
+        self.call = call;
+    }
+
+    /// Tells whether a file is being downloaded.
+    pub fn set_downloading(&mut self, downloading: bool) {
+        self.downloading = downloading;
+    }
+
+    /// Stores whether the screen is being recorded or shown live.
+    pub fn set_on_air(&mut self, on_air: bool) {
+        self.on_air = on_air;
     }
 
     /// Current countdown.
@@ -235,6 +289,9 @@ impl<P: Clock + SleepGuard + PresenceKeeper + RunningApps + SettingsStore + Jour
     pub fn focus(&self, agent_needs_you: bool) -> PillFocus {
         let inputs = PillInputs {
             next_event_start: self.next_meeting().map(|meeting| meeting.start),
+            on_air: self.on_air,
+            downloading: self.downloading,
+            in_call: self.call.is_some(),
             music_playing: self.media.as_ref().is_some_and(|media| media.reading.is_playing),
             awake: self.state.is_awake(),
             timer_on: self.timer != TimerState::Off,

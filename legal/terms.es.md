@@ -1,6 +1,6 @@
 # Términos de uso
 
-Última actualización: 26 de diciembre de 2026.
+Última actualización: 27 de diciembre de 2026.
 
 ## El software
 
@@ -30,6 +30,10 @@ Kaleido es gratis hoy y no hay nada a la venta. Si llega un plan de pago, su pre
 ## Garantía y responsabilidad
 
 Kaleido se ofrece "tal cual", sin garantía, como dicen las secciones 15 y 16 de la licencia. Nada de esto quita los derechos irrenunciables que te da la ley de consumo de tu país.
+
+## Voz natural
+
+La voz natural es Supertonic 2, de Supertone. Es opcional, no viene con Kaleido y la recibes con su propia licencia, BigScience OpenRAIL-M. Esa licencia prohíbe algunos usos, como suplantar o engañar a personas, acosarlas o violar la ley. Al descargarla aceptas esos límites. El texto completo está en huggingface.co/Supertone/supertonic-2, y una copia queda junto a sus archivos.
 
 ## Nombres
 

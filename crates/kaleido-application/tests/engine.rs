@@ -2,7 +2,7 @@
 use jiff::{ToSpan, ZonedDateTime, civil::date, tz::TimeZone};
 use std::{cell::{Cell, RefCell}, collections::HashSet, rc::Rc};
 use kaleido_application::{Clock, Engine, JournalStore, PresenceKeeper, RunningApps, SettingsStore, SleepGuard};
-use kaleido_domain::{AppRule, AwakeSpan, Journal, PieceKind, Settings};
+use kaleido_domain::{Call, Meeting, PillFocus, SpeechSettings, AppRule, AwakeSpan, Journal, PieceKind, Settings};
 
 struct World {
     now: RefCell<ZonedDateTime>,
@@ -185,4 +185,32 @@ fn an_open_session_stays_open_when_extended() {
     engine.start(AwakeSpan::Indefinite);
     engine.extend();
     assert_eq!(engine.state().reasons, [kaleido_domain::AwakeReason::Manual { until: None }]);
+}
+
+#[test]
+fn answers_are_silent_in_meetings_and_calls() {
+    let fake = Fake::new(Settings { speech: SpeechSettings { enabled: true, ..Default::default() }, ..Settings::default() });
+    let mut engine = Engine::new(fake.clone());
+    assert_eq!(engine.spoken("Hi.", true, false).as_deref(), Some("Hi."));
+    engine.record_call(Some(Call::default()));
+    assert_eq!((engine.spoken("Hi.", true, false), engine.focus(false)), (None, PillFocus::Call));
+    engine.record_call(None);
+    let start = fake.now().timestamp();
+    let end = start.checked_add(30.minutes()).unwrap();
+    engine.set_meetings(vec![Meeting { id: "1".into(), title: "Demo".into(), start, end, is_all_day: false, join_url: None }]);
+    assert_eq!(engine.spoken("Hi.", true, false), None);
+    fake.advance(30);
+    assert!(engine.spoken("Hi.", true, false).is_some());
+}
+
+#[test]
+fn copied_texts_are_kept_only_while_the_user_wants() {
+    let mut engine = Engine::new(Fake::new(Settings::default()));
+    engine.record_clip("one".into(), false);
+    assert!(engine.clips().is_empty());
+    engine.update_settings(Settings { keeps_clips: true, ..Settings::default() });
+    engine.record_clip("two".into(), false);
+    assert_eq!(engine.clips().len(), 1);
+    engine.update_settings(Settings::default());
+    assert!(engine.clips().is_empty());
 }

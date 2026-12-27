@@ -1,4 +1,4 @@
-use crate::{AwakeSpan, SystemTool};
+use crate::{AwakeSpan, CallAction, StudioAction, SystemTool, Theme, VolumeChange, WidgetKind};
 use jiff::Timestamp;
 
 /// A moment the user named.
@@ -32,6 +32,22 @@ pub enum MissingDetail {
     Time,
 }
 
+/// How often something happens again.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Repeat {
+    /// Every day.
+    Daily,
+    /// Several days of every week.
+    Days {
+        /// ISO weekdays in order, 1 = Monday … 7 = Sunday.
+        days: Vec<u8>,
+    },
+    /// The same day of every week.
+    Weekly,
+    /// The same day of every month.
+    Monthly,
+}
+
 /// What the user asked for, before anything is executed.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Command {
@@ -41,6 +57,8 @@ pub enum Command {
         title: String,
         /// When it is due, if ever.
         when: Option<When>,
+        /// How often it comes back, if it does. Then `when` is the first time.
+        repeats: Option<Repeat>,
     },
     /// Add an event to the calendar.
     CreateEvent {
@@ -50,6 +68,8 @@ pub enum Command {
         start: Timestamp,
         /// When it ends.
         end: Timestamp,
+        /// How often it comes back, if it does. Then `start` is the first time.
+        repeats: Option<Repeat>,
     },
     /// Keep the computer awake.
     StartAwake {
@@ -70,6 +90,50 @@ pub enum Command {
         /// What to do.
         action: MusicAction,
     },
+    /// Act on the voice call the user is in.
+    Call {
+        /// What to do.
+        action: CallAction,
+    },
+    /// Use the studio app.
+    Studio {
+        /// What to do.
+        action: StudioAction,
+    },
+    /// Show the words of the song that plays.
+    ShowLyrics,
+    /// Change how loud one app is.
+    SetAppVolume {
+        /// Name as the user said it.
+        name: String,
+        /// How much.
+        change: VolumeChange,
+    },
+    /// Show the volume of each app.
+    ShowMixer,
+    /// Show or hide the chat of the user's stream.
+    ShowChat {
+        /// True to show it.
+        on: bool,
+    },
+    /// Change how the island looks.
+    SetTheme {
+        /// The new look.
+        theme: Theme,
+    },
+    /// Show the quick controls.
+    ShowControls,
+    /// Show or hide a widget on the desktop.
+    SetWidget {
+        /// Which one.
+        kind: WidgetKind,
+        /// True to show it.
+        on: bool,
+    },
+    /// Choose widgets and the wallpaper.
+    ShowDesktop,
+    /// Show what was copied lately.
+    ShowClips,
     /// Show today's agenda.
     ShowDay,
     /// Use the operating system.
@@ -100,6 +164,7 @@ impl Command {
     pub fn needs_confirmation(&self) -> bool {
         match self {
             Self::CreateReminder { .. } | Self::CreateEvent { .. } => true,
+            Self::Studio { action } => action.needs_confirmation(),
             Self::System { tool } => tool.needs_confirmation(),
             _ => false,
         }

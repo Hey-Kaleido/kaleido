@@ -9,6 +9,8 @@ public final class GlobalHotkey {
         case k = 1
         /// Keeps the Mac awake, or lets it sleep.
         case a = 2
+        /// Turns the microphone off for every app, or on again.
+        case m = 6
 
         /// Escape alone.
         case escape = 3
@@ -21,13 +23,14 @@ public final class GlobalHotkey {
             switch self {
             case .k: UInt32(kVK_ANSI_K)
             case .a: UInt32(kVK_ANSI_A)
+            case .m: UInt32(kVK_ANSI_M)
             case .escape, .escapeWithShortcut, .escapeWithOption: UInt32(kVK_Escape)
             }
         }
 
         fileprivate var modifiers: UInt32 {
             switch self {
-            case .k, .a, .escapeWithShortcut: UInt32(controlKey | optionKey | cmdKey)
+            case .k, .a, .m, .escapeWithShortcut: UInt32(controlKey | optionKey | cmdKey)
             case .escape: 0
             case .escapeWithOption: UInt32(optionKey)
             }

@@ -1,4 +1,4 @@
-use crate::BrainSettings;
+use crate::{BrainSettings, SpeechSettings, Theme, Wallpaper, Widget};
 use jiff::{Timestamp, ToSpan, ZonedDateTime, civil::Weekday};
 use serde::{Deserialize, Serialize};
 
@@ -127,10 +127,36 @@ pub struct Settings {
     pub extend_minutes: u32,
     /// Whether the awake shortcut works.
     pub awake_shortcut: bool,
+    /// Whether the microphone shortcut works.
+    pub microphone_shortcut: bool,
+    /// Show the progress of downloads.
+    pub shows_downloads: bool,
+    /// Look for new versions once a day. Off until the user asks.
+    pub checks_updates: bool,
     /// Whether holding the right option key listens too.
     pub talk_with_right_option: bool,
     /// Who answers what the built-in commands do not cover.
     pub brain: BrainSettings,
+    /// How answers sound.
+    pub speech: SpeechSettings,
+    /// Whether copied texts are remembered until the app closes.
+    pub keeps_clips: bool,
+    /// Discord application that connects to the user's Discord; empty when not connected.
+    pub discord_app_id: String,
+    /// Whether the words of each song are looked up on the internet.
+    pub shows_lyrics: bool,
+    /// Whether to follow the studio app on this computer.
+    pub follows_studio: bool,
+    /// Local port on which the studio app listens.
+    pub studio_port: u16,
+    /// Twitch channel whose chat is shown; empty when there is none.
+    pub chat_channel: String,
+    /// Tint of the open island.
+    pub theme: Theme,
+    /// Small views on the desktop.
+    pub widgets: Vec<Widget>,
+    /// What covers the desktop.
+    pub wallpaper: Wallpaper,
 }
 
 impl Default for Settings {
@@ -153,8 +179,21 @@ impl Default for Settings {
             until_minute: 18 * 60,
             extend_minutes: 15,
             awake_shortcut: true,
+            microphone_shortcut: true,
+            shows_downloads: true,
+            checks_updates: false,
             talk_with_right_option: false,
             brain: BrainSettings::default(),
+            speech: SpeechSettings::default(),
+            keeps_clips: false,
+            discord_app_id: String::new(),
+            shows_lyrics: false,
+            follows_studio: false,
+            studio_port: 4455,
+            chat_channel: String::new(),
+            theme: Theme::default(),
+            widgets: Vec::new(),
+            wallpaper: Wallpaper::default(),
         }
     }
 }

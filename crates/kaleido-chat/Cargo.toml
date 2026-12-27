@@ -1,0 +1,21 @@
+[package]
+name = "kaleido-chat"
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-only"
+publish = false
+
+[dependencies]
+futures-util = { version = "0.3.34", default-features = false, features = ["sink", "std"] }
+kaleido-application = { version = "0.1.0", path = "../kaleido-application" }
+kaleido-domain = { version = "0.1.0", path = "../kaleido-domain" }
+rustls = { version = "0.23.49", default-features = false, features = ["aws_lc_rs", "std", "tls12"] }
+rustls-platform-verifier = "0.7.1"
+tokio = { version = "1.55.0", features = ["net", "sync", "time", "rt", "macros"] }
+tokio-tungstenite = { version = "0.30.0", features = ["rustls-tls-native-roots"] }
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+tokio = { version = "1.55.0", features = ["rt-multi-thread"] }

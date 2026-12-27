@@ -1,6 +1,6 @@
 # Privacy
 
-Last updated: December 26, 2026.
+Last updated: December 27, 2026.
 
 Kaleido has no accounts, no servers and no analytics. We cannot see what you do with it, because nothing is sent to us.
 
@@ -29,6 +29,14 @@ Your calendar, reminders, files, name, microphone audio and screen are never sen
 - A weekly journal that stores what kind of thing you finished and when, never its content.
 - Your calendar and reminders, which Kaleido reads through macOS and does not copy anywhere else.
 - Your voice, which macOS transcribes on this Mac. No audio is saved.
+- Spoken answers, which the voices of your Mac read, or the natural voice if you download it. Nothing is recorded.
+- Your widgets and your wallpaper. A picture or video you choose stays where it is; Kaleido saves only its path.
+- Your clipboard history, only if you turn it on: up to 30 texts, in memory, erased when you quit. Texts marked as secret by a password manager are not read.
+- The files on the shelf: Kaleido remembers where they are until you quit and does not copy or read them.
+- Screen recordings, which are saved in the folder "Kaleido" inside Movies. You pick what to record each time. They have the sound of your Mac, not your microphone.
+- The sound of an app, only while you give it another volume or while Kaleido checks that it can. It is played again at once and nothing is recorded.
+- Text, codes and colors you ask for from the screen. macOS reads them on this Mac, Kaleido copies the result and does not keep the image.
+- The name and progress of what your browser saves in Downloads, which macOS shares while it lasts. Kaleido does not open or list your files, and keeps nothing. You can turn it off.
 - The camera mirror, which is never recorded.
 - The activity of your coding agents and the names of their sessions, which reaches Kaleido through a private connection inside your Mac.
 - The conversation with a model, which lives in memory and is forgotten after ten minutes without questions or when you quit.
@@ -36,17 +44,25 @@ Your calendar, reminders, files, name, microphone audio and screen are never sen
 ## Other connections
 
 - The cover of a Spotify song is downloaded from the address Spotify gives.
+- Lyrics, only if you turn them on: when you open them, Kaleido sends the title, artist and length of that song to lrclib.net, a community collection. That site also sees your internet address, as any site does. Lyrics are kept in memory and forgotten when you quit.
+- If you connect OBS, Kaleido starts and stops its recording or stream and reads their state, inside your Mac. The password is stored in your Keychain. Going live waits for your yes.
+- The natural voice, only if you press Download: Kaleido takes its files from huggingface.co, which sees your internet address, as any site does. After that it works without the internet, and what it says never leaves your Mac.
+- New versions, only when you press Check for Updates or turn on the daily check, which is off at first: Kaleido asks github.com which version is the newest and, if you press Update, downloads it from there. GitHub sees your internet address, as any site does. Kaleido does not say which version you have, and installs only a file with its own signature.
+- The chat of the Twitch channel you write in Settings, only while it is on screen. Kaleido joins without an account, so Twitch receives the name of the channel and your internet address. It cannot write. Messages are kept in memory and forgotten when you close it.
+- AirDrop sends the files on the shelf only when you press it and choose who receives them.
 - macOS may download Apple's speech models for the languages in your Mac's settings.
 - A web search opens Google in your browser, a video search opens YouTube, and a place opens Apple Maps. Those services receive your search.
+- If you connect Discord, Kaleido reads who is in your current call and who is talking, and can mute you, deafen you or leave the call, through the Discord app on your Mac. To get that permission it exchanges a code with discord.com, using the application ID you entered. The permission is stored in your Keychain. Names of people in the call are shown and not saved.
 - Asking a coding agent opens it in your terminal with your question. From there its own terms apply.
 
 ## Permissions
 
-Kaleido asks for each permission when you use its feature: calendar, reminders, microphone, camera, automation of other apps, and Accessibility. Accessibility is used to move the pointer one pixel so chat apps see you as active and, if you turn it on, to notice when you hold the right Option key. Keys you type are never stored or sent. You can withdraw any permission in System Settings.
+Kaleido asks for each permission when you use its feature: calendar, reminders, microphone, camera, the sound of other apps, automation of other apps, and Accessibility. Accessibility is used to move the pointer one pixel so chat apps see you as active and, if you turn it on, to notice when you hold the right Option key. Keys you type are never stored or sent. You can withdraw any permission in System Settings.
 
 ## Erasing everything
 
-- Remove your keys in Settings, Assistant, and disconnect your agents in Settings, Agents.
+- Remove your keys in Settings, Assistant, disconnect your agents in Settings, Agents, disconnect Discord in Settings, Calls, and disconnect OBS in Settings, Recording.
+- Delete the recordings you do not want from the folder "Kaleido" inside Movies.
 - Quit Kaleido and delete the folder "Kaleido" inside Library, Application Support.
 - Run "defaults delete com.heykaleido.mac" in Terminal to erase settings and journal.
 

@@ -4,7 +4,7 @@
     import KaleidoCore
     import KaleidoPorts
 
-    /// Renders every screen to PNG without Screen Recording: `Kaleido --snapshots <folder>`, or only the settings with a last `settings`.
+    /// Renders every screen to PNG without Screen Recording: `Kaleido --snapshots <folder>`, or only a part with a last `settings` or `greeting`.
     enum DebugSnapshot {
         /// Returns false when the flag is absent.
         static func runIfRequested(model: AppModel, controller: IslandController) -> Bool {
@@ -14,6 +14,13 @@
             if arguments.last == "settings" {
                 Task {
                     await captureSettings(model, folder)
+                    NSApp.terminate(nil)
+                }
+                return true
+            }
+            if arguments.last == "greeting" {
+                Task {
+                    await captureGreeting(folder)
                     NSApp.terminate(nil)
                 }
                 return true
@@ -44,26 +51,38 @@
                 save(controller.contentView, folder, "21-confirm")
                 model.assistant.cancel()
                 await captureAssistant(model, controller, folder)
+                await captureDesktop(model, folder)
                 await captureSettings(model, folder)
                 await captureAsk(model, controller, folder)
+                await captureGreeting(folder)
                 for page in OnboardingPage.allCases {
-                    let view = NSHostingView(rootView: OnboardingView(model: model, page: page, finish: {}))
-                    let window = NSWindow(
-                        contentRect: NSRect(x: 0, y: 0, width: 640, height: 560), styleMask: .borderless, backing: .buffered, defer: false)
-                    window.isReleasedWhenClosed = false
-                    window.contentView = view
-                    window.orderBack(nil)
-                    if page == .hello {
-                        try? await Task.sleep(for: .seconds(2.2))
-                        save(view, folder, "29-onboarding")
-                    }
-                    try? await Task.sleep(for: .seconds(page == .hello ? 3.5 : 1.6))
-                    save(view, folder, "3\(page.rawValue)-onboarding")
+                    let window = offstage(OnboardingView(model: model, page: page, finish: {}), width: 640, height: 560)
+                    try? await Task.sleep(for: .seconds(1.6))
+                    if let view = window.contentView { save(view, folder, "3\(page.rawValue)-onboarding") }
                     window.close()
                 }
                 NSApp.terminate(nil)
             }
             return true
+        }
+
+        /// The greeting while it is written and when it ends.
+        private static func captureGreeting(_ folder: URL) async {
+            let window = offstage(GreetingView {}, width: 1440, height: 900)
+            for (name, delay) in [("29-greeting", 2.2), ("30-greeting", 3.5)] {
+                try? await Task.sleep(for: .seconds(delay))
+                if let view = window.contentView { save(view, folder, name) }
+            }
+            window.close()
+        }
+
+        private static func offstage(_ view: some View, width: CGFloat, height: CGFloat) -> NSWindow {
+            let window = NSWindow(
+                contentRect: NSRect(x: -4000, y: 0, width: width, height: height), styleMask: .borderless, backing: .buffered, defer: false)
+            window.isReleasedWhenClosed = false
+            window.contentView = NSHostingView(rootView: view)
+            window.orderBack(nil)
+            return window
         }
 
         /// Voice, answers and cards. `KALEIDO_SAMPLE_SERVER` is the address of a local model, or `claude-code`.
@@ -79,12 +98,29 @@
             assistant.input = "¿Por qué el cielo es azul?"
             await assistant.submit()
             await shoot("40-unanswered")
-            for (name, request) in [("41-help", "ayuda"), ("42-files", "busca el archivo README"), ("43-calculator", "cuánto es 15% de 340")] {
+            for (name, request) in [
+                ("41-help", "ayuda"), ("42-files", "busca el archivo README"), ("43-calculator", "cuánto es 15% de 340"), ("43-clips", "qué copié"),
+            ] {
                 assistant.cancel()
                 assistant.input = request
                 await assistant.submit()
                 await shoot(name)
             }
+            assistant.cancel()
+            model.calls.pretend(Call(channelId: "1", channel: "Lounge", isMuted: true, isDeafened: false))
+            model.shelf.add([URL(filePath: "/System/Applications/Calendar.app"), URL(filePath: "/etc/hosts")])
+            await shoot("49-call-and-shelf")
+            Sandbox.downloads.isBusy = true
+            await shoot("49-downloads", after: 2)
+            model.shelf.clear()
+            controller.isPinned = false
+            controller.collapse()
+            try? await Task.sleep(for: .seconds(1.2))
+            save(controller.contentView, folder, "49-call-closed")
+            Sandbox.downloads.isBusy = false
+            controller.isPinned = true
+            model.calls.pretend(nil)
+            await captureOnAir(model, controller, folder)
             guard let server = ProcessInfo.processInfo.environment["KALEIDO_SAMPLE_SERVER"] else { return }
             let provider = server == "claude-code" ? BrainProvider.claudeCode : .compatible
             model.brain.settings = BrainSettings(
@@ -109,12 +145,69 @@
             assistant.cancel()
         }
 
+        /// Recordings, live streams and the words of a song.
+        private static func captureOnAir(_ model: AppModel, _ controller: IslandController, _ folder: URL) async {
+            _ = await model.recording.start()
+            model.studio.pretend(Studio(isRecording: false, isLive: true))
+            controller.expand(takingFocus: false)
+            model.island.show(.assistant)
+            try? await Task.sleep(for: .seconds(2))
+            save(controller.contentView, folder, "49-on-air")
+            controller.isPinned = false
+            controller.collapse()
+            try? await Task.sleep(for: .seconds(1.2))
+            save(controller.contentView, folder, "49-on-air-closed")
+            controller.isPinned = true
+            model.studio.pretend(Studio(isRecording: false, isLive: false))
+            await model.recording.stop()
+            model.shelf.clear()
+            model.lyrics.isOpen = true
+            Sandbox.player.set(playing: true)
+            controller.expand(takingFocus: false)
+            model.island.show(.music)
+            try? await Task.sleep(for: .seconds(3))
+            save(controller.contentView, folder, "49-lyrics")
+            model.lyrics.isOpen = false
+            model.mixer.isOpen = true
+            if model.mixer.apps.count > 2 {
+                await model.mixer.set(40, for: model.mixer.apps[0])
+                await model.mixer.set(0, for: model.mixer.apps[2])
+            }
+            try? await Task.sleep(for: .seconds(1.5))
+            save(controller.contentView, folder, "49-mixer")
+            model.mixer.isOpen = false
+            Sandbox.player.set(playing: false)
+            model.studio.pretend(Studio(isRecording: false, isLive: true))
+            model.island.show(.assistant)
+            for theme in allThemes() {
+                model.presence.settings.theme = theme
+                try? await Task.sleep(for: .seconds(1.6))
+                save(controller.contentView, folder, "49-chat-\(theme)")
+            }
+            model.presence.settings.theme = .black
+            model.studio.pretend(Studio(isRecording: false, isLive: false))
+            _ = model.chat.show(false)
+        }
+
         private static func captureSettings(_ model: AppModel, _ folder: URL) async {
             model.presence.settings.workHoursEnabled = true
             await showSettings { window, page in
                 window.level = .floating
                 await shoot(window, folder, "5-settings-\(page)")
             }
+        }
+
+        /// Every widget, and the moving wallpaper.
+        private static func captureDesktop(_ model: AppModel, _ folder: URL) async {
+            let desktop = DesktopController(model: model)
+            for kind in allWidgets() { model.desktop.set(kind, on: true) }
+            model.desktop.wallpaper = .lights
+            desktop.sync()
+            try? await Task.sleep(for: .seconds(4))
+            for (name, view) in desktop.contentViews { save(view, folder, "40-\(name)") }
+            for kind in allWidgets() { model.desktop.set(kind, on: false) }
+            model.desktop.wallpaper = .system
+            desktop.sync()
         }
 
         /// Opens the real settings window and visits each page.
@@ -139,14 +232,11 @@
             opener.close()
         }
 
-        /// Glass is composited by the system, so only a capture of its place on screen shows it.
+        /// Glass is composited by the system, so the system captures the window. Nothing else on the screen is taken.
         private static func shoot(_ window: NSWindow, _ folder: URL, _ name: String) async {
             let capture = Process()
             capture.executableURL = URL(filePath: "/usr/sbin/screencapture")
-            let frame = window.frame
-            let top = (NSScreen.screens.first?.frame.maxY ?? 0) - frame.maxY
-            let area = [frame.minX, top, frame.width, frame.height].map { String(Int($0)) }.joined(separator: ",")
-            capture.arguments = ["-x", "-R\(area)", folder.appending(path: "\(name).png").path]
+            capture.arguments = ["-x", "-o", "-l\(window.windowNumber)", folder.appending(path: "\(name).png").path]
             try? capture.run()
             while capture.isRunning { try? await Task.sleep(for: .milliseconds(50)) }
         }

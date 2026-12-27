@@ -7,6 +7,10 @@ import SwiftUI
 struct MusicView: View {
     /// Feature state.
     let model: MusicModel
+    /// Words of what plays.
+    let lyrics: LyricsModel
+    /// Volume of each app.
+    @Bindable var mixer: MixerModel
     @State private var scrub: Double?
 
     var body: some View {
@@ -46,6 +50,11 @@ struct MusicView: View {
                     transport("Next", "forward.fill", size: 20, .next)
                 }
             }
+            .frame(maxWidth: .infinity)
+            .overlay(alignment: .leading) { mixerButton }
+            .overlay(alignment: .trailing) { if lyrics.canSearch { lyricsButton.transition(.blurReplace) } }
+            if lyrics.isOpen, lyrics.canSearch { LyricsPanel(model: lyrics, music: model).transition(.blurReplace) }
+            if mixer.isOpen { MixerPanel(model: mixer).transition(.blurReplace) }
             if let problem = model.problem {
                 Text(problem).font(.callout).foregroundStyle(Palette.ember).multilineTextAlignment(.center).transition(.blurReplace)
             }
@@ -54,6 +63,9 @@ struct MusicView: View {
         .animation(Motion.content, value: model.media?.reading.title)
         .animation(Motion.content, value: model.isPlaying)
         .animation(Motion.content, value: model.problem)
+        .animation(Motion.expand, value: lyrics.isOpen)
+        .animation(Motion.expand, value: mixer.isOpen)
+        .animation(Motion.content, value: lyrics.canSearch)
     }
 
     /// Web videos rarely have a next one, but skipping within them is common.
@@ -72,6 +84,30 @@ struct MusicView: View {
                 .accessibilityHidden(true)
                 .transition(.opacity)
         }
+    }
+
+    private var mixerButton: some View {
+        panelButton("Volume of each app", "slider.vertical.3", isOn: mixer.isOpen) {
+            mixer.isOpen.toggle()
+            if mixer.isOpen { lyrics.isOpen = false }
+        }
+    }
+
+    private var lyricsButton: some View {
+        panelButton("Lyrics", lyrics.isOpen ? "quote.bubble.fill" : "quote.bubble", isOn: lyrics.isOpen) {
+            lyrics.isOpen.toggle()
+            if lyrics.isOpen { mixer.isOpen = false }
+        }
+    }
+
+    private func panelButton(_ name: LocalizedStringKey, _ symbol: String, isOn: Bool, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol).font(.system(size: 17)).foregroundStyle(isOn ? Palette.blush : .secondary)
+                .contentTransition(.symbolEffect(.replace)).frame(width: 40, height: 40).contentShape(.rect)
+        }
+        .buttonStyle(PressStyle())
+        .accessibilityLabel(name)
+        .help(name)
     }
 
     private func transport(_ title: LocalizedStringKey, _ symbol: String, size: CGFloat, _ command: @autoclosure @escaping () -> PlayerCommand)
@@ -95,7 +131,7 @@ struct MusicView: View {
             let position = scrub ?? model.position(at: context.date)
             HStack(spacing: 10) {
                 Text(clock(position)).frame(width: 40, alignment: .leading)
-                Scrubber(fraction: position / media.reading.duration) {
+                Scrubber(name: "Position", fraction: position / media.reading.duration) {
                     scrub = $0 * media.reading.duration
                 } commit: {
                     guard let target = scrub else { return }
@@ -162,36 +198,5 @@ struct Equalizer: View {
             .frame(height: height)
         }
         .accessibilityHidden(true)
-    }
-}
-
-/// Thickens under the pointer, like the system player.
-private struct Scrubber: View {
-    let fraction: Double
-    let change: (Double) -> Void
-    let commit: () -> Void
-    @State private var active = false
-    @State private var width: CGFloat = 1
-
-    var body: some View {
-        ZStack(alignment: .leading) {
-            Rectangle().fill(.white.opacity(0.2))
-            Rectangle().fill(.white).frame(width: width * min(max(0, fraction), 1))
-        }
-        .frame(height: active ? 9 : 6)
-        .clipShape(.capsule)
-        .frame(height: 16)
-        .contentShape(.rect)
-        .onGeometryChange(for: CGFloat.self, of: \.size.width) { width = max(1, $0) }
-        .onHover { active = $0 }
-        .gesture(DragGesture(minimumDistance: 0).onChanged { change(min(max(0, $0.location.x / width), 1)) }.onEnded { _ in commit() })
-        .animation(Motion.peek, value: active)
-        .accessibilityElement()
-        .accessibilityLabel("Position")
-        .accessibilityValue(fraction.formatted(.percent.precision(.fractionLength(0))))
-        .accessibilityAdjustableAction { direction in
-            change(min(max(0, fraction + (direction == .increment ? 0.05 : -0.05)), 1))
-            commit()
-        }
     }
 }

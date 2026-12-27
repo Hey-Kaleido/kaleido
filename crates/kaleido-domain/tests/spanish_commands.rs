@@ -19,12 +19,12 @@ fn at(month: i8, day: i8, hour: i8, minute: i8) -> Timestamp {
 #[track_caller]
 fn reminder(input: &str, title: &str, when: Option<(Timestamp, bool)>) {
     let when = when.map(|(at, has_time)| When { at, has_time });
-    assert_eq!(interpret(input, &now()), Command::CreateReminder { title: title.into(), when }, "{input}");
+    assert_eq!(interpret(input, &now()), Command::CreateReminder { title: title.into(), when, repeats: None }, "{input}");
 }
 
 #[track_caller]
 fn event(input: &str, title: &str, start: Timestamp, end: Timestamp) {
-    assert_eq!(interpret(input, &now()), Command::CreateEvent { title: title.into(), start, end }, "{input}");
+    assert_eq!(interpret(input, &now()), Command::CreateEvent { title: title.into(), start, end, repeats: None }, "{input}");
 }
 
 #[test]

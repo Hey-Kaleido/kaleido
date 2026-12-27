@@ -1,6 +1,6 @@
 # Aviso de privacidad
 
-Última actualización: 26 de diciembre de 2026.
+Última actualización: 27 de diciembre de 2026.
 
 Kaleido no tiene cuentas, servidores ni analítica. No podemos ver lo que haces con la app, porque no se nos envía nada.
 
@@ -29,24 +29,40 @@ Tu calendario, recordatorios, archivos, nombre, audio del micrófono y pantalla 
 - Un diario semanal que guarda qué tipo de cosa terminaste y cuándo, nunca su contenido.
 - Tu calendario y recordatorios, que Kaleido lee a través de macOS y no copia a ningún otro lugar.
 - Tu voz, que macOS transcribe en esta Mac. No se guarda audio.
+- Las respuestas habladas, que leen las voces de tu Mac o la voz natural si la descargas. No se graba nada.
+- Tus widgets y tu fondo de pantalla. La imagen o el video que elijas se queda donde está; Kaleido solo guarda su ruta.
+- Tu historial del portapapeles, solo si lo activas: hasta 30 textos, en memoria, que se borran al salir. Los textos que un gestor de contraseñas marca como secretos no se leen.
+- Los archivos de la repisa: Kaleido recuerda dónde están hasta que sales, y no los copia ni los lee.
+- Las grabaciones de pantalla, que se guardan en la carpeta "Kaleido" dentro de Películas. Tú eliges qué grabar cada vez. Llevan el sonido de tu Mac, no tu micrófono.
+- El sonido de una app, solo mientras le das otro volumen o mientras Kaleido comprueba que puede hacerlo. Se reproduce de nuevo al instante y no se graba nada.
+- El texto, los códigos y los colores que pides de la pantalla. macOS los lee en esta Mac, Kaleido copia el resultado y no guarda la imagen.
 - El espejo de la cámara, que nunca se graba.
+- El nombre y el avance de lo que tu navegador guarda en Descargas, que macOS comparte mientras dura. Kaleido no abre ni enlista tus archivos, y no guarda nada. Puedes apagarlo.
 - La actividad de tus agentes de programación y el nombre de sus sesiones, que llega a Kaleido por una conexión privada dentro de tu Mac.
 - La conversación con un modelo, que vive en memoria y se olvida tras diez minutos sin preguntas o al salir.
 
 ## Otras conexiones
 
 - La portada de una canción de Spotify se descarga de la dirección que da Spotify.
+- Las letras, solo si las activas: al abrirlas, Kaleido envía el título, el artista y la duración de esa canción a lrclib.net, una colección comunitaria. Ese sitio también ve tu dirección de internet, como cualquier sitio. Las letras se quedan en memoria y se olvidan al salir.
+- Si conectas OBS, Kaleido inicia y detiene su grabación o transmisión y lee su estado, dentro de tu Mac. La contraseña se guarda en tu Llavero. Salir en vivo espera tu sí.
+- La voz natural, solo si pulsas Descargar: Kaleido toma sus archivos de huggingface.co, que ve tu dirección de internet, como cualquier sitio. Después funciona sin internet, y lo que dice nunca sale de tu Mac.
+- Las versiones nuevas, solo cuando pulsas Buscar actualizaciones o activas la búsqueda diaria, que viene apagada: Kaleido le pregunta a github.com cuál es la versión más nueva y, si pulsas Actualizar, la descarga de ahí. GitHub ve tu dirección de internet, como cualquier sitio. Kaleido no dice qué versión tienes, y solo instala un archivo con su propia firma.
+- El chat del canal de Twitch que escribes en Ajustes, solo mientras está en pantalla. Kaleido entra sin cuenta, así que Twitch recibe el nombre del canal y tu dirección de internet. No puede escribir. Los mensajes se quedan en memoria y se olvidan al cerrarlo.
+- AirDrop envía los archivos de la repisa solo cuando lo presionas y eliges quién los recibe.
 - macOS puede descargar los modelos de voz de Apple para los idiomas de los ajustes de tu Mac.
 - Una búsqueda web abre Google en tu navegador, una de video abre YouTube y un lugar abre Mapas de Apple. Esos servicios reciben tu búsqueda.
+- Si conectas Discord, Kaleido lee quién está en tu llamada actual y quién habla, y puede silenciarte, ensordecerte o salir de la llamada, a través de la app de Discord en tu Mac. Para obtener ese permiso intercambia un código con discord.com, con el ID de aplicación que escribiste. El permiso se guarda en tu Llavero. Los nombres de quienes están en la llamada se muestran y no se guardan.
 - Preguntar a un agente de programación lo abre en tu terminal con tu pregunta. Desde ahí aplican sus propios términos.
 
 ## Permisos
 
-Kaleido pide cada permiso cuando usas su función: calendario, recordatorios, micrófono, cámara, automatización de otras apps y Accesibilidad. Accesibilidad sirve para mover el puntero un pixel, de modo que las apps de chat te vean activo, y, si lo activas, para notar que mantienes la tecla Opción derecha. Las teclas que escribes nunca se guardan ni se envían. Puedes retirar cualquier permiso en Ajustes del Sistema.
+Kaleido pide cada permiso cuando usas su función: calendario, recordatorios, micrófono, cámara, el sonido de otras apps, automatización de otras apps y Accesibilidad. Accesibilidad sirve para mover el puntero un pixel, de modo que las apps de chat te vean activo, y, si lo activas, para notar que mantienes la tecla Opción derecha. Las teclas que escribes nunca se guardan ni se envían. Puedes retirar cualquier permiso en Ajustes del Sistema.
 
 ## Borrar todo
 
-- Quita tus claves en Ajustes, Asistente, y desconecta tus agentes en Ajustes, Agentes.
+- Quita tus claves en Ajustes, Asistente, desconecta tus agentes en Ajustes, Agentes, desconecta Discord en Ajustes, Llamadas, y desconecta OBS en Ajustes, Grabación.
+- Borra las grabaciones que no quieras de la carpeta "Kaleido" dentro de Películas.
 - Cierra Kaleido y borra la carpeta "Kaleido" dentro de Librería, Application Support.
 - Ejecuta "defaults delete com.heykaleido.mac" en Terminal para borrar ajustes y diario.
 

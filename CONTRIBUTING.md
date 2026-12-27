@@ -12,7 +12,7 @@ Thanks for looking. Read [AGENTS.md](AGENTS.md) first: its rules apply to people
 
 - One idea per pull request, in small signed commits with messages such as `fix(domain): read noon in Spanish`.
 - Run `./scripts/check.sh`. It must pass.
-- A new command needs English, Spanish and a test in each.
+- A new command needs a phrase and an example in every language of `locale/languages`. See `docs/languages.md`.
 - Never include real calendars, names, keys or session files in tests, captures or issues.
 
 ## Contributor agreement
