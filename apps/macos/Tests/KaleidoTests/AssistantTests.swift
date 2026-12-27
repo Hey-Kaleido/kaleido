@@ -320,6 +320,17 @@ private func assistant(
     }
 }
 
+/// The welcome writes its greeting by hand in every language.
+@Test func everyGreetingCanBeHandwritten() throws {
+    let folder = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../../../locale/languages").standardized
+    for language in appLanguages() {
+        let file = folder.appending(path: "\(language.code)/interface.json")
+        let texts = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any])
+        let greeting = try #require(texts["Hello"] as? String, "\(language.code)")
+        #expect(Handwriting(greeting) != nil, "\(language.code): \(greeting)")
+    }
+}
+
 /// The text field reports text written by voice as if it were typed.
 @Test func aLateFieldChangeKeepsTheProposal() async {
     let model = assistant(MemoryAgenda(), voice: ScriptedVoice())

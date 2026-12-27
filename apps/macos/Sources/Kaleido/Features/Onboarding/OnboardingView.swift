@@ -216,7 +216,7 @@ private struct HelloPage: View {
         if let writing = Handwriting(word) {
             writing
                 .trim(from: 0, to: written)
-                .stroke(.white, style: StrokeStyle(lineWidth: 12, lineCap: .round, lineJoin: .round))
+                .stroke(.white, style: StrokeStyle(lineWidth: word.count > 5 ? 9 : 12, lineCap: .round, lineJoin: .round))
                 // A round cap would leave a dot before the pen moves.
                 .opacity(isWriting ? 1 : 0)
                 .frame(width: 400, height: 172)
