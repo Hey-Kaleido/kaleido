@@ -53,6 +53,23 @@ Kaleido uses the [local RPC](https://docs.discord.com/developers/topics/rpc) tha
 
 Reading Discord's window or its memory would avoid that gate. Kaleido does not do it: it breaks with each update and asks for more trust than the feature is worth.
 
+## Others have it, Kaleido does not yet
+
+Mostly from [De-Bland](https://debland.app/), the most complete of them.
+
+| Feature | What it would take |
+| --- | --- |
+| A key that mutes the microphone in any app | Today you ask, or press the quick control. It needs its own shortcut |
+| Graphics load, frames per second and temperatures | Processor and memory are done. macOS has no public way to read temperatures, so this suits Windows better |
+| A dock with your own icons, and Steam games | macOS has a Dock. A candidate for the Windows version |
+| Habits and chores | They would live in Reminders, without streaks |
+| Progress of browser downloads | A browser extension |
+| 13 interface languages | Four today, two of them drafts. See [languages.md](languages.md) |
+
+## Quiet during a Focus
+
+Kaleido does not answer out loud during calls and meetings, but it cannot tell when a Focus is on. Apple's [Focus status](https://developer.apple.com/documentation/usernotifications/handling-communication-notifications-and-focus-status-updates) sample asks for a development team and the Communication Notifications capability. Developers of other apps report that without it the system answers that no Focus is on, even with permission. Kaleido is not signed by an Apple team yet, so this waits for that.
+
 ## Left out on purpose
 
 | Feature | Why |
