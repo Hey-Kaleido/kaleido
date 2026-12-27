@@ -2,6 +2,20 @@
 
 macOS is the only version that exists today. This is the plan for the other two. Nothing here is released, and there is no date.
 
+## What a native app writes
+
+The core decides and the app obeys. An app reports what happened, reads the new state and carries out the effects that only its system can do.
+
+| In Rust, once | In each app |
+| --- | --- |
+| What a sentence means, what waits for a yes, what is done next (`Assistant`) | Views, animation and words |
+| When to connect, when to try again and which answers are late (`LinkKeeper`) | The dialog that asks for a password |
+| News, how long it is announced and which page it leads to | Sounds and windows |
+| Pages on the bar and the expression of the mark | Colors, symbols and titles |
+| Which song to look up, which volume to set, which files stay on the shelf | Reading the player, moving the volume, checking the disk |
+
+A rule written in an app is a defect: the next app would have to write it again.
+
 ## What does not change
 
 - Rules live once, in Rust. `kaleido-domain` and `kaleido-application` are reused as they are.
