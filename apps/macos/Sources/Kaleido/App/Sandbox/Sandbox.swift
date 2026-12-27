@@ -26,7 +26,7 @@
             return Adapters(
                 storage: storage(), agenda: SampleAgenda(), player: player, artwork: SampleArtwork(), library: SampleLibrary(), voice: SampleVoice(),
                 speech: speech,
-                voiceLibrary: speech, controls: SampleControls(), tools: MacTools(),
+                voiceLibrary: speech, controls: SampleControls(), tools: MacTools(), browser: SampleBrowser(),
                 clipboard: SampleClipboard(), recorder: SampleRecorder(), lyrics: { _ in sampleLyrics },
                 mixer: SampleMixer(), chat: { SampleChat(listener: $1) }, downloads: downloads, updater: SampleUpdater(), secrets: SampleSecrets())
         }
@@ -124,7 +124,7 @@
             onChange?(reading)
         }
 
-        func send(_ command: PlayerCommand) async throws {}
+        func send(_ command: PlayerCommand, to service: MusicService?) async throws {}
     }
 
     /// Always allowed, with one cover.
@@ -136,6 +136,11 @@
             renderer.scale = 4
             return renderer.nsImage?.tiffRepresentation
         }
+    }
+
+    /// Touches no real tab.
+    struct SampleBrowser: WebBrowser {
+        func run(_ action: BrowserAction, in browser: Browser?) async throws -> ToolOutcome { .done }
     }
 
     /// Four invented playlists and one song.

@@ -98,6 +98,7 @@ final class AppModel {
         clips = ClipsModel(core: core, presence: presence, source: adapters.clipboard)
         assistant = AssistantModel(
             core: core, presence: presence, day: day, music: music, library: library, timer: timer, brain: brain, tools: adapters.tools,
+            browser: adapters.browser,
             copied: { NSPasteboard.general.string(forType: .string) }, voice: adapters.voice, speech: speech,
             calls: calls, recording: recording, studio: studio, mixer: mixer, desktop: desktop, chat: chat)
         connect()

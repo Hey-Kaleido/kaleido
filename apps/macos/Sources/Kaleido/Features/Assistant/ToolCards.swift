@@ -124,6 +124,15 @@ struct Ability {
             symbol: "magnifyingglass", color: Palette.sky, name: String(localized: "Search the web, YouTube or Maps"),
             example: String(localized: "Search for focus music on YouTube")),
         Ability(
+            symbol: "arrow.triangle.branch", color: Palette.mint, name: String(localized: "Several things at once"),
+            example: String(localized: "Open Calendar and set a timer for 25 minutes")),
+        Ability(
+            symbol: "safari", color: Palette.sky, name: String(localized: "Tabs of your browser"),
+            example: String(localized: "Open a new tab in Chrome")),
+        Ability(
+            symbol: "shuffle", color: Palette.blush, name: String(localized: "Spotify and Apple Music"),
+            example: String(localized: "Shuffle the music on Spotify")),
+        Ability(
             symbol: "doc.text.magnifyingglass", color: Palette.ember, name: String(localized: "Find files"),
             example: String(localized: "Find the file budget")),
         Ability(

@@ -40,17 +40,19 @@ final class MusicModel {
         media.map { mediaPosition(media: $0, unixSeconds: date.timeIntervalSince1970) } ?? 0
     }
 
-    /// Sends a command; returns false and sets `problem` when it fails.
+    /// Sends a command to the app of a service or to what plays; returns false and sets `problem` when it fails.
     @discardableResult
-    func send(_ command: PlayerCommand) async -> Bool {
+    func send(_ command: PlayerCommand, on service: MusicService? = nil) async -> Bool {
         do {
-            try await SystemPrompt.during { try await player.send(command) }
+            try await SystemPrompt.during { try await player.send(command, to: service) }
             problem = nil
             return true
         } catch PlayerError.notAllowed {
             problem = String(localized: "Allow music control in Settings, Privacy, Automation.")
         } catch PlayerError.noPlayer {
             problem = String(localized: "Open a player first.")
+        } catch PlayerError.refused(let app) {
+            problem = String(localized: "\(app) does not let other apps do that.")
         } catch {
             problem = String(localized: "The player did not respond.")
         }

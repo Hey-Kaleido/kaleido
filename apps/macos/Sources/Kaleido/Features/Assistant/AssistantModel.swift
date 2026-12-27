@@ -30,6 +30,7 @@ final class AssistantModel {
     @ObservationIgnored private let timer: TimerModel
     @ObservationIgnored private let brain: BrainModel
     @ObservationIgnored private let tools: any SystemTools
+    @ObservationIgnored private let browser: any WebBrowser
     @ObservationIgnored private let copied: () -> String?
     @ObservationIgnored private let voice: any VoiceInput
     @ObservationIgnored private let speech: SpeechModel
@@ -44,7 +45,7 @@ final class AssistantModel {
     /// Connects the features the assistant can act on.
     init(
         core: KaleidoCore, presence: PresenceModel, day: DayModel, music: MusicModel, library: LibraryModel, timer: TimerModel, brain: BrainModel,
-        tools: any SystemTools,
+        tools: any SystemTools, browser: any WebBrowser,
         copied: @escaping () -> String?, voice: any VoiceInput, speech: SpeechModel, calls: CallModel, recording: RecordingModel, studio: StudioModel,
         mixer: MixerModel, desktop: DesktopModel, chat: ChatModel
     ) {
@@ -57,6 +58,7 @@ final class AssistantModel {
         self.timer = timer
         self.brain = brain
         self.tools = tools
+        self.browser = browser
         self.copied = copied
         self.voice = voice
         self.speech = speech
@@ -263,6 +265,10 @@ final class AssistantModel {
             return .problem(text: String(localized: "Allow it in System Settings, Privacy & Security, Automation."))
         } catch ToolError.unsupported {
             return .problem(text: String(localized: "This Mac cannot do that."))
+        } catch ToolError.refused(let app) {
+            return .problem(text: String(localized: "\(app) does not let other apps do that."))
+        } catch ToolError.noBrowser {
+            return .problem(text: String(localized: "Open a browser first."))
         } catch ToolError.failed {
             return .problem(text: String(localized: "macOS could not do that."))
         } catch {
@@ -278,7 +284,16 @@ final class AssistantModel {
         case .createEvent(let title, let start, let end, let repeats):
             try await day.add(meeting: title, start: start.date, end: end.date, repeats: repeats)
             return .eventAdded
-        case .music(let action): return await music.send(PlayerCommand(action)) ? .done : .problem(text: music.problem ?? "")
+        case .music(let action, let service):
+            return await music.send(PlayerCommand(action), on: service) ? .done : .problem(text: music.problem ?? "")
+        case .nameSong:
+            guard let song = music.media?.reading, !song.title.isEmpty else { return .problem(text: String(localized: "Nothing playing")) }
+            return .told(text: [song.title, song.artist].filter { !$0.isEmpty }.joined(separator: " · "))
+        case .browser(let action, let name):
+            if case .copied(let address) = try await SystemPrompt.during({ try await browser.run(action, in: name) }) {
+                return .copied(text: address, isAnswer: true)
+            }
+            return .done
         case .playMusic(let query, let service):
             switch await library.play(named: query, on: service) {
             case .playing: return .done
@@ -412,6 +427,11 @@ extension PlayerCommand {
             case .pause: .pause
             case .next: .next
             case .previous: .previous
+            case .shuffle: .shuffle(true)
+            case .inOrder: .shuffle(false)
+            case .repeat: .repeats(true)
+            case .playOnce: .repeats(false)
+            case .favorite: .favorite
             }
     }
 }

@@ -59,6 +59,12 @@ public enum PlayerCommand: Sendable {
     case previous
     /// Jump to a position in seconds.
     case seek(TimeInterval)
+    /// Mix the order of the songs, or not.
+    case shuffle(Bool)
+    /// Start again at the end, or not.
+    case repeats(Bool)
+    /// Mark the song as a favorite.
+    case favorite
 }
 
 /// Why a player command failed.
@@ -67,6 +73,8 @@ public enum PlayerError: Error {
     case noPlayer
     /// The user has not allowed automation.
     case notAllowed
+    /// The app with this name does not let others do that.
+    case refused(by: String)
     /// The player did not respond.
     case failed
 }
@@ -76,8 +84,8 @@ public enum PlayerError: Error {
 public protocol MusicPlayer: AnyObject {
     /// Called when the media or its state changes.
     var onChange: ((MediaReading?) -> Void)? { get set }
-    /// Runs a command on the active player.
-    func send(_ command: PlayerCommand) async throws
+    /// Runs a command on the app of a service, or on the active player.
+    func send(_ command: PlayerCommand, to service: MusicService?) async throws
 }
 
 /// Whether the picture of what plays can be read.
@@ -286,6 +294,10 @@ public enum ToolError: Error, Equatable {
     case notAllowed
     /// This computer cannot do it.
     case unsupported
+    /// The app with this name does not let others do that.
+    case refused(by: String)
+    /// No browser is open.
+    case noBrowser
     /// The system refused.
     case failed
 }
@@ -294,6 +306,12 @@ public enum ToolError: Error, Equatable {
 public protocol SystemTools: Sendable {
     /// Runs one request.
     func run(_ tool: SystemTool) async throws -> ToolOutcome
+}
+
+/// Uses a web browser on the user's behalf.
+public protocol WebBrowser: Sendable {
+    /// Runs one request in a browser, or in the one in use.
+    func run(_ action: BrowserAction, in browser: Browser?) async throws -> ToolOutcome
 }
 
 extension VoiceInput {

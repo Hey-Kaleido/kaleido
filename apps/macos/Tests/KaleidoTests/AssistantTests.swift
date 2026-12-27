@@ -41,7 +41,12 @@ private actor MemoryAgenda: AgendaStore {
 
 private final class SilentPlayer: MusicPlayer {
     var onChange: ((MediaReading?) -> Void)?
-    func send(_ command: PlayerCommand) async throws { throw PlayerError.noPlayer }
+    private(set) var sent: [(PlayerCommand, MusicService?)] = []
+    var failure: PlayerError? = .noPlayer
+    func send(_ command: PlayerCommand, to service: MusicService?) async throws {
+        if let failure { throw failure }
+        sent.append((command, service))
+    }
 }
 
 /// A player the user has not been asked about yet.
@@ -86,6 +91,15 @@ private actor FakeTools: SystemTools {
         if case .openApp("Chrome", _) = tool { return .choices([app("Google Chrome"), app("Chrome Beta")]) }
         if case .openApp(let name, _) = tool, name != "Chrome Beta" { throw ToolError.notFound(name) }
         return .done
+    }
+}
+
+private actor FakeBrowser: WebBrowser {
+    private(set) var ran: [BrowserAction] = []
+    func run(_ action: BrowserAction, in browser: Browser?) throws -> ToolOutcome {
+        if case .back = action { throw ToolError.refused(by: "Safari") }
+        ran.append(action)
+        return action == .copyAddress ? .copied("https://heykaleido.com") : .done
     }
 }
 
@@ -191,18 +205,20 @@ private func assistant(_ agenda: MemoryAgenda, hearing words: [String] = []) -> 
 
 private func assistant(
     _ agenda: MemoryAgenda, voice: ScriptedVoice, tools: FakeTools = FakeTools(), speech output: QuietVoice? = nil,
-    recorder: FakeRecorder = FakeRecorder(), mixer: FakeMixer = FakeMixer(), library: FakeLibrary = FakeLibrary(), saved: [SavedMusic] = []
+    recorder: FakeRecorder = FakeRecorder(), mixer: FakeMixer = FakeMixer(), library: FakeLibrary = FakeLibrary(), saved: [SavedMusic] = [],
+    browser: FakeBrowser = FakeBrowser(), player: SilentPlayer = SilentPlayer()
 )
     -> AssistantModel
 {
     let core = KaleidoCore(host: QuietHost())
-    let presence = PresenceModel(core: core), music = MusicModel(core: core, player: SilentPlayer(), artwork: ShyArtwork())
+    let presence = PresenceModel(core: core), music = MusicModel(core: core, player: player, artwork: ShyArtwork())
     presence.settings.speech.enabled = output != nil
     presence.settings.savedMusic = saved
     return AssistantModel(
         core: core, presence: presence, day: DayModel(core: core, store: agenda),
         music: music, library: LibraryModel(presence: presence, library: library),
-        timer: TimerModel(core: core), brain: BrainModel(core: core, presence: presence, secrets: MemorySecrets()), tools: tools, copied: { nil },
+        timer: TimerModel(core: core), brain: BrainModel(core: core, presence: presence, secrets: MemorySecrets()), tools: tools, browser: browser,
+        copied: { nil },
         voice: voice,
         speech: SpeechModel(core: core, presence: presence, music: music, output: output ?? QuietVoice(), library: output ?? QuietVoice()),
         calls: CallModel(core: core, presence: presence, secrets: MemorySecrets()), recording: RecordingModel(recorder: recorder),
@@ -719,6 +735,41 @@ private func settle(_ isDone: () -> Bool) async throws {
     #expect(model.saved.map(\.title) == ["Gym"])
     model.remove(model.saved[0])
     #expect(presence.settings.savedMusic.isEmpty)
+}
+
+@Test func severalThingsAreDoneInOrder() async {
+    let browser = FakeBrowser(), player = SilentPlayer()
+    player.failure = nil
+    let model = assistant(MemoryAgenda(), voice: ScriptedVoice(), browser: browser, player: player)
+    model.input = "shuffle the music on spotify and then open a new tab in chrome and then close the tab"
+    await model.submit()
+    #expect(player.sent.count == 1 && player.sent.first?.1 == .spotify)
+    // Closing a tab waits for a yes; what came before does not.
+    #expect(await browser.ran == [.newTab])
+    #expect(model.pending != nil)
+    await model.confirm()
+    #expect(await browser.ran == [.newTab, .closeTab])
+}
+
+@Test func whatABrowserRefusesStopsTheRest() async {
+    let browser = FakeBrowser()
+    let model = assistant(MemoryAgenda(), voice: ScriptedVoice(), browser: browser)
+    model.input = "go back a page in safari and then open a new tab"
+    await model.submit()
+    #expect(model.feedback?.isProblem == true && model.feedback?.text.contains("Safari") == true)
+    #expect(await browser.ran.isEmpty)
+}
+
+@Test func theSongIsNamed() async {
+    let player = SilentPlayer(), model = assistant(MemoryAgenda(), voice: ScriptedVoice(), player: player)
+    model.input = "what song is this"
+    await model.submit()
+    #expect(model.feedback?.isProblem == true)
+    player.onChange?(
+        MediaReading(appId: "com.spotify.client", title: "One", artist: "Nobody", isPlaying: true, duration: 10, position: 0, measuredAt: 0))
+    model.input = "what song is this"
+    await model.submit()
+    #expect(model.feedback?.text == "One · Nobody")
 }
 
 @Test func theCoverIsReadOnlyAfterTheUserAgrees() async throws {

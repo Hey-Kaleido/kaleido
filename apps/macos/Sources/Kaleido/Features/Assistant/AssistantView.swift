@@ -192,6 +192,7 @@ private struct ConfirmCard: View {
         case .createEvent: ("calendar", .red, "Add Event")
         case .system(.createNote): ("note.text", .orange, "Save")
         case .system(.quitApp): ("xmark.app", .gray, "Quit App")
+        case .browser: ("xmark.square", .gray, "Close Tab")
         case .system(.runShortcut): ("square.2.layers.3d", .indigo, "Run")
         default: ("checklist", .blue, "Save")
         }
@@ -202,6 +203,7 @@ private struct ConfirmCard: View {
         case .createReminder(let title, _, _), .createEvent(let title, _, _, _), .system(.createNote(let title)), .system(.quitApp(let title, _)),
             .system(.runShortcut(let title)):
             title
+        case .browser(.closeTab, _): String(localized: "Close this tab?")
         default: ""
         }
     }
@@ -228,6 +230,7 @@ private struct ConfirmCard: View {
                 + again(repeats)
         case .system(.createNote): return String(localized: "New note in Notes")
         case .system(.quitApp): return String(localized: "The app may ask you to save first")
+        case .browser(.closeTab, _): return String(localized: "What you wrote in it may be lost")
         case .system(.runShortcut): return String(localized: "Runs what you made in Shortcuts")
         default: return ""
         }

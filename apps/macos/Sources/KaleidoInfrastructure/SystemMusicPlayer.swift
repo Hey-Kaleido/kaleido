@@ -31,19 +31,26 @@ public final class SystemMusicPlayer: MusicPlayer {
     }
 
     /// Controls the active media, or opens a player when there is none.
-    public func send(_ command: PlayerCommand) async throws {
-        guard isAvailable, let current = reading else { return try await scripted.send(command) }
-        let (words, next): ([String], MediaReading?) =
-            switch command {
-            case .play: (["play"], current.with(isPlaying: true, position: position(of: current)))
-            case .pause: (["pause"], current.with(isPlaying: false, position: position(of: current)))
-            case .next: (["next"], nil)
-            case .previous: (["previous"], nil)
-            case .seek(let seconds): (["seek", String(max(0, seconds))], current.with(isPlaying: current.isPlaying, position: max(0, seconds)))
-            }
+    public func send(_ command: PlayerCommand, to service: MusicService?) async throws {
+        let playing = reading.flatMap { MusicService(bundleId: $0.appId) }
+        guard isAvailable, let current = reading, service == nil || service == playing, let (words, next) = request(command, about: current) else {
+            return try await scripted.send(command, to: service ?? playing)
+        }
         try await OSAScript.run(["-l", "JavaScript", "-e", Self.script, "send"] + words)
         // The next reading takes up to a second; show the expected result meanwhile.
         if let next, reading == current { onChange?(next) }
+    }
+
+    /// Words for the system service and the expected result, or nil when only the app itself can do it.
+    private func request(_ command: PlayerCommand, about current: MediaReading) -> ([String], MediaReading?)? {
+        switch command {
+        case .play: (["play"], current.with(isPlaying: true, position: position(of: current)))
+        case .pause: (["pause"], current.with(isPlaying: false, position: position(of: current)))
+        case .next: (["next"], nil)
+        case .previous: (["previous"], nil)
+        case .seek(let seconds): (["seek", String(max(0, seconds))], current.with(isPlaying: current.isPlaying, position: max(0, seconds)))
+        case .shuffle, .repeats, .favorite: nil
+        }
     }
 
     private func position(of media: MediaReading) -> TimeInterval {

@@ -25,6 +25,8 @@ struct Adapters {
     let controls: any SystemControls
     /// Requests for macOS.
     let tools: any SystemTools
+    /// Tabs and pages.
+    let browser: any WebBrowser
     /// What the user copies.
     let clipboard: any ClipboardSource
     /// Films the screen.
@@ -52,7 +54,7 @@ struct Adapters {
             storage: .standard, agenda: EventKitAgenda(), player: SystemMusicPlayer(), artwork: ScriptedArtwork(), library: ScriptedMusicLibrary(),
             voice: LocalVoiceInput(),
             speech: speech,
-            voiceLibrary: speech, controls: MacControls(), tools: MacTools(),
+            voiceLibrary: speech, controls: MacControls(), tools: MacTools(), browser: ScriptedBrowser(),
             clipboard: PasteboardWatcher(), recorder: SystemScreenRecorder(), lyrics: findLyrics(media:), mixer: SystemSoundMixer(),
             chat: { try await readTwitchChat(channel: $0, listener: $1) }, downloads: PublishedDownloads(),
             updater: BundleUpdater(), secrets: KeychainStore())

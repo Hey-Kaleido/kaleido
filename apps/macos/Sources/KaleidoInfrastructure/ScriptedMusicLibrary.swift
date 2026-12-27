@@ -4,7 +4,6 @@ import KaleidoPorts
 
 /// Reads the library of Apple Music and plays in both apps with their own scripting. Spotify offers no way to read its library.
 public struct ScriptedMusicLibrary: MusicLibrary {
-    private static let music = "com.apple.Music", spotify = "com.spotify.client"
     private static let mostSongs = 12
 
     /// Reads nothing until asked.
@@ -12,17 +11,19 @@ public struct ScriptedMusicLibrary: MusicLibrary {
 
     /// Music apps installed, the open one first.
     public func services() async -> [MusicService] {
-        let installed = [(MusicService.spotify, Self.spotify), (.appleMusic, Self.music)].filter { Self.address(of: $0.1) != nil }
-        return installed.filter { Self.isOpen($0.1) }.map(\.0) + installed.filter { !Self.isOpen($0.1) }.map(\.0)
+        let installed = [MusicService.spotify, .appleMusic].filter(\.isInstalled)
+        return installed.filter(\.isOpen) + installed.filter { !$0.isOpen }
     }
 
     /// Whether the library of Apple Music can be read. Unavailable while the app is closed. Never asks.
-    public func access() async -> ArtworkAccess { Self.isOpen(Self.music) ? await OSAScript.access(to: Self.music) : .unavailable }
+    public func access() async -> ArtworkAccess {
+        MusicService.appleMusic.isOpen ? await OSAScript.access(to: MusicService.appleMusic.bundleId) : .unavailable
+    }
 
     /// Opens Apple Music out of sight and asks the user. Returns true when they agree.
     public func requestAccess() async -> Bool {
-        guard await Self.launch(Self.music) else { return false }
-        return await OSAScript.access(to: Self.music, asking: true) == .granted
+        guard await MusicService.appleMusic.launch() else { return false }
+        return await OSAScript.access(to: MusicService.appleMusic.bundleId, asking: true) == .granted
     }
 
     /// The user's playlists.
@@ -62,9 +63,10 @@ public struct ScriptedMusicLibrary: MusicLibrary {
     /// Plays something from Spotify in its app.
     public func play(uri: String) async throws {
         guard let uri = spotifyUri(text: uri) else { throw PlayerError.failed }
-        guard await Self.launch(Self.spotify) else { throw PlayerError.noPlayer }
+        guard await MusicService.spotify.launch() else { throw PlayerError.noPlayer }
         try await OSAScript.run([
-            "-e", "on run argv", "-e", "tell application id \"\(Self.spotify)\" to play track (item 1 of argv)", "-e", "end run", uri,
+            "-e", "on run argv", "-e", "tell application id \"\(MusicService.spotify.bundleId)\" to play track (item 1 of argv)", "-e", "end run",
+            uri,
         ])
     }
 
@@ -95,22 +97,7 @@ public struct ScriptedMusicLibrary: MusicLibrary {
     private func run(_ body: String, _ arguments: String...) async throws -> String { try await run(body, arguments) }
 
     private func run(_ body: String, _ arguments: [String]) async throws -> String {
-        try await OSAScript.run(["-e", "on run argv\ntell application id \"\(Self.music)\"\n\(body)\nend tell\nend run"] + arguments)
-    }
-
-    private static func address(of app: String) -> URL? { NSWorkspace.shared.urlForApplication(withBundleIdentifier: app) }
-    private static func isOpen(_ app: String) -> Bool { !NSRunningApplication.runningApplications(withBundleIdentifier: app).isEmpty }
-
-    /// Opens an app out of sight and waits until it listens.
-    private static func launch(_ app: String) async -> Bool {
-        if isOpen(app) { return true }
-        guard let url = address(of: app) else { return false }
-        let quietly = NSWorkspace.OpenConfiguration()
-        (quietly.activates, quietly.hides) = (false, true)
-        guard let opened = try? await NSWorkspace.shared.openApplication(at: url, configuration: quietly) else { return false }
-        for _ in 0..<40 where !opened.isFinishedLaunching { try? await Task.sleep(for: .milliseconds(250)) }
-        // The player starts a moment after the app does.
-        try? await Task.sleep(for: .seconds(2))
-        return true
+        try await OSAScript.run(
+            ["-e", "on run argv\ntell application id \"\(MusicService.appleMusic.bundleId)\"\n\(body)\nend tell\nend run"] + arguments)
     }
 }
