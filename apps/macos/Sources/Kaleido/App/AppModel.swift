@@ -38,6 +38,8 @@ final class AppModel {
     let desktop: DesktopModel
     /// Chat of the user's stream.
     let chat: ChatModel
+    /// What the browser is downloading.
+    let downloads: DownloadsModel
     /// New versions of the app.
     let updates: UpdatesModel
     /// Texts copied lately.
@@ -87,6 +89,7 @@ final class AppModel {
         controls = ControlsModel(controls: adapters.controls, tools: adapters.tools)
         desktop = DesktopModel(presence: presence, tools: adapters.tools)
         chat = ChatModel(presence: presence, read: adapters.chat)
+        downloads = DownloadsModel(core: core, presence: presence, source: adapters.downloads)
         updates = UpdatesModel(presence: presence, updater: adapters.updater)
         clips = ClipsModel(core: core, presence: presence, source: adapters.clipboard)
         assistant = AssistantModel(
@@ -133,7 +136,7 @@ final class AppModel {
         case .music: island.show(.music)
         case .timer: island.show(.timer)
         case .agentNeedsYou, .agentsWorking: island.show(.agents)
-        case .onAir, .call: island.show(.assistant)
+        case .onAir, .call, .downloading: island.show(.assistant)
         case .awake, .idle: break
         }
     }
@@ -234,6 +237,7 @@ final class AppModel {
         week.refresh()
         clips.tick()
         updates.tick()
+        downloads.tick()
         shelf.refresh()
         calls.tick()
         studio.tick()

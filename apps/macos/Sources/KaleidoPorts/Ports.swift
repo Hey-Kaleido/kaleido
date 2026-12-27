@@ -430,3 +430,33 @@ public protocol AppUpdater: AnyObject {
     /// Quits and opens the app again.
     func relaunch() throws
 }
+
+/// A file another app is downloading.
+public struct FileDownload: Identifiable, Equatable, Sendable {
+    /// Unique while it lasts.
+    public let id: UUID
+    /// Name of the file, or empty while it has none.
+    public let name: String
+    /// How much is done, from 0 to 1. Nil when its size is unknown.
+    public let fraction: Double?
+    /// Seconds left, when the other app says so.
+    public let secondsLeft: Double?
+    /// Whether it can be stopped from here.
+    public let isCancellable: Bool
+
+    /// Describes a download.
+    public init(id: UUID, name: String, fraction: Double?, secondsLeft: Double?, isCancellable: Bool) {
+        (self.id, self.name, self.fraction, self.secondsLeft, self.isCancellable) = (id, name, fraction, secondsLeft, isCancellable)
+    }
+}
+
+/// Follows the downloads of other apps. Never opens the files.
+@MainActor
+public protocol DownloadSource: AnyObject {
+    /// Whether to follow them.
+    var isOn: Bool { get set }
+    /// The ones under way, oldest first.
+    func read() -> [FileDownload]
+    /// Asks the app that downloads it to stop.
+    func cancel(_ id: FileDownload.ID)
+}

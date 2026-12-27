@@ -14,6 +14,8 @@
         nonisolated static let isSpanish = Locale.preferredLanguages.first?.hasPrefix("es") == true
         /// The player scenarios turn on and off.
         static let player = SamplePlayer()
+        /// The downloads a capture turns on and off.
+        static let downloads = SampleDownloads()
 
         /// Chooses the text of the current language.
         nonisolated static func say(_ english: String, _ spanish: String) -> String { isSpanish ? spanish : english }
@@ -25,7 +27,7 @@
                 storage: storage(), agenda: SampleAgenda(), player: player, voice: SampleVoice(), speech: speech,
                 voiceLibrary: speech, controls: SampleControls(), tools: MacTools(),
                 clipboard: SampleClipboard(), recorder: SampleRecorder(), lyrics: { _ in sampleLyrics },
-                mixer: SampleMixer(), chat: { SampleChat(listener: $1) }, updater: SampleUpdater(), secrets: SampleSecrets())
+                mixer: SampleMixer(), chat: { SampleChat(listener: $1) }, downloads: downloads, updater: SampleUpdater(), secrets: SampleSecrets())
         }
 
         /// Invented words that fit the invented song.
@@ -206,6 +208,23 @@
         func stop() { wait?.cancel() }
         func install(_ id: VoicePack.ID, progress: @escaping @MainActor (Double) -> Void) async throws { packs[0].isInstalled = true }
         func remove(_ id: VoicePack.ID) throws { packs[0].isInstalled = false }
+    }
+
+    /// Two invented files.
+    final class SampleDownloads: DownloadSource {
+        var isOn = false
+        /// Whether something is on its way.
+        var isBusy = false
+        private let ids = [UUID(), UUID()]
+        func read() -> [FileDownload] {
+            guard isBusy else { return [] }
+            return [
+                FileDownload(
+                    id: ids[0], name: Sandbox.say("Brand guide.pdf", "Guía de marca.pdf"), fraction: 0.62, secondsLeft: 48, isCancellable: true),
+                FileDownload(id: ids[1], name: "", fraction: 0.18, secondsLeft: 190, isCancellable: true),
+            ]
+        }
+        func cancel(_ id: FileDownload.ID) { isBusy = false }
     }
 
     /// Offers a version that is never installed.

@@ -153,6 +153,7 @@ private struct GeneralSettings: View {
                 MoreOptions {
                     Toggle("Greet me with my day, once a day", isOn: $model.settings.dailyBrief)
                     Toggle("Remember the last texts I copy, until I quit", isOn: $clips.isOn)
+                    Toggle("Show the progress of downloads", isOn: $model.settings.showsDownloads)
                     Toggle("Play sounds", isOn: $model.settings.sounds)
                     Toggle("Talk by holding the right ⌥ key too", isOn: $model.settings.talkWithRightOption)
                     if model.settings.talkWithRightOption, !model.authorized {

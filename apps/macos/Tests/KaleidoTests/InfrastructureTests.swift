@@ -166,3 +166,23 @@ func theSpokenLanguageWins(english: (String, Double), spanish: (String, Double),
     #expect(!signer.signed(notes))
     #expect(!signer.signed(URL(filePath: "/System/Applications/Missing.app")))
 }
+
+@Test func downloadsOfOtherAppsAreFollowed() async throws {
+    let folder = FileManager.default.temporaryDirectory.resolvingSymlinksInPath().appending(path: "kaleido-\(UUID().uuidString)")
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let file = folder.appending(path: "report.pdf.crdownload")
+    try Data().write(to: file)
+    let source = PublishedDownloads(folder: folder)
+    source.isOn = true
+    defer { source.isOn = false }
+    let progress = Progress(parent: nil, userInfo: [.fileOperationKindKey: Progress.FileOperationKind.downloading, .fileURLKey: file])
+    (progress.kind, progress.totalUnitCount, progress.completedUnitCount) = (.file, 100, 25)
+    progress.publish()
+    for _ in 0..<200 where source.read().first?.name != "report.pdf" { try await Task.sleep(for: .milliseconds(20)) }
+    let item = try #require(source.read().first)
+    #expect(item.name == "report.pdf" && item.fraction == 0.25)
+    progress.unpublish()
+    for _ in 0..<200 where !source.read().isEmpty { try await Task.sleep(for: .milliseconds(20)) }
+    #expect(source.read().isEmpty)
+}

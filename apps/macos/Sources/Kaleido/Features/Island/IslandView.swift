@@ -201,6 +201,13 @@ private struct CollapsedIsland: View {
                 .accessibilityLabel(call.isMuted ? "In a call, muted" : "In a call")
             }
         case .timer: timer
+        case .downloading:
+            Label {
+                if let fraction = model.downloads.fraction { Text(fraction, format: .percent.precision(.fractionLength(0))) }
+            } icon: {
+                Image(systemName: "arrow.down.circle.fill").foregroundStyle(Palette.sky)
+            }
+            .accessibilityLabel("Downloading a file")
         case .music:
             HStack(spacing: 7) {
                 CoverArt(model: model.music, size: 16)
@@ -264,6 +271,7 @@ private struct ExpandedIsland: View {
             if isOnAir { RecordingStrip(recording: model.recording, studio: model.studio).transition(.blurReplace) }
             if model.chat.isOpen { ChatStrip(model: model.chat).transition(.blurReplace) }
             if let call = model.calls.call { CallStrip(model: model.calls, call: call).transition(.blurReplace) }
+            if !model.downloads.items.isEmpty { DownloadsStrip(model: model.downloads).transition(.blurReplace) }
             if hasShelf { ShelfStrip(model: model.shelf).transition(.blurReplace) }
             page
                 .id(model.island.tab)
@@ -272,6 +280,7 @@ private struct ExpandedIsland: View {
         .animation(Motion.expand, value: hasStrip)
         .animation(Motion.expand, value: isOnAir)
         .animation(Motion.expand, value: model.chat.isOpen)
+        .animation(Motion.expand, value: model.downloads.items.isEmpty)
         .animation(Motion.expand, value: model.calls.call == nil)
         .animation(Motion.expand, value: hasShelf)
         .foregroundStyle(.white)

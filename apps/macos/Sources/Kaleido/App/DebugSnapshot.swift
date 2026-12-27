@@ -110,11 +110,14 @@
             model.calls.pretend(Call(channelId: "1", channel: "Lounge", isMuted: true, isDeafened: false))
             model.shelf.add([URL(filePath: "/System/Applications/Calendar.app"), URL(filePath: "/etc/hosts")])
             await shoot("49-call-and-shelf")
+            Sandbox.downloads.isBusy = true
+            await shoot("49-downloads", after: 2)
             model.shelf.clear()
             controller.isPinned = false
             controller.collapse()
             try? await Task.sleep(for: .seconds(1.2))
             save(controller.contentView, folder, "49-call-closed")
+            Sandbox.downloads.isBusy = false
             controller.isPinned = true
             model.calls.pretend(nil)
             await captureOnAir(model, controller, folder)
