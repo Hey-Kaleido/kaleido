@@ -29,6 +29,10 @@
             Task {
                 try? await Task.sleep(for: .seconds(3.5))
                 save(controller.contentView, folder, "00-collapsed")
+                model.notices.post(
+                    .agentFinished, source: "sample", subject: "Refactor the whole settings window and every test that touches it")
+                try? await Task.sleep(for: .seconds(0.8))
+                save(controller.contentView, folder, "01-long-name")
                 [.todo, .focus, .agent, .meeting, .todo].forEach(model.week.record)
                 controller.isPinned = true
                 for (index, tab) in IslandTab.allCases.enumerated() {

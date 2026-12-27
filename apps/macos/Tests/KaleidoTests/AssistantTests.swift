@@ -1,6 +1,8 @@
+import AppKit
 import Foundation
 import KaleidoCore
 import KaleidoPorts
+import SwiftUI
 import Synchronization
 import Testing
 
@@ -630,4 +632,13 @@ private func settle(_ isDone: () -> Bool) async throws {
     for _ in 0..<200 where !isDone() { try await Task.sleep(for: .milliseconds(10)) }
     try #require(isDone())
     try await Task.sleep(for: .milliseconds(20))
+}
+
+/// The names of agent sessions can be whole sentences.
+@Test func aLongNameNeverStretchesTheClosedIsland() {
+    func width(_ name: String) -> CGFloat {
+        NSHostingView(rootView: Capped(width: 220) { ZStack { Label(name, systemImage: "checkmark").lineLimit(1) } }.fixedSize()).fittingSize.width
+    }
+    #expect(width("Fix") < 100)
+    #expect((150...220).contains(width(String(repeating: "Refactor the settings window ", count: 8))))
 }

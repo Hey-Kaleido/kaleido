@@ -30,6 +30,8 @@ enum Metrics {
     static let shoulder: CGFloat = 8
     /// Room on each side of a camera housing, and the least room without one.
     static let wing: CGFloat = 100
+    /// Most width of the status without a camera housing, so the closed island is never wider than the one around a real housing.
+    static let statusWidth: CGFloat = 220
 }
 
 /// Shared animations, mirrored in design/tokens.json.
