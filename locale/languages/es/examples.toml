@@ -1,31 +1,31 @@
 # Sentences and what each must do. The clock says Friday, December 25, 2026, 15:00.
 [[example]]
 say = "recuérdame llamar a Ana mañana a las 10"
-does = 'CreateReminder { title: "Llamar a Ana", when: Some(When { at: 2026-12-26T10:00:00Z, has_time: true }) }'
+does = 'CreateReminder { title: "Llamar a Ana", when: Some(When { at: 2026-12-26T10:00:00Z, has_time: true }), repeats: None }'
 
 [[example]]
 say = "recuérdame sacar el pastel en 20 minutos"
-does = 'CreateReminder { title: "Sacar el pastel", when: Some(When { at: 2026-12-25T15:20:00Z, has_time: true }) }'
+does = 'CreateReminder { title: "Sacar el pastel", when: Some(When { at: 2026-12-25T15:20:00Z, has_time: true }), repeats: None }'
 
 [[example]]
 say = "recuérdame pagar la renta el lunes por la mañana"
-does = 'CreateReminder { title: "Pagar la renta", when: Some(When { at: 2026-12-28T09:00:00Z, has_time: true }) }'
+does = 'CreateReminder { title: "Pagar la renta", when: Some(When { at: 2026-12-28T09:00:00Z, has_time: true }), repeats: None }'
 
 [[example]]
 say = "recuérdame el cumpleaños de Lea el 5 de enero"
-does = 'CreateReminder { title: "El cumpleaños de Lea", when: Some(When { at: 2027-01-05T09:00:00Z, has_time: false }) }'
+does = 'CreateReminder { title: "El cumpleaños de Lea", when: Some(When { at: 2027-01-05T09:00:00Z, has_time: false }), repeats: None }'
 
 [[example]]
 say = "agenda una junta con Pablo el viernes a las 4 y media"
-does = 'CreateEvent { title: "Junta con Pablo", start: 2027-01-01T16:30:00Z, end: 2027-01-01T17:30:00Z }'
+does = 'CreateEvent { title: "Junta con Pablo", start: 2027-01-01T16:30:00Z, end: 2027-01-01T17:30:00Z, repeats: None }'
 
 [[example]]
 say = "agenda una comida con Julia mañana al mediodía"
-does = 'CreateEvent { title: "Comida con Julia", start: 2026-12-26T12:00:00Z, end: 2026-12-26T13:00:00Z }'
+does = 'CreateEvent { title: "Comida con Julia", start: 2026-12-26T12:00:00Z, end: 2026-12-26T13:00:00Z, repeats: None }'
 
 [[example]]
 say = "agenda una llamada con el equipo mañana a las 4 y cuarto por 2 horas"
-does = 'CreateEvent { title: "Llamada con el equipo", start: 2026-12-26T16:15:00Z, end: 2026-12-26T18:15:00Z }'
+does = 'CreateEvent { title: "Llamada con el equipo", start: 2026-12-26T16:15:00Z, end: 2026-12-26T18:15:00Z, repeats: None }'
 
 [[example]]
 say = "temporizador de 10 minutos"
@@ -262,3 +262,11 @@ does = 'System { tool: Storage }'
 [[example]]
 say = "cuánta memoria uso"
 does = 'System { tool: Load }'
+
+[[example]]
+say = "recuérdame tomar agua cada día a las 9"
+does = 'CreateReminder { title: "Tomar agua", when: Some(When { at: 2026-12-26T09:00:00Z, has_time: true }), repeats: Some(Daily) }'
+
+[[example]]
+say = "agenda junta con Ana los martes a las 4"
+does = 'CreateEvent { title: "Junta con Ana", start: 2026-12-29T16:00:00Z, end: 2026-12-29T17:00:00Z, repeats: Some(Weekly) }'

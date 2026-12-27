@@ -71,7 +71,7 @@ public actor EventKitAgenda: AgendaStore {
     }
 
     /// Adds an event with a ten-minute alert.
-    public func createMeeting(title: String, start: Date, end: Date) throws {
+    public func createMeeting(title: String, start: Date, end: Date, repeats: Repeat?) throws {
         guard access(.calendar) == .granted else { throw AgendaError.accessDenied(.calendar) }
         guard let calendar = store.defaultCalendarForNewEvents else { throw AgendaError.noDestination(.calendar) }
         let event = EKEvent(eventStore: store)
@@ -79,12 +79,13 @@ public actor EventKitAgenda: AgendaStore {
         event.startDate = start
         event.endDate = end
         event.calendar = calendar
+        if let repeats { event.addRecurrenceRule(Self.rule(repeats)) }
         event.addAlarm(EKAlarm(relativeOffset: -10 * 60))
         try store.save(event, span: .thisEvent)
     }
 
     /// Adds a reminder, with an alert when it has a time.
-    public func createTodo(title: String, due: Date?, hasTime: Bool) throws {
+    public func createTodo(title: String, due: Date?, hasTime: Bool, repeats: Repeat?) throws {
         guard access(.reminders) == .granted else { throw AgendaError.accessDenied(.reminders) }
         guard let list = store.defaultCalendarForNewReminders() else { throw AgendaError.noDestination(.reminders) }
         let item = EKReminder(eventStore: store)
@@ -94,8 +95,23 @@ public actor EventKitAgenda: AgendaStore {
             let parts: Set<Calendar.Component> = hasTime ? [.year, .month, .day, .hour, .minute] : [.year, .month, .day]
             item.dueDateComponents = Calendar.current.dateComponents(parts, from: due)
             if hasTime { item.addAlarm(EKAlarm(absoluteDate: due)) }
+            if let repeats { item.addRecurrenceRule(Self.rule(repeats)) }
         }
         try store.save(item, commit: true)
+    }
+
+    static func rule(_ repeats: Repeat) -> EKRecurrenceRule {
+        switch repeats {
+        case .daily: EKRecurrenceRule(recurrenceWith: .daily, interval: 1, end: nil)
+        case .weekdays:
+            EKRecurrenceRule(
+                recurrenceWith: .weekly, interval: 1,
+                daysOfTheWeek: [.monday, .tuesday, .wednesday, .thursday, .friday].map { EKRecurrenceDayOfWeek($0) }, daysOfTheMonth: nil,
+                monthsOfTheYear: nil,
+                weeksOfTheYear: nil, daysOfTheYear: nil, setPositions: nil, end: nil)
+        case .weekly: EKRecurrenceRule(recurrenceWith: .weekly, interval: 1, end: nil)
+        case .monthly: EKRecurrenceRule(recurrenceWith: .monthly, interval: 1, end: nil)
+        }
     }
 
     /// Marks a reminder as done, or as pending again.

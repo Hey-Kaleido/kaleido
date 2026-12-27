@@ -1,5 +1,6 @@
 import AppKit
 import CoreAudio
+import EventKit
 import KaleidoCore
 import KaleidoPorts
 import SwiftUI
@@ -62,6 +63,12 @@ import Testing
     #expect(watcher.next() == CopiedText(text: "", isSecret: true))
     watcher.copy("plain")
     #expect(watcher.next() == CopiedText(text: "plain", isSecret: false) && watcher.next() == nil)
+}
+
+@Test func repetitionsBecomeCalendarRules() {
+    let rules = [Repeat.daily, .weekdays, .weekly, .monthly].map(EventKitAgenda.rule)
+    #expect(rules.map(\.frequency) == [.daily, .weekly, .weekly, .monthly] && rules.allSatisfy { $0.interval == 1 && $0.recurrenceEnd == nil })
+    #expect(rules[1].daysOfTheWeek?.map(\.dayOfTheWeek) == [.monday, .tuesday, .wednesday, .thursday, .friday])
 }
 
 @Test func theLoadIsMeasured() async throws {

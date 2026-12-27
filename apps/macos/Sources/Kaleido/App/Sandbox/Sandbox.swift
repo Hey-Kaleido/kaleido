@@ -95,11 +95,11 @@
             state.withLock { $0.meetings.filter { $0.start.date >= start && $0.start.date < end } }
         }
         func openTodos(dueBefore end: Date) async -> [Todo] { state.withLock { $0.todos } }
-        func createMeeting(title: String, start: Date, end: Date) async throws {
+        func createMeeting(title: String, start: Date, end: Date, repeats: Repeat?) async throws {
             let new = Meeting(id: title, title: title, start: start.timestamp, end: end.timestamp, isAllDay: false, joinUrl: nil)
             state.withLock { $0.meetings.append(new) }
         }
-        func createTodo(title: String, due: Date?, hasTime: Bool) async throws {
+        func createTodo(title: String, due: Date?, hasTime: Bool, repeats: Repeat?) async throws {
             state.withLock { $0.todos.append(Todo(id: title, title: title, due: due?.timestamp, hasTime: hasTime)) }
         }
         func setTodo(id: String, done: Bool) async throws { state.withLock { if done { $0.todos.removeAll { $0.id == id } } } }

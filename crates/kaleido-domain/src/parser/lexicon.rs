@@ -124,6 +124,9 @@ section!(Days {
     today: Phrases, tomorrow: Phrases, after_tomorrow: Phrases, lead: Phrases, after_weekday: Phrases, weekdays: Names<7>, months: Names<12>,
     dates: Phrases,
 });
+section!(Repeats {
+    daily: Phrases, weekdays: Phrases, weekly: Phrases, monthly: Phrases, parts: BareParts, every: Phrases, on: Phrases, many: Names<7>,
+});
 section!(merged Requests {
     polite, articles, ending, agenda, help, copied, clips, clips_question, microphone, wifi, bluetooth, turn_on, turn_off, call, leave_call, deafen,
     undeafen, load, listen, battery, storage, dark, light, screen_off, screenshot, mute, unmute, screen, record, stop_recording, read_screen,
@@ -188,6 +191,7 @@ pub(super) struct Grammar {
     pub(super) parts: Parts,
     pub(super) clock: Clock,
     pub(super) days: Days,
+    pub(super) repeats: Repeats,
     requests: Requests,
     themes: HashMap<Theme, Phrases>,
     widgets: HashMap<WidgetKind, Phrases>,
@@ -325,6 +329,7 @@ impl Grammar {
         self.parts.normalize();
         self.clock.normalize();
         self.days.normalize();
+        self.repeats.normalize();
         self.requests.normalize();
         self.math.normalize();
         self.units.normalize();

@@ -1,6 +1,6 @@
 //! Restates domain types for UniFFI so the domain never depends on it.
 use jiff::Timestamp;
-use kaleido_domain::{AppMatch, AppRole, Call, CallAction, LyricLine, Lyrics, Studio, StudioAction, ChatMessage, Theme, Wallpaper, WallpaperMoment, Widget, WidgetKind, VolumeChange, Clip, SpeechSettings, Appearance, SearchPlace, SystemTool, BrainProvider, BrainSettings, Reply, DayMosaic, Module, PieceKind, Notice, NoticeKind, MediaKind, MediaReading, Meeting, NowPlaying, Todo, AgentAsk, AgentDecision, AgentKind, AgentQuestion, AgentSession, AgentStatus, TimerState, AppRule, AwakeReason, AwakeSpan, AwakeState, Command, MissingDetail, MusicAction, PillFocus, Settings, When, WorkHours};
+use kaleido_domain::{AppMatch, AppRole, Call, CallAction, LyricLine, Lyrics, Studio, StudioAction, ChatMessage, Theme, Wallpaper, WallpaperMoment, Widget, WidgetKind, VolumeChange, Clip, SpeechSettings, Appearance, SearchPlace, SystemTool, BrainProvider, BrainSettings, Reply, DayMosaic, Module, PieceKind, Notice, NoticeKind, MediaKind, MediaReading, Meeting, NowPlaying, Todo, AgentAsk, AgentDecision, AgentKind, AgentQuestion, AgentSession, AgentStatus, TimerState, AppRule, AwakeReason, AwakeSpan, AwakeState, Command, MissingDetail, MusicAction, Repeat, PillFocus, Settings, When, WorkHours};
 
 uniffi::custom_type!(Timestamp, i64, {
     remote,
@@ -138,6 +138,14 @@ pub enum MusicAction {
 }
 
 #[uniffi::remote(Enum)]
+pub enum Repeat {
+    Daily,
+    Weekdays,
+    Weekly,
+    Monthly,
+}
+
+#[uniffi::remote(Enum)]
 pub enum MissingDetail {
     Title,
     Time,
@@ -145,8 +153,8 @@ pub enum MissingDetail {
 
 #[uniffi::remote(Enum)]
 pub enum Command {
-    CreateReminder { title: String, when: Option<When> },
-    CreateEvent { title: String, start: Timestamp, end: Timestamp },
+    CreateReminder { title: String, when: Option<When>, repeats: Option<Repeat> },
+    CreateEvent { title: String, start: Timestamp, end: Timestamp, repeats: Option<Repeat> },
     StartAwake { span: AwakeSpan },
     StopAwake,
     StartTimer { minutes: u32 },

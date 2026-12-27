@@ -32,6 +32,19 @@ pub enum MissingDetail {
     Time,
 }
 
+/// How often something happens again.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Repeat {
+    /// Every day.
+    Daily,
+    /// Monday to Friday.
+    Weekdays,
+    /// The same day of every week.
+    Weekly,
+    /// The same day of every month.
+    Monthly,
+}
+
 /// What the user asked for, before anything is executed.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Command {
@@ -41,6 +54,8 @@ pub enum Command {
         title: String,
         /// When it is due, if ever.
         when: Option<When>,
+        /// How often it comes back, if it does. Then `when` is the first time.
+        repeats: Option<Repeat>,
     },
     /// Add an event to the calendar.
     CreateEvent {
@@ -50,6 +65,8 @@ pub enum Command {
         start: Timestamp,
         /// When it ends.
         end: Timestamp,
+        /// How often it comes back, if it does. Then `start` is the first time.
+        repeats: Option<Repeat>,
     },
     /// Keep the computer awake.
     StartAwake {

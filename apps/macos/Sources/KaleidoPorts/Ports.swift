@@ -37,10 +37,10 @@ public protocol AgendaStore: Sendable {
     func meetings(from start: Date, to end: Date) async -> [Meeting]
     /// Unfinished reminders due before a date, earliest first. Empty without access.
     func openTodos(dueBefore end: Date) async -> [Todo]
-    /// Adds an event to the default calendar.
-    func createMeeting(title: String, start: Date, end: Date) async throws
-    /// Adds a reminder to the default list.
-    func createTodo(title: String, due: Date?, hasTime: Bool) async throws
+    /// Adds an event to the default calendar. When it repeats, `start` is the first time.
+    func createMeeting(title: String, start: Date, end: Date, repeats: Repeat?) async throws
+    /// Adds a reminder to the default list. When it repeats, `due` is the first time.
+    func createTodo(title: String, due: Date?, hasTime: Bool, repeats: Repeat?) async throws
     /// Marks a reminder as done, or as pending again.
     func setTodo(id: String, done: Bool) async throws
     /// Yields whenever another app or device changes the data.

@@ -94,6 +94,20 @@ weekdays = [["monday"], ["tuesday"], ["wednesday"], ["thursday"], ["friday"], ["
 months = [["january"], ["february"], ["march"], ["april"], ["may"], ["june"], ["july"], ["august"], ["september"], ["october"], ["november"], ["december"]]
 dates = ["{month} {day}", "on {month} {day}", "next {month} {day}", "on the {day}", "on the {day} of {month}"]
 
+[repeats]
+# Not "daily" alone: "send the daily report" happens once.
+daily = ["every day", "each day", "every single day"]
+weekdays = ["every weekday", "on weekdays", "monday to friday", "from monday to friday"]
+weekly = ["every week", "each week", "once a week"]
+monthly = ["every month", "each month", "once a month"]
+# "every morning"
+parts = { morning = ["every morning", "each morning"], afternoon = ["every afternoon", "each afternoon"], night = ["every evening", "every night", "each evening", "each night"] }
+# Before a day of the week: "every Monday".
+every = ["every", "each"]
+# Before one of `many`, which already say that it repeats: "on Mondays". Empty text means they may stand alone.
+on = ["", "on"]
+many = [["mondays"], ["tuesdays"], ["wednesdays"], ["thursdays"], ["fridays"], ["saturdays"], ["sundays"]]
+
 # Requests for the computer. Unless a comment says otherwise, a phrase may be anywhere in a short sentence.
 [requests]
 # Skipped at the start of any request.

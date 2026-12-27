@@ -188,9 +188,9 @@ fn command(id: &str, values: Vec<Value>) -> Option<Command> {
     let mut next = || values.next();
     match (id, next(), next(), next()) {
         ("EVENT", Some(Value::Moment(Some(when))), Some(Value::Number(minutes)), Some(Value::Text(title))) => {
-            Some(Command::CreateEvent { title, start: when.at, end: when.at.checked_add(i64::from(minutes).minutes()).ok()? })
+            Some(Command::CreateEvent { title, start: when.at, end: when.at.checked_add(i64::from(minutes).minutes()).ok()?, repeats: None })
         }
-        ("REMINDER", Some(Value::Moment(when)), Some(Value::Text(title)), _) => Some(Command::CreateReminder { title, when }),
+        ("REMINDER", Some(Value::Moment(when)), Some(Value::Text(title)), _) => Some(Command::CreateReminder { title, when, repeats: None }),
         ("TIMER", Some(Value::Number(minutes)), ..) => Some(Command::StartTimer { minutes }),
         ("STOP_TIMER", ..) => Some(Command::StopTimer),
         ("NOTE", Some(Value::Text(text)), ..) => system(SystemTool::CreateNote { text }),

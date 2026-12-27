@@ -377,11 +377,11 @@ final class AssistantModel {
 
     private func execute(_ command: Command) async throws -> Feedback {
         switch command {
-        case .createReminder(let title, let when):
-            try await day.add(todo: title, due: when?.at.date, hasTime: when?.hasTime ?? false)
+        case .createReminder(let title, let when, let repeats):
+            try await day.add(todo: title, due: when?.at.date, hasTime: when?.hasTime ?? false, repeats: repeats)
             return Feedback(text: String(localized: "Reminder saved."))
-        case .createEvent(let title, let start, let end):
-            try await day.add(meeting: title, start: start.date, end: end.date)
+        case .createEvent(let title, let start, let end, let repeats):
+            try await day.add(meeting: title, start: start.date, end: end.date, repeats: repeats)
             return Feedback(text: String(localized: "Event added to your calendar."))
         case .startAwake(let span):
             presence.start(span)

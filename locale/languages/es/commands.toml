@@ -78,6 +78,16 @@ weekdays = [["lunes"], ["martes"], ["miércoles"], ["jueves"], ["viernes"], ["s�
 months = [["enero"], ["febrero"], ["marzo"], ["abril"], ["mayo"], ["junio"], ["julio"], ["agosto"], ["septiembre"], ["octubre"], ["noviembre"], ["diciembre"]]
 dates = ["el {day} de {month}", "el día {day} de {month}", "el próximo {day} de {month}", "este {day} de {month}", "el día {day}", "este día {day}"]
 
+[repeats]
+daily = ["cada día", "todos los días", "diariamente", "a diario"]
+weekdays = ["entre semana", "de lunes a viernes", "todos los días entre semana"]
+weekly = ["cada semana", "todas las semanas", "semanalmente", "una vez a la semana", "una vez por semana"]
+monthly = ["cada mes", "todos los meses", "mensualmente", "una vez al mes"]
+parts = { morning = ["cada mañana", "todas las mañanas"], afternoon = ["cada tarde", "todas las tardes"], night = ["cada noche", "todas las noches"] }
+every = ["cada", "todos los"]
+on = ["los"]
+many = [["lunes"], ["martes"], ["miércoles"], ["jueves"], ["viernes"], ["sábados"], ["domingos"]]
+
 [requests]
 polite = ["oye", "hey", "kaleido", "por", "favor", "puedes", "podrías"]
 articles = ["el", "la", "los", "las", "app", "aplicación", "de", "a"]

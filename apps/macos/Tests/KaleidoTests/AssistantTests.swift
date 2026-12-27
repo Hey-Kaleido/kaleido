@@ -22,13 +22,17 @@ private final class QuietHost: SystemHost {
 private actor MemoryAgenda: AgendaStore {
     var granted = true
     private(set) var todos: [Todo] = []
+    private(set) var habits: [String: Repeat] = [:]
     init(granted: Bool = true) { self.granted = granted }
     func access(_ kind: AgendaKind) -> AccessState { granted ? .granted : .notAsked }
     func requestAccess(_ kind: AgendaKind) -> Bool { granted }
     func meetings(from start: Date, to end: Date) -> [Meeting] { [] }
     func openTodos(dueBefore end: Date) -> [Todo] { todos }
-    func createMeeting(title: String, start: Date, end: Date) {}
-    func createTodo(title: String, due: Date?, hasTime: Bool) { todos.append(Todo(id: title, title: title, due: due?.timestamp, hasTime: hasTime)) }
+    func createMeeting(title: String, start: Date, end: Date, repeats: Repeat?) {}
+    func createTodo(title: String, due: Date?, hasTime: Bool, repeats: Repeat?) {
+        habits[title] = repeats
+        todos.append(Todo(id: title, title: title, due: due?.timestamp, hasTime: hasTime))
+    }
     func setTodo(id: String, done: Bool) {}
     nonisolated func changes() -> AsyncStream<Void> { AsyncStream { $0.finish() } }
 }
@@ -203,7 +207,7 @@ private func assistant(
     let agenda = MemoryAgenda()
     let model = assistant(agenda, hearing: ["recuérdame", "recuérdame comprar leche"])
     await model.listen()
-    #expect(model.pending == .createReminder(title: "Comprar leche", when: nil))
+    #expect(model.pending == .createReminder(title: "Comprar leche", when: nil, repeats: nil))
     #expect(await agenda.todos.isEmpty)
     #expect(!model.isListening)
 }
@@ -318,6 +322,16 @@ private func assistant(
             #expect(isUnderstood, "\(language.code): \(phrase)")
         }
     }
+}
+
+/// A habit is a reminder that comes back, and it also waits for a yes.
+@Test func aHabitIsSavedAsARepeatingReminder() async {
+    let agenda = MemoryAgenda(), model = assistant(agenda)
+    model.input = "recuérdame tomar agua cada día a las 9"
+    await model.submit()
+    #expect(await agenda.habits.isEmpty)
+    await model.confirm()
+    #expect(await agenda.habits == ["Tomar agua": .daily])
 }
 
 /// The welcome writes its greeting by hand in every language.

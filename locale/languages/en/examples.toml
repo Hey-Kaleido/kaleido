@@ -1,31 +1,31 @@
 # Sentences and what each must do. The clock says Friday, December 25, 2026, 15:00.
 [[example]]
 say = "remind me to call Ana tomorrow at 10 am"
-does = 'CreateReminder { title: "Call Ana", when: Some(When { at: 2026-12-26T10:00:00Z, has_time: true }) }'
+does = 'CreateReminder { title: "Call Ana", when: Some(When { at: 2026-12-26T10:00:00Z, has_time: true }), repeats: None }'
 
 [[example]]
 say = "remind me to take out the cake in 20 minutes"
-does = 'CreateReminder { title: "Take out the cake", when: Some(When { at: 2026-12-25T15:20:00Z, has_time: true }) }'
+does = 'CreateReminder { title: "Take out the cake", when: Some(When { at: 2026-12-25T15:20:00Z, has_time: true }), repeats: None }'
 
 [[example]]
 say = "remind me to pay the rent monday morning"
-does = 'CreateReminder { title: "Pay the rent", when: Some(When { at: 2026-12-28T09:00:00Z, has_time: true }) }'
+does = 'CreateReminder { title: "Pay the rent", when: Some(When { at: 2026-12-28T09:00:00Z, has_time: true }), repeats: None }'
 
 [[example]]
 say = "remind me about Lea's birthday on January 5"
-does = '''CreateReminder { title: "Lea's birthday", when: Some(When { at: 2027-01-05T09:00:00Z, has_time: false }) }'''
+does = '''CreateReminder { title: "Lea's birthday", when: Some(When { at: 2027-01-05T09:00:00Z, has_time: false }), repeats: None }'''
 
 [[example]]
 say = "schedule a meeting with Paul friday at 4:30 pm"
-does = 'CreateEvent { title: "Meeting with Paul", start: 2027-01-01T16:30:00Z, end: 2027-01-01T17:30:00Z }'
+does = 'CreateEvent { title: "Meeting with Paul", start: 2027-01-01T16:30:00Z, end: 2027-01-01T17:30:00Z, repeats: None }'
 
 [[example]]
 say = "schedule lunch with Julie tomorrow at noon"
-does = 'CreateEvent { title: "Lunch with Julie", start: 2026-12-26T12:00:00Z, end: 2026-12-26T13:00:00Z }'
+does = 'CreateEvent { title: "Lunch with Julie", start: 2026-12-26T12:00:00Z, end: 2026-12-26T13:00:00Z, repeats: None }'
 
 [[example]]
 say = "schedule a call with the team tomorrow at half past 4 for 2 hours"
-does = 'CreateEvent { title: "Call with the team", start: 2026-12-26T16:30:00Z, end: 2026-12-26T18:30:00Z }'
+does = 'CreateEvent { title: "Call with the team", start: 2026-12-26T16:30:00Z, end: 2026-12-26T18:30:00Z, repeats: None }'
 
 [[example]]
 say = "timer for 10 minutes"
@@ -262,3 +262,11 @@ does = 'System { tool: Storage }'
 [[example]]
 say = "how much memory am I using"
 does = 'System { tool: Load }'
+
+[[example]]
+say = "remind me to drink water every day at 5 pm"
+does = 'CreateReminder { title: "Drink water", when: Some(When { at: 2026-12-25T17:00:00Z, has_time: true }), repeats: Some(Daily) }'
+
+[[example]]
+say = "remind me to water the plants on mondays"
+does = 'CreateReminder { title: "Water the plants", when: Some(When { at: 2026-12-28T09:00:00Z, has_time: false }), repeats: Some(Weekly) }'

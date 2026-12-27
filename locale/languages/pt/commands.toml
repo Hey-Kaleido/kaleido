@@ -84,6 +84,19 @@ weekdays = [
 months = [["janeiro"], ["fevereiro"], ["março"], ["abril"], ["maio"], ["junho"], ["julho"], ["agosto"], ["setembro"], ["outubro"], ["novembro"], ["dezembro"]]
 dates = ["dia {day} de {month}", "no dia {day} de {month}", "em {day} de {month}", "{day} de {month}", "dia {day}", "no dia {day}"]
 
+[repeats]
+daily = ["todo dia", "todos os dias", "cada dia", "diariamente"]
+weekdays = ["dias úteis", "em dias úteis", "nos dias úteis", "todo dia útil", "de segunda a sexta", "de segunda à sexta"]
+weekly = ["toda semana", "todas as semanas", "cada semana", "uma vez por semana"]
+monthly = ["todo mês", "todos os meses", "cada mês", "uma vez por mês"]
+parts = { morning = ["toda manhã", "todas as manhãs"], afternoon = ["toda tarde", "todas as tardes"], night = ["toda noite", "todas as noites"] }
+every = ["toda", "todo", "cada", "todas as", "todos os"]
+on = ["às", "nas", "aos", "nos"]
+many = [
+  ["segundas", "segundas-feiras", "segundas feiras"], ["terças", "terças-feiras", "terças feiras"], ["quartas", "quartas-feiras", "quartas feiras"],
+  ["quintas", "quintas-feiras", "quintas feiras"], ["sextas", "sextas-feiras", "sextas feiras"], ["sábados"], ["domingos"],
+]
+
 [requests]
 polite = ["oi", "olá", "ei", "kaleido", "por favor", "você", "pode", "poderia"]
 articles = ["o", "a", "os", "as", "app", "aplicativo", "de", "do", "da"]

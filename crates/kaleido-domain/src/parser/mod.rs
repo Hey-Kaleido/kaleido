@@ -7,8 +7,8 @@ pub(crate) mod lexicon;
 mod panels;
 pub(crate) mod tools;
 
-use crate::{AwakeSpan, Command, MissingDetail, When};
-use jiff::{ToSpan, ZonedDateTime, civil::Date};
+use crate::{AwakeSpan, Command, MissingDetail, Repeat, When};
+use jiff::{ToSpan, ZonedDateTime, civil::{Date, Weekday}};
 use lexicon::{Phrases, elided, lexicon};
 use std::cmp::Reverse;
 use unicode_normalization::UnicodeNormalization;
@@ -43,6 +43,7 @@ struct Slots {
     time: Option<ClockTime>,
     part: Option<DayPart>,
     duration: Option<i64>,
+    repeats: Option<Repeat>,
 }
 
 const POMODORO_MINUTES: i64 = 25;
@@ -80,18 +81,18 @@ fn reminder_from(title: String, slots: &Slots, now: &ZonedDateTime) -> Command {
     if title.is_empty() {
         return Command::Incomplete { missing: MissingDetail::Title };
     }
-    Command::CreateReminder { title, when: resolve(slots, now) }
+    Command::CreateReminder { title, when: first_time(slots, now), repeats: slots.repeats }
 }
 
 fn event_from(title: String, slots: &Slots, now: &ZonedDateTime) -> Command {
     if title.is_empty() {
         return Command::Incomplete { missing: MissingDetail::Title };
     }
-    let Some(start) = resolve(slots, now).filter(|when| when.has_time) else {
+    let Some(start) = first_time(slots, now).filter(|when| when.has_time) else {
         return Command::Incomplete { missing: MissingDetail::Time };
     };
     match start.at.checked_add(slots.duration.unwrap_or(DEFAULT_EVENT_MINUTES).minutes()) {
-        Ok(end) => Command::CreateEvent { title, start: start.at, end },
+        Ok(end) => Command::CreateEvent { title, start: start.at, end, repeats: slots.repeats },
         Err(_) => Command::Unknown,
     }
 }
@@ -106,6 +107,28 @@ fn next_date(today: Date, day: i8, month: Option<i8>) -> Option<Date> {
             .filter_map(|first| Date::new(first.year(), first.month(), day).ok())
             .find(|date| *date >= today),
     }
+}
+
+/// When it happens, or the first time when it repeats: today counts unless its hour is gone.
+fn first_time(slots: &Slots, now: &ZonedDateTime) -> Option<When> {
+    let when = resolve(slots, now);
+    let Some(repeats) = slots.repeats else { return when };
+    let (mut at, has_time) = match when {
+        Some(when) => (when.at.to_zoned_datetime(now.time_zone().clone()), when.has_time),
+        None => (now.date().at(DEFAULT_REMINDER_HOUR, 0, 0, 0).to_zoned_datetime(now.time_zone().clone()).ok()?, false),
+    };
+    if has_time && at <= *now {
+        let step = match repeats {
+            Repeat::Daily | Repeat::Weekdays => 1.day(),
+            Repeat::Weekly => 1.week(),
+            Repeat::Monthly => 1.month(),
+        };
+        at = at.checked_add(step).ok()?;
+    }
+    while repeats == Repeat::Weekdays && matches!(at.weekday(), Weekday::Saturday | Weekday::Sunday) {
+        at = at.tomorrow().ok()?;
+    }
+    Some(When { at: at.timestamp(), has_time })
 }
 
 fn resolve(slots: &Slots, now: &ZonedDateTime) -> Option<When> {
@@ -136,8 +159,8 @@ fn resolve(slots: &Slots, now: &ZonedDateTime) -> Option<When> {
     };
 
     let day = slots.day.unwrap_or(today);
-    // An ambiguous "a las 4" today means the next 4 o'clock on the dial.
-    if !time.exact && slots.part.is_none() && day == today {
+    // An ambiguous "a las 4" today means the next 4 o'clock on the dial, but a habit keeps waking hours.
+    if slots.repeats.is_none() && !time.exact && slots.part.is_none() && day == today {
         let base = time.hour % 12;
         for hour in [base, base + 12] {
             if let Some(when) = at(today, hour, time.minute).filter(|when| when > now) {

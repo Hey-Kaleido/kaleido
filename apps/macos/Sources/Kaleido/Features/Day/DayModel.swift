@@ -72,16 +72,16 @@ final class DayModel {
     }
 
     /// Saves a reminder.
-    func add(todo title: String, due: Date?, hasTime: Bool) async throws {
+    func add(todo title: String, due: Date?, hasTime: Bool, repeats: Repeat?) async throws {
         guard await allow(.reminders) else { throw AgendaError.accessDenied(.reminders) }
-        try await store.createTodo(title: title, due: due, hasTime: hasTime)
+        try await store.createTodo(title: title, due: due, hasTime: hasTime, repeats: repeats)
         await reload()
     }
 
     /// Saves an event.
-    func add(meeting title: String, start: Date, end: Date) async throws {
+    func add(meeting title: String, start: Date, end: Date, repeats: Repeat?) async throws {
         guard await allow(.calendar) else { throw AgendaError.accessDenied(.calendar) }
-        try await store.createMeeting(title: title, start: start, end: end)
+        try await store.createMeeting(title: title, start: start, end: end, repeats: repeats)
         await reload()
     }
 

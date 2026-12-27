@@ -199,21 +199,32 @@ private struct ConfirmCard: View {
 
     private var title: String {
         switch command {
-        case .createReminder(let title, _), .createEvent(let title, _, _), .system(.createNote(let title)), .system(.quitApp(let title, _)),
+        case .createReminder(let title, _, _), .createEvent(let title, _, _, _), .system(.createNote(let title)), .system(.quitApp(let title, _)),
             .system(.runShortcut(let title)):
             title
         default: ""
         }
     }
 
+    private func again(_ repeats: Repeat?) -> String {
+        switch repeats {
+        case nil: ""
+        case .daily: " · " + String(localized: "Every day")
+        case .weekdays: " · " + String(localized: "Monday to Friday")
+        case .weekly: " · " + String(localized: "Every week")
+        case .monthly: " · " + String(localized: "Every month")
+        }
+    }
+
     private var detail: String {
         let day = Date.FormatStyle.dateTime.weekday(.wide).day().month(.wide)
         switch command {
-        case .createReminder(_, let when?):
-            return when.at.date.formatted(when.hasTime ? day.hour().minute() : day).capitalizedFirst
+        case .createReminder(_, let when?, let repeats):
+            return when.at.date.formatted(when.hasTime ? day.hour().minute() : day).capitalizedFirst + again(repeats)
         case .createReminder: return String(localized: "No date")
-        case .createEvent(_, let start, let end):
+        case .createEvent(_, let start, let end, let repeats):
             return start.date.formatted(day).capitalizedFirst + ", " + (start.date..<end.date).formatted(date: .omitted, time: .shortened)
+                + again(repeats)
         case .system(.createNote): return String(localized: "New note in Notes")
         case .system(.quitApp): return String(localized: "The app may ask you to save first")
         case .system(.runShortcut): return String(localized: "Runs what you made in Shortcuts")

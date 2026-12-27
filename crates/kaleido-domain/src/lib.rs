@@ -55,7 +55,7 @@ pub use brain::{BrainProvider, BrainSettings, Conversation, Prompt, Reply, Turn}
 pub use call::{Call, CallAction};
 pub use chat::{ChatEvent, ChatLog, ChatMessage, chat_channel};
 pub use clips::{Clip, Clips};
-pub use command::{Command, MissingDetail, MusicAction, When};
+pub use command::{Command, MissingDetail, MusicAction, Repeat, When};
 pub use desktop::{Wallpaper, WallpaperMoment, Widget, WidgetKind, move_widget, wallpaper_moves, with_widget};
 pub use focus::{PillFocus, PillInputs, pill_focus};
 pub use journal::{DayMosaic, Journal, PieceKind};

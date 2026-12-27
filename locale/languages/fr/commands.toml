@@ -85,6 +85,16 @@ weekdays = [["lundi"], ["mardi"], ["mercredi"], ["jeudi"], ["vendredi"], ["samed
 months = [["janvier"], ["février"], ["mars"], ["avril"], ["mai"], ["juin"], ["juillet"], ["août"], ["septembre"], ["octobre"], ["novembre"], ["décembre"]]
 dates = ["le {day} {month}", "{day} {month}", "le {day}"]
 
+[repeats]
+daily = ["chaque jour", "tous les jours", "quotidiennement"]
+weekdays = ["en semaine", "du lundi au vendredi", "tous les jours de la semaine"]
+weekly = ["chaque semaine", "toutes les semaines", "une fois par semaine"]
+monthly = ["chaque mois", "tous les mois", "une fois par mois"]
+parts = { morning = ["chaque matin", "tous les matins"], afternoon = ["chaque après-midi", "tous les après-midi", "tous les après-midis"], night = ["chaque soir", "tous les soirs"] }
+every = ["chaque", "tous les"]
+on = ["les"]
+many = [["lundis"], ["mardis"], ["mercredis"], ["jeudis"], ["vendredis"], ["samedis"], ["dimanches"]]
+
 [requests]
 polite = ["salut", "bonjour", "dis", "kaleido", "s'il te plaît", "s'il vous plaît", "peux-tu", "peux tu", "tu peux", "pourrais-tu", "tu pourrais"]
 articles = ["le", "la", "les", "l'", "app", "appli", "application", "de", "du", "d'", "à", "au"]

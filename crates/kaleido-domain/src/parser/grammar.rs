@@ -4,7 +4,7 @@ use super::{
     ClockTime, DayPart, POMODORO_MINUTES, Slots, Token, awake_span_from, count_words, event_from, next_date, reminder_from, split_meridiem, title_from,
     tokenize,
 };
-use crate::{Command, MusicAction};
+use crate::{Command, MusicAction, Repeat};
 use jiff::{ToSpan, ZonedDateTime, civil::{Date, Weekday}};
 
 const DAY: i64 = 24 * 60;
@@ -75,7 +75,8 @@ impl Grammar {
         while at < tokens.len() {
             let words = norms(&tokens[at..]);
             let used = self
-                .offset(&words, &mut slots)
+                .repeat(&words, &mut slots, now)
+                .or_else(|| self.offset(&words, &mut slots))
                 .or_else(|| self.duration(&words, &mut slots))
                 .or_else(|| self.part(&words, &mut slots))
                 .or_else(|| self.time(&words, &mut slots))
@@ -86,6 +87,32 @@ impl Grammar {
             }
         }
         slots
+    }
+
+    /// Reads "every day", "every morning", "every Monday" or "on Mondays".
+    fn repeat(&self, words: &[&str], slots: &mut Slots, now: &ZonedDateTime) -> Option<usize> {
+        let said = &self.repeats;
+        let spans = [
+            (&said.daily, Repeat::Daily), (&said.weekdays, Repeat::Weekdays), (&said.weekly, Repeat::Weekly), (&said.monthly, Repeat::Monthly),
+        ];
+        let span = spans.into_iter().filter_map(|(phrases, repeats)| Some((repeats, phrases.start(words)?))).max_by_key(|(_, used)| *used);
+        if let Some((repeats, used)) = span {
+            slots.repeats = Some(repeats);
+            return Some(used);
+        }
+        let parts = &said.parts;
+        if let Some((part, used)) = longest([(&parts.morning, DayPart::Morning), (&parts.afternoon, DayPart::Afternoon), (&parts.night, DayPart::Night)], words) {
+            (slots.repeats, slots.part) = (Some(Repeat::Daily), Some(part));
+            return Some(used);
+        }
+        let after = |lead: usize, names: &super::lexicon::Names<7>| names.start(&words[lead..]).map(|(index, count)| (index, lead + count));
+        let every = said.every.start(words).and_then(|lead| after(lead, &said.many).or_else(|| after(lead, &self.days.weekdays)));
+        let (index, used) = every.or_else(|| after(said.on.start(words)?, &said.many)).or_else(|| after(0, &said.many).filter(|_| said.on.has("")))?;
+        let (target, today) = (Weekday::from_monday_zero_offset(index as i8).ok()?, now.date());
+        // Today may be the first one; a gone hour is moved a week later.
+        slots.day = Some(if today.weekday() == target { today } else { today.nth_weekday(1, target).ok()? });
+        slots.repeats = Some(Repeat::Weekly);
+        Some(used + self.bare_part(&words[used..], slots))
     }
 
     /// Reads "half an hour", "2 hours and a half" or "20min". Returns minutes and words used.
