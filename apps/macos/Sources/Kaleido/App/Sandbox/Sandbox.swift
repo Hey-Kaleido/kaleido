@@ -21,7 +21,8 @@
         static var adapters: Adapters {
             Adapters(
                 storage: storage(), agenda: SampleAgenda(), player: player, voice: SampleVoice(), speech: SampleSpeech(),
-                clipboard: SampleClipboard(), recorder: SampleRecorder(), lyrics: { _ in sampleLyrics }, secrets: SampleSecrets())
+                clipboard: SampleClipboard(), recorder: SampleRecorder(), lyrics: { _ in sampleLyrics },
+                mixer: SampleMixer(), chat: { SampleChat(listener: $1) }, secrets: SampleSecrets())
         }
 
         /// Invented words that fit the invented song.
@@ -41,7 +42,7 @@
             guard let samples = UserDefaults(suiteName: suite) else { return .standard }
             samples.removePersistentDomain(forName: suite)
             samples.set(
-                #"{"name":"\#(say("Sofia", "Sofía"))","sounds":false,"daily_brief":false,"awake_shortcut":false,"keeps_clips":true,"shows_lyrics":true}"#,
+                #"{"name":"\#(say("Sofia", "Sofía"))","sounds":false,"daily_brief":false,"awake_shortcut":false,"keeps_clips":true,"shows_lyrics":true,"chat_channel":"marea_norte"}"#,
                 forKey: "settings.v1")
             samples.set(journal, forKey: "journal.v1")
             return samples
@@ -213,6 +214,36 @@
         var onEnd: ((Result<URL, any Error>) -> Void)?
         func start() async throws -> Bool { true }
         func stop() async { onEnd?(.success(URL(filePath: "/etc/hosts"))) }
+    }
+
+    /// Three apps that make no sound.
+    final class SampleMixer: SoundMixer {
+        let apps = [(Sandbox.say("Music", "Música"), "com.apple.Music"), ("Podcasts", "com.apple.podcasts"), ("Safari", "com.apple.Safari")].map {
+            name, id in
+            SoundingApp(id: id, name: name, url: NSWorkspace.shared.urlForApplication(withBundleIdentifier: id))
+        }
+        let outputs = [
+            SoundOutput(id: "1", name: Sandbox.say("MacBook Pro Speakers", "Bocinas (MacBook Pro)")),
+            SoundOutput(id: "2", name: Sandbox.say("Headphones", "Audífonos")),
+        ]
+        private(set) var output: String? = "1"
+        func use(output: String) { self.output = output }
+        func set(volume: Double, for app: String) async {}
+        func refresh() {}
+    }
+
+    /// An invented chat.
+    final class SampleChat {
+        init(listener: any ChatListener) {
+            let lines = [
+                ("Vera", 0xFFA9D6, Sandbox.say("that cover came out great", "esa portada quedó increíble")),
+                ("kiwi_dev", 0x35D07F, Sandbox.say("what font is that?", "¿qué fuente es esa?")),
+                ("Tomás", 0x4CB4FF, Sandbox.say("first time catching it live!", "¡primera vez que llego en vivo!")),
+                ("lofi_lu", 0xFFC21A, "GG"),
+            ]
+            listener.chatChanged(
+                messages: lines.map { ChatMessage(id: $0.0, login: $0.0, author: $0.0, color: UInt32($0.1), text: $0.2) })
+        }
     }
 
     /// Never touches the user's Keychain.

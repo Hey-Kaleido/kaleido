@@ -102,6 +102,20 @@ private final class FakeRecorder: ScreenRecorder {
     }
 }
 
+private final class FakeMixer: SoundMixer {
+    let apps = [SoundingApp(id: "a", name: "Spotify", url: nil), SoundingApp(id: "b", name: "Safari", url: nil)]
+    let outputs: [SoundOutput] = []
+    let output: String? = nil
+    var isSilent = false
+    private(set) var volumes: [String: Double] = [:]
+    func use(output: String) {}
+    func set(volume: Double, for app: String) async throws {
+        if isSilent { throw MixerError.nothingHeard }
+        volumes[app] = volume
+    }
+    func refresh() {}
+}
+
 private final class MemorySecrets: SecretStore, @unchecked Sendable {
     var items: [String: String] = [:]
     func contains(_ name: String) -> Bool { items[name] != nil }
@@ -114,7 +128,7 @@ private func assistant(_ agenda: MemoryAgenda, hearing words: [String] = []) -> 
 
 private func assistant(
     _ agenda: MemoryAgenda, voice: ScriptedVoice, tools: FakeTools = FakeTools(), speech output: QuietVoice? = nil,
-    recorder: FakeRecorder = FakeRecorder()
+    recorder: FakeRecorder = FakeRecorder(), mixer: FakeMixer = FakeMixer()
 )
     -> AssistantModel
 {
@@ -127,7 +141,8 @@ private func assistant(
         timer: TimerModel(core: core), brain: BrainModel(core: core, presence: presence, secrets: MemorySecrets()), tools: tools, copied: { nil },
         voice: voice, speech: SpeechModel(core: core, presence: presence, music: music, output: output ?? QuietVoice()),
         calls: CallModel(core: core, presence: presence, secrets: MemorySecrets()), recording: RecordingModel(recorder: recorder),
-        studio: StudioModel(presence: presence, secrets: MemorySecrets()))
+        studio: StudioModel(presence: presence, secrets: MemorySecrets()), mixer: MixerModel(mixer: mixer),
+        chat: ChatModel(presence: presence) { _, _ in NSObject() })
 }
 
 @Test func nothingIsWrittenBeforeConfirming() async {
@@ -417,4 +432,50 @@ private func assistant(
         #expect(model.line(at: 6) == 1 && model.line(at: 0) == nil)
     }
     #expect(asked.withLock { $0 } == 2)
+}
+
+@Test func oneAppChangesItsVolumeAndAFailureLeavesItAsItWas() async {
+    let mixer = FakeMixer()
+    let model = assistant(MemoryAgenda(), voice: ScriptedVoice(), mixer: mixer)
+    model.input = "baja Spotify al 30%"
+    await model.submit()
+    #expect(mixer.volumes == ["a": 0.3])
+    model.input = "mute Safari"
+    await model.submit()
+    #expect(mixer.volumes == ["a": 0.3, "b": 0])
+    model.input = "mute Podcasts"
+    await model.submit()
+    #expect(model.feedback?.isProblem == true && mixer.volumes.count == 2)
+    mixer.isSilent = true
+    let panel = MixerModel(mixer: mixer)
+    await panel.set(20, for: mixer.apps[0])
+    #expect(panel.volume(of: mixer.apps[0]) == 100 && panel.problem != nil)
+}
+
+@Test func theChatIsReadOnlyWhileItIsOnScreen() async throws {
+    let presence = PresenceModel(core: KaleidoCore(host: QuietHost()))
+    let line = ChatMessage(id: "1", login: "ana", author: "Ana", color: 0, text: "hi")
+    var asked: [String] = []
+    let chat = ChatModel(presence: presence) { channel, listener in
+        asked.append(channel)
+        listener.chatChanged(messages: [line])
+        return NSObject()
+    }
+    chat.tick(isLive: true)
+    #expect(!chat.isOpen && chat.show(true) != nil)
+    #expect(!chat.use(channel: "not a channel") && chat.use(channel: "https://twitch.tv/Someone"))
+    chat.tick(isLive: false)
+    #expect(asked.isEmpty)
+    chat.tick(isLive: true)
+    for _ in 0..<100 where chat.messages.isEmpty { try await Task.sleep(for: .milliseconds(10)) }
+    #expect(asked == ["someone"] && chat.messages == [line] && chat.link == .on)
+    chat.tick(isLive: false)
+    #expect(!chat.isOpen && chat.messages.isEmpty && chat.link == .off)
+}
+
+@Test func aThemeIsChosenByAskingForIt() async {
+    let model = assistant(MemoryAgenda())
+    model.input = "pon el tema océano"
+    await model.submit()
+    #expect(model.feedback?.isProblem == false)
 }

@@ -89,6 +89,7 @@ struct HelpCard: View {
                 }
             }
         }
+        .scrollIndicators(.never)
         .frame(height: Self.tallest)
         .clipShape(.rect(cornerRadius: Metrics.cardRadius, style: .continuous))
     }
@@ -155,6 +156,15 @@ struct Ability {
         Ability(
             symbol: "quote.bubble", color: Palette.blush, name: String(localized: "Words of the song"),
             example: String(localized: "Show the lyrics")),
+        Ability(
+            symbol: "slider.vertical.3", color: Palette.blush, name: String(localized: "Volume of each app"),
+            example: String(localized: "Open the volume mixer")),
+        Ability(
+            symbol: "bubble.left.and.text.bubble.right", color: Palette.ember, name: String(localized: "Chat of your Twitch stream"),
+            example: String(localized: "Show the Twitch chat")),
+        Ability(
+            symbol: "paintpalette", color: Palette.sky, name: String(localized: "Color of the island"),
+            example: String(localized: "Use the ocean theme")),
         Ability(
             symbol: "envelope", color: Palette.sky, name: String(localized: "Mail drafts"),
             example: String(localized: "Write an email saying I am running late")),

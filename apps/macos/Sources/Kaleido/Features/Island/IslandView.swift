@@ -65,7 +65,7 @@ struct IslandView: View {
             }
         }
         .padding(.horizontal, Metrics.shoulder)
-        .background(shape.fill(.black))
+        .background { ThemeFill(shape: shape, theme: model.presence.settings.theme, isOpen: island.isExpanded) }
         .clipShape(shape)
         .background {
             if talksHere && island.isExpanded || model.assistant.isThinking {
@@ -253,6 +253,7 @@ private struct ExpandedIsland: View {
                 NoticeStrip(model: model.notices, ask: hiddenAsk, open: model.island.show).transition(.blurReplace)
             }
             if isOnAir { RecordingStrip(recording: model.recording, studio: model.studio).transition(.blurReplace) }
+            if model.chat.isOpen { ChatStrip(model: model.chat).transition(.blurReplace) }
             if let call = model.calls.call { CallStrip(model: model.calls, call: call).transition(.blurReplace) }
             if hasShelf { ShelfStrip(model: model.shelf).transition(.blurReplace) }
             page
@@ -261,6 +262,7 @@ private struct ExpandedIsland: View {
         }
         .animation(Motion.expand, value: hasStrip)
         .animation(Motion.expand, value: isOnAir)
+        .animation(Motion.expand, value: model.chat.isOpen)
         .animation(Motion.expand, value: model.calls.call == nil)
         .animation(Motion.expand, value: hasShelf)
         .foregroundStyle(.white)
@@ -280,7 +282,7 @@ private struct ExpandedIsland: View {
             AssistantView(
                 model: model.assistant, agents: model.agents, clips: model.clips, mood: model.mood, gaze: model.island.gaze, namespace: namespace)
         case .day: DayView(model: model.day, week: model.week, name: model.presence.settings.name)
-        case .music: MusicView(model: model.music, lyrics: model.lyrics)
+        case .music: MusicView(model: model.music, lyrics: model.lyrics, mixer: model.mixer)
         case .timer: TimerView(model: model.timer)
         case .presence: PresenceView(model: model.presence)
         case .agents: AgentsView(model: model.agents)

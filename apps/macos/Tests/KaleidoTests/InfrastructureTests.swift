@@ -1,4 +1,5 @@
 import AppKit
+import CoreAudio
 import KaleidoCore
 import KaleidoPorts
 import SwiftUI
@@ -118,4 +119,30 @@ func theSpokenLanguageWins(english: (String, Double), spanish: (String, Double),
     #expect(SystemScreenRecorder.fitted(CGSize(width: 1501, height: 801), scale: 2) == CGSize(width: 3002, height: 1602))
     let wide = SystemScreenRecorder.fitted(CGSize(width: 3440, height: 1440), scale: 2)
     #expect(wide.width == 4096 && wide.height == 1714)
+}
+
+@Test func aTapKeepsEachSideAndFollowsTheVolume() {
+    var input: [Float] = [1, -1, 1, -1], stereo = [Float](repeating: 9, count: 4), mono = [Float](repeating: 9, count: 2)
+    func play(_ input: inout [Float], into output: inout [Float], channels: UInt32, from: Float, to: Float) -> Bool {
+        let size = UInt32(MemoryLayout<Float>.size)
+        return input.withUnsafeMutableBytes { source in
+            output.withUnsafeMutableBytes { target in
+                var list = AudioBufferList(
+                    mNumberBuffers: 1,
+                    mBuffers: AudioBuffer(mNumberChannels: channels, mDataByteSize: UInt32(target.count), mData: target.baseAddress))
+                #expect(target.count % Int(size * channels) == 0)
+                return withUnsafeMutablePointer(to: &list) {
+                    AppTap.mix(
+                        AudioBuffer(mNumberChannels: 2, mDataByteSize: UInt32(source.count), mData: source.baseAddress),
+                        into: UnsafeMutableAudioBufferListPointer($0), from: from, to: to)
+                }
+            }
+        }
+    }
+    #expect(play(&input, into: &stereo, channels: 2, from: 0, to: 1))
+    #expect(stereo == [0.5, -0.5, 1, -1])
+    #expect(play(&input, into: &mono, channels: 1, from: 1, to: 1))
+    #expect(mono == [0, 0])
+    var silence = [Float](repeating: 0, count: 4)
+    #expect(!play(&silence, into: &stereo, channels: 2, from: 1, to: 1))
 }

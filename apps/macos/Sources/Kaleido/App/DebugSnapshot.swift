@@ -145,7 +145,26 @@
             model.island.show(.music)
             try? await Task.sleep(for: .seconds(3))
             save(controller.contentView, folder, "49-lyrics")
+            model.lyrics.isOpen = false
+            model.mixer.isOpen = true
+            if model.mixer.apps.count > 2 {
+                await model.mixer.set(40, for: model.mixer.apps[0])
+                await model.mixer.set(0, for: model.mixer.apps[2])
+            }
+            try? await Task.sleep(for: .seconds(1.5))
+            save(controller.contentView, folder, "49-mixer")
+            model.mixer.isOpen = false
             Sandbox.player.set(playing: false)
+            model.studio.pretend(Studio(isRecording: false, isLive: true))
+            model.island.show(.assistant)
+            for theme in allThemes() {
+                model.presence.settings.theme = theme
+                try? await Task.sleep(for: .seconds(1.6))
+                save(controller.contentView, folder, "49-chat-\(theme)")
+            }
+            model.presence.settings.theme = .black
+            model.studio.pretend(Studio(isRecording: false, isLive: false))
+            _ = model.chat.show(false)
         }
 
         private static func captureSettings(_ model: AppModel, _ folder: URL) async {

@@ -4,6 +4,9 @@
     "": {
       "shouldTranslate": false
     },
+    "%@  %@": {
+      "shouldTranslate": false
+    },
     "%@ copied.": {
       "localizations": {
         "es": {
@@ -676,6 +679,16 @@
         }
       }
     },
+    "Black": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Negro"
+          }
+        }
+      }
+    },
     "Calculate and convert": {
       "localizations": {
         "es": {
@@ -742,6 +755,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cancelar"
+          }
+        }
+      }
+    },
+    "Chat of your Twitch stream": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chat de tu directo en Twitch"
           }
         }
       }
@@ -892,6 +915,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Contraído"
+          }
+        }
+      }
+    },
+    "Color of the island": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Color de la isla"
+          }
+        }
+      }
+    },
+    "Color of the open island": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Color de la isla abierta"
           }
         }
       }
@@ -1286,6 +1329,16 @@
         }
       }
     },
+    "Dusk": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atardecer"
+          }
+        }
+      }
+    },
     "Edit": {
       "localizations": {
         "es": {
@@ -1426,6 +1479,16 @@
         }
       }
     },
+    "Forest": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bosque"
+          }
+        }
+      }
+    },
     "Forget": {
       "localizations": {
         "es": {
@@ -1536,6 +1599,16 @@
         }
       }
     },
+    "Graphite": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grafito"
+          }
+        }
+      }
+    },
     "Greet me with my day, once a day": {
       "localizations": {
         "es": {
@@ -1602,6 +1675,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aquí está tu día."
+          }
+        }
+      }
+    },
+    "Hide the chat": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ocultar el chat"
           }
         }
       }
@@ -2056,6 +2139,16 @@
         }
       }
     },
+    "Muted": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Silencio"
+          }
+        }
+      }
+    },
     "My week in Kaleido": {
       "localizations": {
         "es": {
@@ -2072,6 +2165,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mi horario laboral"
+          }
+        }
+      }
+    },
+    "Name or link": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nombre o enlace"
           }
         }
       }
@@ -2136,6 +2239,16 @@
         }
       }
     },
+    "No app is making sound.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ninguna app está sonando."
+          }
+        }
+      }
+    },
     "No compatible agents are installed on this Mac.": {
       "localizations": {
         "es": {
@@ -2186,12 +2299,32 @@
         }
       }
     },
+    "No sound arrived from %@. Play something in it, and allow Kaleido in System Settings, Privacy & Security, Screen & System Audio Recording.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No llegó sonido de %@. Reproduce algo ahí y permite a Kaleido en Ajustes del Sistema, Privacidad y seguridad, Grabación de pantalla y audio del sistema."
+          }
+        }
+      }
+    },
     "Nobody has written these words down yet.": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
             "value": "Nadie ha escrito esta letra todavía."
+          }
+        }
+      }
+    },
+    "Nobody has written yet.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nadie ha escrito todavía."
           }
         }
       }
@@ -2356,6 +2489,16 @@
         }
       }
     },
+    "Ocean": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Océano"
+          }
+        }
+      }
+    },
     "Off": {
       "localizations": {
         "es": {
@@ -2486,6 +2629,16 @@
         }
       }
     },
+    "Open the volume mixer": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abre el mezclador de volumen"
+          }
+        }
+      }
+    },
     "Open-source licenses": {
       "localizations": {
         "es": {
@@ -2512,6 +2665,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Se abre en tu terminal con esta pregunta."
+          }
+        }
+      }
+    },
+    "Orchid": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Orquídea"
           }
         }
       }
@@ -2602,6 +2765,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Reproducir sonidos"
+          }
+        }
+      }
+    },
+    "Play through": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reproducir en"
           }
         }
       }
@@ -3152,6 +3325,16 @@
         }
       }
     },
+    "Show the Twitch chat": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muestra el chat de Twitch"
+          }
+        }
+      }
+    },
     "Show the lyrics": {
       "localizations": {
         "es": {
@@ -3302,6 +3485,16 @@
         }
       }
     },
+    "That is not a Twitch channel.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eso no es un canal de Twitch."
+          }
+        }
+      }
+    },
     "The Mac stays awake during these hours. When you are idle, Kaleido moves the pointer one pixel and back so chat apps see you as active. Check that your company allows it.": {
       "localizations": {
         "es": {
@@ -3328,6 +3521,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "La app puede pedirte guardar antes"
+          }
+        }
+      }
+    },
+    "The chat appears when you go live with OBS, or when you say “show the Twitch chat”. Kaleido reads it without your account and cannot write.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El chat aparece cuando transmites con OBS o cuando dices “muestra el chat de Twitch”. Kaleido lo lee sin tu cuenta y no puede escribir."
           }
         }
       }
@@ -3652,6 +3855,26 @@
         }
       }
     },
+    "Twitch did not answer.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Twitch no respondió."
+          }
+        }
+      }
+    },
+    "Twitch has no channel named %@.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En Twitch no hay ningún canal llamado %@."
+          }
+        }
+      }
+    },
     "Undo": {
       "localizations": {
         "es": {
@@ -3722,6 +3945,16 @@
         }
       }
     },
+    "Use the ocean theme": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usa el tema océano"
+          }
+        }
+      }
+    },
     "Use your Claude Code, your own API key or a model on this Mac.": {
       "localizations": {
         "es": {
@@ -3762,12 +3995,32 @@
         }
       }
     },
+    "Volume": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volumen"
+          }
+        }
+      }
+    },
     "Volume and music": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
             "value": "Volumen y música"
+          }
+        }
+      }
+    },
+    "Volume of each app": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volumen de cada app"
           }
         }
       }
@@ -4002,6 +4255,16 @@
         }
       }
     },
+    "Write your Twitch channel in Settings, Recording.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escribe tu canal de Twitch en Ajustes, Grabación."
+          }
+        }
+      }
+    },
     "You": {
       "localizations": {
         "es": {
@@ -4112,6 +4375,16 @@
         }
       }
     },
+    "Your channel": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu canal"
+          }
+        }
+      }
+    },
     "Your data, your keys, terms": {
       "localizations": {
         "es": {
@@ -4182,12 +4455,12 @@
         }
       }
     },
-    "Your screen and OBS": {
+    "Your screen, OBS and Twitch": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tu pantalla y OBS"
+            "value": "Tu pantalla, OBS y Twitch"
           }
         }
       }
@@ -4238,6 +4511,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "macOS solo deja que Kaleido note esa tecla con acceso de Accesibilidad. Lo que escribes nunca se guarda."
+          }
+        }
+      }
+    },
+    "“%@” is not making sound now.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” no está sonando ahora."
           }
         }
       }

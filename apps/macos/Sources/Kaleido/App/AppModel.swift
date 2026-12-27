@@ -30,6 +30,10 @@ final class AppModel {
     let recording: RecordingModel
     /// OBS on this Mac.
     let studio: StudioModel
+    /// Volume of each app.
+    let mixer: MixerModel
+    /// Chat of the user's stream.
+    let chat: ChatModel
     /// Texts copied lately.
     let clips: ClipsModel
     /// Files left on the island.
@@ -69,11 +73,13 @@ final class AppModel {
         calls = CallModel(core: core, presence: presence, secrets: adapters.secrets)
         recording = RecordingModel(recorder: adapters.recorder)
         studio = StudioModel(presence: presence, secrets: adapters.secrets)
+        mixer = MixerModel(mixer: adapters.mixer)
+        chat = ChatModel(presence: presence, read: adapters.chat)
         clips = ClipsModel(core: core, presence: presence, source: adapters.clipboard)
         assistant = AssistantModel(
             core: core, presence: presence, day: day, music: music, timer: timer, brain: brain, tools: MacTools(),
             copied: { NSPasteboard.general.string(forType: .string) }, voice: adapters.voice, speech: speech,
-            calls: calls, recording: recording, studio: studio)
+            calls: calls, recording: recording, studio: studio, mixer: mixer, chat: chat)
         connect()
         tasks = [
             Task { [weak self] in
@@ -125,7 +131,13 @@ final class AppModel {
             self?.island.show(.day)
         }
         assistant.onShowLyrics = { [weak self] in
+            self?.mixer.isOpen = false
             self?.lyrics.isOpen = true
+            self?.island.show(.music)
+        }
+        assistant.onShowMixer = { [weak self] in
+            self?.lyrics.isOpen = false
+            self?.mixer.isOpen = true
             self?.island.show(.music)
         }
         // A finished recording waits on the island, ready to be dragged somewhere.
@@ -192,6 +204,8 @@ final class AppModel {
         shelf.refresh()
         calls.tick()
         studio.tick()
+        chat.tick(isLive: studio.state.isLive)
+        mixer.tick()
         lyrics.follow(music.media)
         core.setOnAir(onAir: recording.startedAt != nil || studio.state.isRecording || studio.state.isLive)
         greet()

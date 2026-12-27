@@ -48,6 +48,8 @@ final class AssistantModel {
     @ObservationIgnored var onShowDay: () -> Void = {}
     /// Called when the user asks for the words of the song.
     @ObservationIgnored var onShowLyrics: () -> Void = {}
+    /// Called when the user asks for the volume of each app.
+    @ObservationIgnored var onShowMixer: () -> Void = {}
     /// Called with the words once the user has finished talking.
     @ObservationIgnored var onHeard: () -> Void = {}
 
@@ -64,6 +66,8 @@ final class AssistantModel {
     @ObservationIgnored private let calls: CallModel
     @ObservationIgnored private let recording: RecordingModel
     @ObservationIgnored private let studio: StudioModel
+    @ObservationIgnored private let mixer: MixerModel
+    @ObservationIgnored private let chat: ChatModel
     @ObservationIgnored private var isSpoken = false
     @ObservationIgnored private var thought = 0
     @ObservationIgnored private var submitted: String?
@@ -78,7 +82,8 @@ final class AssistantModel {
     /// Connects the features the assistant can act on.
     init(
         core: KaleidoCore, presence: PresenceModel, day: DayModel, music: MusicModel, timer: TimerModel, brain: BrainModel, tools: any SystemTools,
-        copied: @escaping () -> String?, voice: any VoiceInput, speech: SpeechModel, calls: CallModel, recording: RecordingModel, studio: StudioModel
+        copied: @escaping () -> String?, voice: any VoiceInput, speech: SpeechModel, calls: CallModel, recording: RecordingModel, studio: StudioModel,
+        mixer: MixerModel, chat: ChatModel
     ) {
         self.core = core
         self.presence = presence
@@ -93,6 +98,8 @@ final class AssistantModel {
         self.calls = calls
         self.recording = recording
         self.studio = studio
+        self.mixer = mixer
+        self.chat = chat
     }
 
     /// True when the result does not fit in the closed island.
@@ -399,6 +406,16 @@ final class AssistantModel {
             guard music.media != nil else { return Feedback(text: String(localized: "Nothing playing"), isProblem: true) }
             onShowLyrics()
             return Feedback(text: "")
+        case .setAppVolume(let name, let change):
+            if let problem = await mixer.act(on: name, change) { return Feedback(text: problem, isProblem: true) }
+            return Feedback(text: String(localized: "Done."))
+        case .showMixer:
+            onShowMixer()
+            return Feedback(text: "")
+        case .showChat(let on): return chat.show(on).map { Feedback(text: $0, isProblem: true) } ?? Feedback(text: "")
+        case .setTheme(let theme):
+            presence.settings.theme = theme
+            return Feedback(text: String(localized: "Done."))
         case .showClips:
             showsClips = true
             return Feedback(text: "")

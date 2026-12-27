@@ -21,6 +21,10 @@ struct Adapters {
     let recorder: any ScreenRecorder
     /// Finds the words of what plays.
     let lyrics: LyricsModel.Search
+    /// Volume of each app.
+    let mixer: any SoundMixer
+    /// Reads the chat of a stream.
+    let chat: ChatModel.Reader
     /// Keys and permissions.
     let secrets: any SecretStore
 
@@ -31,6 +35,7 @@ struct Adapters {
         #endif
         return Adapters(
             storage: .standard, agenda: EventKitAgenda(), player: SystemMusicPlayer(), voice: LocalVoiceInput(), speech: SystemVoiceOutput(),
-            clipboard: PasteboardWatcher(), recorder: SystemScreenRecorder(), lyrics: findLyrics(media:), secrets: KeychainStore())
+            clipboard: PasteboardWatcher(), recorder: SystemScreenRecorder(), lyrics: findLyrics(media:), mixer: SystemSoundMixer(),
+            chat: { try await readTwitchChat(channel: $0, listener: $1) }, secrets: KeychainStore())
     }
 }

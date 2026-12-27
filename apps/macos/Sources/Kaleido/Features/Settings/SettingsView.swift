@@ -15,7 +15,7 @@ enum SettingsPage: String, CaseIterable {
         case .assistant: ("sparkles", Palette.ember, "Assistant", "Who answers, and how")
         case .presence: ("sun.max.fill", Palette.sun, "Presence", "Work hours and awake Mac")
         case .calls: ("headphones", Palette.sky, "Calls", "Discord and your microphone")
-        case .recording: ("record.circle", Palette.ember, "Recording", "Your screen and OBS")
+        case .recording: ("record.circle", Palette.ember, "Recording", "Your screen, OBS and Twitch")
         case .agents: ("terminal.fill", Palette.mint, "Agents", "Claude Code, Cursor and more")
         case .privacy: ("hand.raised.fill", Palette.sky, "Privacy", "Your data, your keys, terms")
         }
@@ -77,7 +77,11 @@ struct SettingsView: View {
         case .presence: PresenceSettings(model: presence)
         case .agents: Form { AgentSettings(agents: model.agents, presence: presence) }
         case .calls: Form { CallSettingsView(model: model.calls) }
-        case .recording: Form { StudioSettingsView(model: model.studio) }
+        case .recording:
+            Form {
+                StudioSettingsView(model: model.studio)
+                ChatSettingsView(model: model.chat)
+            }
         case .privacy: LegalView()
         }
     }
@@ -131,6 +135,7 @@ private struct GeneralSettings: View {
                 TextField("What should I call you?", text: $model.settings.name)
                 Toggle("Open at login", isOn: Binding(get: { opensAtLogin }, set: setLogin))
                 if let problem { Text(problem).foregroundStyle(Palette.ember) }
+                LabeledContent("Color of the open island") { ThemePicker(selection: $model.settings.theme) }
                 LabeledContent("Pieces on the island") { ModuleRow(selection: $model.settings.modules) }
             }
             Section {
