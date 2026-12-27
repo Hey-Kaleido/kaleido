@@ -34,6 +34,8 @@ pub mod mixer;
 /// News kept until dismissed.
 pub mod notice;
 mod parser;
+/// Published versions of the app.
+pub mod release;
 /// Preferences.
 pub mod settings;
 /// When answers are said out loud.
@@ -65,6 +67,7 @@ pub use mixer::VolumeChange;
 pub use notice::{Inbox, Notice, NoticeKind};
 pub use parser::interpret;
 pub use parser::lexicon::{Language, languages};
+pub use release::{Release, Version};
 pub use settings::{AppRule, AwakeSpan, Module, Settings, WorkHours};
 pub use speech::{SpeechMoment, SpeechSettings, spoken};
 pub use studio::{Studio, StudioAction};
