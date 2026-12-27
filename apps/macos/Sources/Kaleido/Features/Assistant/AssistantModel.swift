@@ -283,6 +283,11 @@ final class AssistantModel {
         case .setWidget(let kind, let on):
             desktop.set(kind, on: on)
             return .done
+        case .count(let from, let to) where lastCounted(from: from, to: to) != to:
+            let text = Self.taste(from: from, to: to)
+            step(.counted(text: text))
+            Task { await speech.answer(text, askedByVoice: true, isWhole: true) }
+            return .quiet
         case .count(let from, let to):
             let isCounting = speech.count(from: from, to: to, asked: request) { [weak self] in self?.step(.counted(text: $0.formatted())) }
             return isCounting ? .quiet : .keepsQuiet
@@ -297,6 +302,14 @@ final class AssistantModel {
             onShow(command)
             return .quiet
         }
+    }
+
+    /// Says how long the whole count would take, at one number per second, and starts it.
+    private static func taste(from: UInt32, to: UInt32) -> String {
+        let last = lastCounted(from: from, to: to), distance = Int64(from < to ? to - from : from - to)
+        let numbers = stride(from: Int64(from), through: Int64(last), by: from < to ? 1 : -1).map { $0.formatted() }.joined(separator: ", ")
+        let time = Duration.seconds(distance).formatted(.units(allowed: [.days, .hours, .minutes], width: .wide, maximumUnitCount: 1))
+        return String(localized: "Counting to \(to.formatted()) would take me about \(time). It starts like this: \(numbers)… and so on.")
     }
 
     private static func ended(_ problem: String?) -> Outcome { problem.map { .problem(text: $0) } ?? .done }

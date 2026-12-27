@@ -659,13 +659,21 @@ private func settle(_ isDone: () -> Bool) async throws {
 
 @Test func countingGoesOnUntilStopped() async {
     let output = QuietVoice(), model = assistant(MemoryAgenda(), voice: ScriptedVoice(), speech: output)
-    model.input = "cuéntame del 1 al 1.000.000"
+    model.input = "cuéntame del 1 al 100"
     await model.submit()
     for _ in 0..<200 where output.said.isEmpty { await Task.yield() }
     #expect(output.said == ["uno"] && model.answer == "1" && model.isSpeaking)
     #expect(model.cancel() && !model.isSpeaking)
     for _ in 0..<50 { await Task.yield() }
     #expect(output.said == ["uno"])
+}
+
+@Test func anEndlessCountIsOnlyStarted() async {
+    let output = QuietVoice(), model = assistant(MemoryAgenda(), voice: ScriptedVoice(), speech: output)
+    model.input = "cuéntame del 1 al millón"
+    await model.submit()
+    #expect(model.answer?.contains("1, 2, 3, 4, 5, 6, 7, 8, 9, 10…") == true && model.answer?.contains(1_000_000.formatted()) == true)
+    #expect(model.feedback == nil)
 }
 
 @Test func theCoverIsReadOnlyAfterTheUserAgrees() async throws {

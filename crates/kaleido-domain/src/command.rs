@@ -51,6 +51,20 @@ pub enum Repeat {
 /// Counting stops here.
 pub const HIGHEST_COUNT: u32 = 1_000_000_000;
 
+const PATIENCE: u32 = 100;
+const TASTE: u32 = 10;
+
+/// The last number to say out loud. A count nobody would sit through stops after a taste of it.
+pub fn last_counted(from: u32, to: u32) -> u32 {
+    if from.abs_diff(to) <= PATIENCE {
+        to
+    } else if from < to {
+        from + (TASTE - 1)
+    } else {
+        from - (TASTE - 1)
+    }
+}
+
 /// What the user asked for, before anything is executed.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Command {
@@ -137,7 +151,7 @@ pub enum Command {
     ShowDesktop,
     /// Show what was copied lately.
     ShowClips,
-    /// Count out loud, up or down, until the end or until stopped.
+    /// Count out loud, up or down. A very long count is only started: see [`last_counted`].
     Count {
         /// First number.
         from: u32,

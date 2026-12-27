@@ -62,7 +62,7 @@ pub use brain::{BrainProvider, BrainSettings, Conversation, Prompt, Reply, Turn}
 pub use call::{Call, CallAction};
 pub use chat::{ChatEvent, ChatLog, ChatMessage, chat_channel};
 pub use clips::{Clip, Clips};
-pub use command::{Command, HIGHEST_COUNT, MissingDetail, MusicAction, Repeat, When};
+pub use command::{Command, HIGHEST_COUNT, MissingDetail, MusicAction, Repeat, When, last_counted};
 pub use desktop::{Wallpaper, WallpaperMoment, Widget, WidgetKind, move_widget, wallpaper_moves, with_widget};
 pub use downloads::{download_name, overall_progress};
 pub use focus::{PillFocus, PillInputs, pill_focus};

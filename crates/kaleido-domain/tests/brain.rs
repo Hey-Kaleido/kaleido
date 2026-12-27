@@ -1,6 +1,6 @@
 //! What may be sent, where to, and how answers are read.
 use jiff::{ToSpan, ZonedDateTime, civil::date, tz::TimeZone};
-use kaleido_domain::{BrainProvider, BrainSettings, Command, Conversation, Reply, Settings};
+use kaleido_domain::{BrainProvider, BrainSettings, Command, Conversation, Reply, Settings, last_counted};
 
 fn now() -> ZonedDateTime {
     date(2026, 12, 25).at(15, 0, 0, 0).to_zoned_datetime(TimeZone::UTC).unwrap()
@@ -59,6 +59,12 @@ fn a_conversation_is_short_and_forgotten() {
     assert_eq!((turns.len(), turns[0].question.as_str()), (6, "q3"));
     let later = now().checked_add(11.minutes()).unwrap();
     assert!(talk.ask("next".into(), None, false, &settings, &later).turns.is_empty());
+}
+
+#[test]
+fn only_counts_that_someone_would_listen_to_are_said_whole() {
+    assert_eq!([last_counted(1, 100), last_counted(10, 1), last_counted(7, 7)], [100, 1, 7]);
+    assert_eq!([last_counted(1, 1_000_000), last_counted(1_000, 0), last_counted(0, u32::MAX)], [10, 991, 9]);
 }
 
 #[test]
