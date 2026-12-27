@@ -1,12 +1,22 @@
 //! Use cases. Talks to the outside world only through the ports below.
 mod assistant;
+mod crew;
 mod desk;
 mod engine;
+mod link;
+mod lyrics_desk;
 mod ports;
+mod shelf;
+mod volume_desk;
 
 pub use assistant::{AppOption, Assistant, AssistantEffect, AssistantEvent, AssistantState, Outcome, listening_seconds};
+pub use crew::CrewNews;
 pub use desk::{AgentDesk, Closing};
 pub use engine::Engine;
+pub use link::{Link, LinkState};
+pub use lyrics_desk::{LyricsDesk, LyricsState};
+pub use shelf::Shelf;
+pub use volume_desk::VolumeDesk;
 pub use ports::{
     Brain, BrainError, CallError, CallLink, CallObserver, ChatError, ChatObserver, Clock, JournalStore, LyricsError, LyricsSource, PresenceKeeper,
     ReleaseSource, RunningApps, SettingsStore, SleepGuard, StudioError, StudioLink, StudioObserver, UpdateError, UpdateObserver,

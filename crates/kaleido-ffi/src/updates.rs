@@ -1,4 +1,5 @@
 //! New versions of the app exposed to the native apps, which install them.
+use jiff::Timestamp;
 use kaleido_application::{ReleaseSource, UpdateError, UpdateObserver};
 use kaleido_domain::Release;
 use kaleido_updates::GithubReleases;
@@ -72,4 +73,10 @@ impl Releases {
     pub async fn download(&self, release: Release, place: String, listener: Arc<dyn UpdateDownloadListener>) -> Result<(), UpdateFailure> {
         Ok(self.0.download(&release, Path::new(&place), &Relay(listener)).await?)
     }
+}
+
+/// Whether a day has passed since Kaleido last looked for a new version.
+#[uniffi::export]
+pub fn is_look_due(last: Option<Timestamp>, now: Timestamp) -> bool {
+    kaleido_domain::is_look_due(last, now)
 }
