@@ -31,14 +31,15 @@ Two patterns stand out. Most of them are panels to look at and click, with one t
 | Discord calls: who talks, mute, deafen, leave | Next, limited | See below |
 | File shelf | Next | Appears only while you drag or keep files |
 | Clipboard history | Next | Off until you turn it on. In memory, never on disk |
-| Microphone mute, processor and memory | Next | By asking |
+| Microphone mute | Next | By asking, with a button, or with ⌃⌥⌘M from any app |
+| Processor, graphics and memory | Next | By asking, or in a widget |
 | Lyrics that follow the song | Next | Off until you turn it on. From [LRCLIB](https://lrclib.net), a community collection; not saved |
 | Screen recording | Next | You pick a window, an app or a screen in the picker of macOS, so it needs no standing permission |
 | OBS: record, go live, see that you are live | Next | Going live waits for a yes |
 | Chat of your Twitch stream | Next | Appears with the stream. To read only, without an account |
 | Volume of each app, and where sound comes out | Next | macOS asks you to allow the sound of other apps. Volumes return to normal when Kaleido quits |
 | Quick controls: volume, Wi-Fi, microphone, dark mode, screen off, screenshot | Next | macOS has no public switch for Bluetooth, so its button opens the settings |
-| Desktop widgets | Next | Clock, day, music, focus, processor and memory, week. Drag them anywhere |
+| Desktop widgets | Next | Clock, day, music, focus, processor with graphics and memory, week. Drag them anywhere |
 | Wallpaper | Next | Lights with the color of the theme, or your own picture or video. It stops while windows cover it and in Low Power Mode |
 | Themes | Next | Six colors for the open island. Closed it is always black |
 | Text and QR codes from the screen, color picker | Next | Read on the computer. The result is copied |
@@ -59,8 +60,7 @@ Mostly from [De-Bland](https://debland.app/), the most complete of them.
 
 | Feature | What it would take |
 | --- | --- |
-| A key that mutes the microphone in any app | Today you ask, or press the quick control. It needs its own shortcut |
-| Graphics load, frames per second and temperatures | Processor and memory are done. macOS has no public way to read temperatures, so this suits Windows better |
+| Frames per second and temperatures | macOS has no public way to read either for other apps, so this suits Windows better |
 | A dock with your own icons, and Steam games | macOS has a Dock. A candidate for the Windows version |
 | Habits and chores | They would live in Reminders, without streaks |
 | Progress of browser downloads | A browser extension |
