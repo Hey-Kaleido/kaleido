@@ -26,6 +26,7 @@ Two patterns stand out. Most of them are panels to look at and click, with one t
 | Voice out | Next | With the voices of the system, or a natural one you download once ([Supertonic 2](https://huggingface.co/Supertone/supertonic-2), 268 MB) that runs on the computer |
 | Say what you want, not its exact name | Next | "Open the calendar" opens your calendar app |
 | Act on calendar, reminders and notes | Yes | Always after a yes |
+| Habits and chores | Next | "Every day at 9", "on Mondays". They are repeating reminders or events, without streaks |
 | Coding agents, with approvals | Yes | Claude Code, Codex, Cursor, Antigravity, OpenCode |
 | Music, focus timer, keep awake | Yes | |
 | Discord calls: who talks, mute, deafen, leave | Next, limited | See below |
@@ -62,7 +63,6 @@ Mostly from [De-Bland](https://debland.app/), the most complete of them.
 | --- | --- |
 | Frames per second and temperatures | macOS has no public way to read either for other apps, so this suits Windows better |
 | A dock with your own icons, and Steam games | macOS has a Dock. A candidate for the Windows version |
-| Habits and chores | They would live in Reminders, without streaks |
 | Progress of browser downloads | A browser extension |
 | 13 interface languages | Four today, two of them drafts. See [languages.md](languages.md) |
 
