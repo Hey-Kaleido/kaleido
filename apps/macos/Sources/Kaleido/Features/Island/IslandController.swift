@@ -127,9 +127,11 @@ final class IslandController {
     func collapse() {
         guard model.island.isExpanded, !isPinned else { return }
         retirement?.cancel()
+        // Before it closes, so the closed island never shows what was just seen.
+        model.notices.markSeen()
+        model.refreshFocus()
         model.island.isExpanded = false
         model.island.isPassive = false
-        model.notices.markSeen()
         model.island.gaze = .zero
         monitors.forEach(NSEvent.removeMonitor)
         monitors = []

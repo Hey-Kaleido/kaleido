@@ -249,6 +249,16 @@ fn agents_leave_news_only_when_their_status_changes() {
 }
 
 #[test]
+fn going_back_to_an_agent_turns_its_news_off_without_removing_it() {
+    let mut engine = Engine::new(Fake::new(Settings::default()));
+    engine.follow_agents(&[session(AgentStatus::Working)], &[]);
+    engine.follow_agents(&[session(AgentStatus::Finished)], &[]);
+    assert!(engine.flash().is_some() && !engine.notices()[0].is_seen);
+    engine.follow_agents(&[session(AgentStatus::Working)], &[]);
+    assert!(engine.flash().is_none() && engine.notices()[0].is_seen);
+}
+
+#[test]
 fn a_completed_reminder_can_come_back_for_a_moment() {
     let fake = Fake::new(Settings::default());
     let mut engine = Engine::new(fake.clone());

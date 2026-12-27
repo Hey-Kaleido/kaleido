@@ -420,9 +420,11 @@ impl<P: Clock + SleepGuard + PresenceKeeper + RunningApps + SettingsStore + Jour
         self.inbox.dismiss(id);
     }
 
-    /// Removes a "waits in the terminal" notice once its agent moves on.
+    /// The user is back with this source: its news is seen, and nothing waits in its terminal any more.
     pub fn resolve_notice(&mut self, source: &str) {
+        self.flash.take_if(|(latest, _)| latest == source);
         self.inbox.resolve(source);
+        self.inbox.see(source);
     }
 
     /// Removes all news.
