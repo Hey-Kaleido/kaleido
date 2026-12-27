@@ -1,6 +1,6 @@
 //! Restates domain types for UniFFI so the domain never depends on it.
 use jiff::Timestamp;
-use kaleido_domain::{AppMatch, AppRole, Call, CallAction, LyricLine, Lyrics, Studio, StudioAction, ChatMessage, Theme, VolumeChange, Clip, SpeechSettings, Appearance, SearchPlace, SystemTool, BrainProvider, BrainSettings, Reply, DayMosaic, Module, PieceKind, Notice, NoticeKind, MediaKind, MediaReading, Meeting, NowPlaying, Todo, AgentAsk, AgentDecision, AgentKind, AgentQuestion, AgentSession, AgentStatus, TimerState, AppRule, AwakeReason, AwakeSpan, AwakeState, Command, MissingDetail, MusicAction, PillFocus, Settings, When, WorkHours};
+use kaleido_domain::{AppMatch, AppRole, Call, CallAction, LyricLine, Lyrics, Studio, StudioAction, ChatMessage, Theme, Wallpaper, WallpaperMoment, Widget, WidgetKind, VolumeChange, Clip, SpeechSettings, Appearance, SearchPlace, SystemTool, BrainProvider, BrainSettings, Reply, DayMosaic, Module, PieceKind, Notice, NoticeKind, MediaKind, MediaReading, Meeting, NowPlaying, Todo, AgentAsk, AgentDecision, AgentKind, AgentQuestion, AgentSession, AgentStatus, TimerState, AppRule, AwakeReason, AwakeSpan, AwakeState, Command, MissingDetail, MusicAction, PillFocus, Settings, When, WorkHours};
 
 uniffi::custom_type!(Timestamp, i64, {
     remote,
@@ -71,6 +71,8 @@ pub struct Settings {
     pub studio_port: u16,
     pub chat_channel: String,
     pub theme: Theme,
+    pub widgets: Vec<Widget>,
+    pub wallpaper: Wallpaper,
 }
 
 #[uniffi::remote(Enum)]
@@ -156,6 +158,9 @@ pub enum Command {
     ShowMixer,
     ShowChat { on: bool },
     SetTheme { theme: Theme },
+    ShowControls,
+    SetWidget { kind: WidgetKind, on: bool },
+    ShowDesktop,
     ShowClips,
     ShowDay,
     System { tool: SystemTool },
@@ -191,6 +196,8 @@ pub enum SystemTool {
     Mute { on: bool },
     MuteMicrophone { on: bool },
     SetAppearance { look: Appearance },
+    SetWifi { on: bool },
+    OpenBluetooth,
     SleepDisplay,
     Screenshot,
     RecordScreen { on: bool },
@@ -468,4 +475,36 @@ pub fn changed_volume(change: VolumeChange, current: u8) -> u8 {
 #[uniffi::export]
 pub fn all_themes() -> Vec<Theme> {
     Theme::ALL.into()
+}
+
+#[uniffi::remote(Enum)]
+pub enum WidgetKind {
+    Clock,
+    Day,
+    Music,
+    Focus,
+    Load,
+    Week,
+}
+
+#[uniffi::remote(Record)]
+pub struct Widget {
+    pub kind: WidgetKind,
+    pub x: i32,
+    pub y: i32,
+}
+
+#[uniffi::remote(Enum)]
+pub enum Wallpaper {
+    System,
+    Lights,
+    Picture(String),
+    Movie(String),
+}
+
+#[uniffi::remote(Record)]
+pub struct WallpaperMoment {
+    pub is_covered: bool,
+    pub saves_power: bool,
+    pub reduces_motion: bool,
 }

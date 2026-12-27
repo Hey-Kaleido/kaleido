@@ -18,6 +18,8 @@ kaleido-discord = { version = "0.1.0", path = "../kaleido-discord" }
 kaleido-lyrics = { version = "0.1.0", path = "../kaleido-lyrics" }
 kaleido-studio = { version = "0.1.0", path = "../kaleido-studio" }
 kaleido-chat = { version = "0.1.0", path = "../kaleido-chat" }
+kaleido-voice = { version = "0.1.0", path = "../kaleido-voice" }
+tokio = { version = "1.55.1", features = ["rt"] }
 
 [lib]
 name = "kaleido_core"

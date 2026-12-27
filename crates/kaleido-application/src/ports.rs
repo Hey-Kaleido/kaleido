@@ -168,3 +168,30 @@ pub trait ChatObserver: Send + Sync {
     /// The connection ended.
     fn chat_link_closed(&self);
 }
+
+/// Why the natural voice did not speak or was not installed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum VoiceError {
+    /// It is not installed, or does not know that voice or language.
+    NotReady,
+    /// The files could not be downloaded.
+    Unreachable,
+    /// A file is not what it should be.
+    Damaged,
+    /// The files could not be saved or erased.
+    NoRoom,
+    /// The user stopped the download.
+    Cancelled,
+}
+
+/// Learns how a download goes. Called from any thread.
+pub trait VoicePackObserver: Send + Sync {
+    /// Receives how much is done, from 0 to 1, and says whether to go on.
+    fn voice_progress(&self, fraction: f64) -> bool;
+}
+
+/// Turns text into sound on this computer.
+pub trait VoiceMaker {
+    /// Returns mono samples from -1 to 1. Takes a moment, so never call it from the main thread. One is the normal speed.
+    fn say(&self, text: &str, language: &str, voice: &str, speed: f32) -> Result<Vec<f32>, VoiceError>;
+}

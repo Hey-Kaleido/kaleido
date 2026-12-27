@@ -3,9 +3,11 @@ mod agents;
 mod brain;
 mod call;
 mod chat;
+mod desktop;
 mod lyrics;
 mod studio;
 mod types;
+mod voice;
 
 use jiff::ZonedDateTime;
 use std::{collections::HashSet, sync::{Arc, Mutex, MutexGuard, PoisonError}};
