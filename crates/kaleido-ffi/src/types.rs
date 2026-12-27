@@ -140,7 +140,7 @@ pub enum MusicAction {
 #[uniffi::remote(Enum)]
 pub enum Repeat {
     Daily,
-    Weekdays,
+    Days { days: Vec<u8> },
     Weekly,
     Monthly,
 }

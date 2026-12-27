@@ -103,10 +103,10 @@ public actor EventKitAgenda: AgendaStore {
     static func rule(_ repeats: Repeat) -> EKRecurrenceRule {
         switch repeats {
         case .daily: EKRecurrenceRule(recurrenceWith: .daily, interval: 1, end: nil)
-        case .weekdays:
+        case .days(let days):
             EKRecurrenceRule(
                 recurrenceWith: .weekly, interval: 1,
-                daysOfTheWeek: [.monday, .tuesday, .wednesday, .thursday, .friday].map { EKRecurrenceDayOfWeek($0) }, daysOfTheMonth: nil,
+                daysOfTheWeek: days.compactMap { EKWeekday(rawValue: Int($0) % 7 + 1).map { EKRecurrenceDayOfWeek($0) } }, daysOfTheMonth: nil,
                 monthsOfTheYear: nil,
                 weeksOfTheYear: nil, daysOfTheYear: nil, setPositions: nil, end: nil)
         case .weekly: EKRecurrenceRule(recurrenceWith: .weekly, interval: 1, end: nil)

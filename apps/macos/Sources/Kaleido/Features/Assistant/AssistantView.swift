@@ -210,7 +210,8 @@ private struct ConfirmCard: View {
         switch repeats {
         case nil: ""
         case .daily: " · " + String(localized: "Every day")
-        case .weekdays: " · " + String(localized: "Monday to Friday")
+        case .days(let days) where Array(days) == [1, 2, 3, 4, 5]: " · " + String(localized: "Monday to Friday")
+        case .days(let days): " · " + days.map { Calendar.current.weekdaySymbols[Int($0) % 7] }.formatted(.list(type: .and))
         case .weekly: " · " + String(localized: "Every week")
         case .monthly: " · " + String(localized: "Every month")
         }

@@ -106,6 +106,8 @@ parts = { morning = ["every morning", "each morning"], afternoon = ["every after
 every = ["every", "each"]
 # Before one of `many`, which already say that it repeats: "on Mondays". Empty text means they may stand alone.
 on = ["", "on"]
+# Joins several days: "Mondays and Fridays".
+and = ["and"]
 many = [["mondays"], ["tuesdays"], ["wednesdays"], ["thursdays"], ["fridays"], ["saturdays"], ["sundays"]]
 
 # Requests for the computer. Unless a comment says otherwise, a phrase may be anywhere in a short sentence.

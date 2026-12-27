@@ -86,6 +86,7 @@ monthly = ["cada mes", "todos los meses", "mensualmente", "una vez al mes"]
 parts = { morning = ["cada mañana", "todas las mañanas"], afternoon = ["cada tarde", "todas las tardes"], night = ["cada noche", "todas las noches"] }
 every = ["cada", "todos los"]
 on = ["los"]
+and = ["y"]
 many = [["lunes"], ["martes"], ["miércoles"], ["jueves"], ["viernes"], ["sábados"], ["domingos"]]
 
 [requests]

@@ -125,7 +125,7 @@ section!(Days {
     dates: Phrases,
 });
 section!(Repeats {
-    daily: Phrases, weekdays: Phrases, weekly: Phrases, monthly: Phrases, parts: BareParts, every: Phrases, on: Phrases, many: Names<7>,
+    daily: Phrases, weekdays: Phrases, weekly: Phrases, monthly: Phrases, parts: BareParts, every: Phrases, on: Phrases, and: Phrases, many: Names<7>,
 });
 section!(merged Requests {
     polite, articles, ending, agenda, help, copied, clips, clips_question, microphone, wifi, bluetooth, turn_on, turn_off, call, leave_call, deafen,

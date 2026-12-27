@@ -8,7 +8,7 @@ mod panels;
 pub(crate) mod tools;
 
 use crate::{AwakeSpan, Command, MissingDetail, Repeat, When};
-use jiff::{ToSpan, ZonedDateTime, civil::{Date, Weekday}};
+use jiff::{ToSpan, ZonedDateTime, civil::Date};
 use lexicon::{Phrases, elided, lexicon};
 use std::cmp::Reverse;
 use unicode_normalization::UnicodeNormalization;
@@ -81,7 +81,7 @@ fn reminder_from(title: String, slots: &Slots, now: &ZonedDateTime) -> Command {
     if title.is_empty() {
         return Command::Incomplete { missing: MissingDetail::Title };
     }
-    Command::CreateReminder { title, when: first_time(slots, now), repeats: slots.repeats }
+    Command::CreateReminder { title, when: first_time(slots, now), repeats: slots.repeats.clone() }
 }
 
 fn event_from(title: String, slots: &Slots, now: &ZonedDateTime) -> Command {
@@ -92,7 +92,7 @@ fn event_from(title: String, slots: &Slots, now: &ZonedDateTime) -> Command {
         return Command::Incomplete { missing: MissingDetail::Time };
     };
     match start.at.checked_add(slots.duration.unwrap_or(DEFAULT_EVENT_MINUTES).minutes()) {
-        Ok(end) => Command::CreateEvent { title, start: start.at, end, repeats: slots.repeats },
+        Ok(end) => Command::CreateEvent { title, start: start.at, end, repeats: slots.repeats.clone() },
         Err(_) => Command::Unknown,
     }
 }
@@ -112,21 +112,21 @@ fn next_date(today: Date, day: i8, month: Option<i8>) -> Option<Date> {
 /// When it happens, or the first time when it repeats: today counts unless its hour is gone.
 fn first_time(slots: &Slots, now: &ZonedDateTime) -> Option<When> {
     let when = resolve(slots, now);
-    let Some(repeats) = slots.repeats else { return when };
+    let Some(repeats) = &slots.repeats else { return when };
     let (mut at, has_time) = match when {
         Some(when) => (when.at.to_zoned_datetime(now.time_zone().clone()), when.has_time),
         None => (now.date().at(DEFAULT_REMINDER_HOUR, 0, 0, 0).to_zoned_datetime(now.time_zone().clone()).ok()?, false),
     };
     if has_time && at <= *now {
         let step = match repeats {
-            Repeat::Daily | Repeat::Weekdays => 1.day(),
+            Repeat::Daily | Repeat::Days { .. } => 1.day(),
             Repeat::Weekly => 1.week(),
             Repeat::Monthly => 1.month(),
         };
         at = at.checked_add(step).ok()?;
     }
-    while repeats == Repeat::Weekdays && matches!(at.weekday(), Weekday::Saturday | Weekday::Sunday) {
-        at = at.tomorrow().ok()?;
+    if let Repeat::Days { days } = repeats {
+        at = (0..7).filter_map(|ahead| at.checked_add(ahead.days()).ok()).find(|at| days.contains(&(at.weekday().to_monday_one_offset() as u8)))?;
     }
     Some(When { at: at.timestamp(), has_time })
 }

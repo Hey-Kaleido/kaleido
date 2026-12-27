@@ -7,6 +7,10 @@ fn now() -> ZonedDateTime {
     date(2026, 12, 25).at(15, 0, 0, 0).to_zoned_datetime(TimeZone::UTC).unwrap()
 }
 
+fn on(days: &[u8]) -> Repeat {
+    Repeat::Days { days: days.into() }
+}
+
 #[track_caller]
 fn check(input: &str, title: &str, first: &str, repeats: Repeat) {
     let (said, at, again) = match interpret(input, &now()) {
@@ -33,8 +37,8 @@ fn without_an_hour_it_starts_today() {
 
 #[test]
 fn weekdays_skip_the_weekend() {
-    check("recuérdame mandar el reporte de lunes a viernes a las 9", "Mandar el reporte", "2026-12-28T09:00:00Z", Repeat::Weekdays);
-    check("remind me to check the mail every weekday at 9 am", "Check the mail", "2026-12-28T09:00:00Z", Repeat::Weekdays);
+    check("recuérdame mandar el reporte de lunes a viernes a las 9", "Mandar el reporte", "2026-12-28T09:00:00Z", on(&[1, 2, 3, 4, 5]));
+    check("remind me to check the mail every weekday at 9 am", "Check the mail", "2026-12-28T09:00:00Z", on(&[1, 2, 3, 4, 5]));
 }
 
 #[test]
@@ -45,6 +49,15 @@ fn a_day_of_the_week_can_come_back() {
     check("agenda junta con Ana los martes a las 4", "Junta con Ana", "2026-12-29T16:00:00Z", Repeat::Weekly);
     check("rappelle-moi de sortir les poubelles tous les mardis à 20h", "Sortir les poubelles", "2026-12-29T20:00:00Z", Repeat::Weekly);
     check("me lembre de regar as plantas toda segunda às 8", "Regar as plantas", "2026-12-28T08:00:00Z", Repeat::Weekly);
+}
+
+#[test]
+fn several_days_can_come_back() {
+    check("recuérdame ir al gym cada lunes y miércoles a las 7 pm", "Ir al gym", "2026-12-28T19:00:00Z", on(&[1, 3]));
+    check("remind me to run on mondays, wednesdays and fridays at 5 pm", "Run", "2026-12-25T17:00:00Z", on(&[1, 3, 5]));
+    check("remind me to run every monday and every friday at 9 am", "Run", "2026-12-28T09:00:00Z", on(&[1, 5]));
+    check("rappelle-moi de courir tous les mardis et jeudis à 20h", "Courir", "2026-12-29T20:00:00Z", on(&[2, 4]));
+    check("me lembre de correr às terças e quintas às 8", "Correr", "2026-12-29T08:00:00Z", on(&[2, 4]));
 }
 
 #[test]

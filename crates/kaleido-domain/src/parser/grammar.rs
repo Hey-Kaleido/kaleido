@@ -93,7 +93,7 @@ impl Grammar {
     fn repeat(&self, words: &[&str], slots: &mut Slots, now: &ZonedDateTime) -> Option<usize> {
         let said = &self.repeats;
         let spans = [
-            (&said.daily, Repeat::Daily), (&said.weekdays, Repeat::Weekdays), (&said.weekly, Repeat::Weekly), (&said.monthly, Repeat::Monthly),
+            (&said.daily, Repeat::Daily), (&said.weekdays, Repeat::Days { days: vec![1, 2, 3, 4, 5] }), (&said.weekly, Repeat::Weekly), (&said.monthly, Repeat::Monthly),
         ];
         let span = spans.into_iter().filter_map(|(phrases, repeats)| Some((repeats, phrases.start(words)?))).max_by_key(|(_, used)| *used);
         if let Some((repeats, used)) = span {
@@ -105,13 +105,31 @@ impl Grammar {
             (slots.repeats, slots.part) = (Some(Repeat::Daily), Some(part));
             return Some(used);
         }
-        let after = |lead: usize, names: &super::lexicon::Names<7>| names.start(&words[lead..]).map(|(index, count)| (index, lead + count));
-        let every = said.every.start(words).and_then(|lead| after(lead, &said.many).or_else(|| after(lead, &self.days.weekdays)));
-        let (index, used) = every.or_else(|| after(said.on.start(words)?, &said.many)).or_else(|| after(0, &said.many).filter(|_| said.on.has("")))?;
-        let (target, today) = (Weekday::from_monday_zero_offset(index as i8).ok()?, now.date());
-        // Today may be the first one; a gone hour is moved a week later.
-        slots.day = Some(if today.weekday() == target { today } else { today.nth_weekday(1, target).ok()? });
-        slots.repeats = Some(Repeat::Weekly);
+        let named = |at: usize, names: &super::lexicon::Names<7>| names.start(&words[at..]).map(|(index, count)| (index, at + count));
+        let any = |at: usize| named(at, &said.many).or_else(|| named(at, &self.days.weekdays));
+        let every = said.every.start(words).and_then(any);
+        let on = || named(said.on.start(words)?, &said.many).or_else(|| named(0, &said.many).filter(|_| said.on.has("")));
+        let (index, mut used) = every.or_else(on)?;
+        let mut days = vec![index as u8 + 1];
+        // "Monday, Wednesday and every Friday"
+        while let Some((index, end)) = {
+            let link = used + said.and.start(&words[used..]).unwrap_or(0);
+            let lead = said.every.start(&words[link..]).into_iter().chain(said.on.start(&words[link..])).max().unwrap_or(0);
+            any(link + lead).or_else(|| any(link))
+        } {
+            days.push(index as u8 + 1);
+            used = end;
+        }
+        days.sort_unstable();
+        days.dedup();
+        if let [_] = days[..] {
+            let (target, today) = (Weekday::from_monday_zero_offset(index as i8).ok()?, now.date());
+            // Today may be the first one; a gone hour is moved a week later.
+            slots.day = Some(if today.weekday() == target { today } else { today.nth_weekday(1, target).ok()? });
+            slots.repeats = Some(Repeat::Weekly);
+        } else {
+            slots.repeats = Some(Repeat::Days { days });
+        }
         Some(used + self.bare_part(&words[used..], slots))
     }
 

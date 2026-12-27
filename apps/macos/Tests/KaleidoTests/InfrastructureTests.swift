@@ -66,9 +66,9 @@ import Testing
 }
 
 @Test func repetitionsBecomeCalendarRules() {
-    let rules = [Repeat.daily, .weekdays, .weekly, .monthly].map(EventKitAgenda.rule)
+    let rules = [Repeat.daily, .days(days: Data([1, 3, 7])), .weekly, .monthly].map(EventKitAgenda.rule)
     #expect(rules.map(\.frequency) == [.daily, .weekly, .weekly, .monthly] && rules.allSatisfy { $0.interval == 1 && $0.recurrenceEnd == nil })
-    #expect(rules[1].daysOfTheWeek?.map(\.dayOfTheWeek) == [.monday, .tuesday, .wednesday, .thursday, .friday])
+    #expect(rules[1].daysOfTheWeek?.map(\.dayOfTheWeek) == [.monday, .wednesday, .sunday])
 }
 
 @Test func theLoadIsMeasured() async throws {

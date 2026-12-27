@@ -33,12 +33,15 @@ pub enum MissingDetail {
 }
 
 /// How often something happens again.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Repeat {
     /// Every day.
     Daily,
-    /// Monday to Friday.
-    Weekdays,
+    /// Several days of every week.
+    Days {
+        /// ISO weekdays in order, 1 = Monday … 7 = Sunday.
+        days: Vec<u8>,
+    },
     /// The same day of every week.
     Weekly,
     /// The same day of every month.

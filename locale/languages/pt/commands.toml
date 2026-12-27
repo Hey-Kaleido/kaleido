@@ -92,6 +92,7 @@ monthly = ["todo mês", "todos os meses", "cada mês", "uma vez por mês"]
 parts = { morning = ["toda manhã", "todas as manhãs"], afternoon = ["toda tarde", "todas as tardes"], night = ["toda noite", "todas as noites"] }
 every = ["toda", "todo", "cada", "todas as", "todos os"]
 on = ["às", "nas", "aos", "nos"]
+and = ["e"]
 many = [
   ["segundas", "segundas-feiras", "segundas feiras"], ["terças", "terças-feiras", "terças feiras"], ["quartas", "quartas-feiras", "quartas feiras"],
   ["quintas", "quintas-feiras", "quintas feiras"], ["sextas", "sextas-feiras", "sextas feiras"], ["sábados"], ["domingos"],
