@@ -128,9 +128,17 @@
                     // An inactive window draws its controls in gray.
                     NSApp.activate(ignoringOtherApps: true)
                     window.makeKeyAndOrderFront(nil)
+                    // The open window follows the system when it changes, so both looks come from the same one.
+                    for (name, look) in [("", NSAppearance.Name.aqua), ("-dark", .darkAqua)] {
+                        NSApp.appearance = NSAppearance(named: look)
+                        await wait(0.8)
+                        await still(scenario, page + name)
+                    }
+                    NSApp.deactivate()
                     await wait(0.8)
-                    await still(scenario, page)
+                    await still(scenario, page + "-inactive")
                 }
+                NSApp.appearance = nil
             }
         }
 

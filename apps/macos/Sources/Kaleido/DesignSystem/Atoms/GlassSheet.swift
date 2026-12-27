@@ -2,16 +2,19 @@ import AppKit
 import SwiftUI
 
 /// Turns the window that holds it into one sheet of Liquid Glass, without a title.
-struct GlassSheet: NSViewRepresentable {
-    /// Creates the glass that fills the window.
-    func makeNSView(context: Context) -> NSGlassEffectView {
-        let sheet = Sheet()
-        // Enough of the window's own color to read over any wallpaper.
-        sheet.tintColor = .windowBackgroundColor.withAlphaComponent(0.6)
-        return sheet
+struct GlassSheet: View {
+    var body: some View {
+        ZStack {
+            WindowGlass()
+            // Not the glass's own tint: macOS drops it while the window is inactive, and it does not follow light and dark.
+            Color(nsColor: .windowBackgroundColor).opacity(0.6)
+        }
     }
+}
 
-    /// Nothing to update: the glass has no state.
+private struct WindowGlass: NSViewRepresentable {
+    func makeNSView(context: Context) -> NSGlassEffectView { Sheet() }
+
     func updateNSView(_ view: NSGlassEffectView, context: Context) {}
 
     private final class Sheet: NSGlassEffectView {

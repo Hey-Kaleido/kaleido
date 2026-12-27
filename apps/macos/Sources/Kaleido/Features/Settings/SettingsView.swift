@@ -63,7 +63,7 @@ struct SettingsView: View {
             VStack(alignment: .leading, spacing: 0) {
                 header
                 ZStack { detail.id(Place(page: page, opened: opened)).transition(PageTransition(forward: opened != nil)) }
-                    .formStyle(.grouped).scrollContentBackground(.hidden).buttonStyle(.glass)
+                    .formStyle(.grouped).scrollContentBackground(.hidden).scrollEdgeEffectHidden(true, for: .top).buttonStyle(.glass)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
@@ -71,6 +71,9 @@ struct SettingsView: View {
         .background { GlassSheet() }
         .ignoresSafeArea()
         .frame(width: 740, height: 520)
+        // An inactive window would blur the title behind an empty toolbar.
+        .toolbar(removing: .title)
+        .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
         .animation(Motion.pick(Motion.content, reduce: reduceMotion), value: opened)
         .animation(Motion.pick(Motion.content, reduce: reduceMotion), value: page)
         .onChange(of: page) { opened = nil }
