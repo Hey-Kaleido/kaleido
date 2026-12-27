@@ -42,7 +42,19 @@ private actor MemoryAgenda: AgendaStore {
 private final class SilentPlayer: MusicPlayer {
     var onChange: ((MediaReading?) -> Void)?
     func send(_ command: PlayerCommand) async throws { throw PlayerError.noPlayer }
-    func artwork(for media: MediaReading) async -> Data? { nil }
+}
+
+/// A player the user has not been asked about yet.
+private actor ShyArtwork: ArtworkSource {
+    private var isAllowed = false
+    private let picture: Data?
+    init(picture: Data? = nil) { self.picture = picture }
+    func access(to app: String) -> ArtworkAccess { isAllowed ? .granted : .notAsked }
+    func requestAccess(to app: String) -> Bool {
+        isAllowed = true
+        return true
+    }
+    func artwork(for media: MediaReading) -> Data? { picture }
 }
 
 private actor FakeTools: SystemTools {
@@ -163,7 +175,7 @@ private func assistant(
     -> AssistantModel
 {
     let core = KaleidoCore(host: QuietHost())
-    let presence = PresenceModel(core: core), music = MusicModel(core: core, player: SilentPlayer())
+    let presence = PresenceModel(core: core), music = MusicModel(core: core, player: SilentPlayer(), artwork: ShyArtwork())
     presence.settings.speech.enabled = output != nil
     return AssistantModel(
         core: core, presence: presence, day: DayModel(core: core, store: agenda),
@@ -570,7 +582,7 @@ private func assistant(
 
 @Test func aFailedVoiceDownloadIsExplained() async {
     let core = KaleidoCore(host: QuietHost()), voice = QuietVoice(), presence = PresenceModel(core: core)
-    let model = SpeechModel(core: core, presence: presence, music: MusicModel(core: core, player: SilentPlayer()), output: voice, library: voice)
+    let model = SpeechModel(core: core, presence: presence, music: MusicModel(core: core, player: SilentPlayer(), artwork: ShyArtwork()), output: voice, library: voice)
     func finish() async { while model.progress != nil { await Task.yield() } }
     voice.failure = .damaged
     model.install("two")
@@ -653,4 +665,19 @@ private func settle(_ isDone: () -> Bool) async throws {
     #expect(model.cancel() && !model.isSpeaking)
     for _ in 0..<50 { await Task.yield() }
     #expect(output.said == ["uno"])
+}
+
+@Test func theCoverIsReadOnlyAfterTheUserAgrees() async throws {
+    let image = NSImage(size: NSSize(width: 2, height: 2), flipped: false) { rect in
+        NSColor.red.setFill()
+        rect.fill()
+        return true
+    }
+    let player = SilentPlayer(), model = MusicModel(core: KaleidoCore(host: QuietHost()), player: player, artwork: ShyArtwork(picture: image.tiffRepresentation))
+    player.onChange?(
+        MediaReading(appId: "com.spotify.client", title: "One", artist: "Nobody", isPlaying: true, duration: 10, position: 0, measuredAt: 0))
+    for _ in 0..<100 where model.coverAccess != .notAsked { try await Task.sleep(for: .milliseconds(10)) }
+    #expect(model.coverAccess == .notAsked && model.cover == nil)
+    await model.allowCover()
+    #expect(model.coverAccess == .granted && model.cover != nil)
 }

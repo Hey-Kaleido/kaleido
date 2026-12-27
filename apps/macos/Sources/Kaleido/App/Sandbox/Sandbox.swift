@@ -24,7 +24,7 @@
         static var adapters: Adapters {
             let speech = SampleSpeech()
             return Adapters(
-                storage: storage(), agenda: SampleAgenda(), player: player, voice: SampleVoice(), speech: speech,
+                storage: storage(), agenda: SampleAgenda(), player: player, artwork: SampleArtwork(), voice: SampleVoice(), speech: speech,
                 voiceLibrary: speech, controls: SampleControls(), tools: MacTools(),
                 clipboard: SampleClipboard(), recorder: SampleRecorder(), lyrics: { _ in sampleLyrics },
                 mixer: SampleMixer(), chat: { SampleChat(listener: $1) }, downloads: downloads, updater: SampleUpdater(), secrets: SampleSecrets())
@@ -124,8 +124,13 @@
         }
 
         func send(_ command: PlayerCommand) async throws {}
+    }
 
-        func artwork(for media: MediaReading) async -> Data? {
+    /// Always allowed, with one cover.
+    struct SampleArtwork: ArtworkSource {
+        func access(to app: String) async -> ArtworkAccess { .granted }
+        func requestAccess(to app: String) async -> Bool { true }
+        @MainActor func artwork(for media: MediaReading) async -> Data? {
             let renderer = ImageRenderer(content: SampleCover())
             renderer.scale = 4
             return renderer.nsImage?.tiffRepresentation

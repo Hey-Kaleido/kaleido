@@ -44,6 +44,7 @@ Your calendar, reminders, files, name, microphone audio and screen are never sen
 ## Other connections
 
 - The cover of a Spotify song is downloaded from the address Spotify gives.
+- The picture of a YouTube video is downloaded from YouTube. To find it, Kaleido asks the browser for the address of the tab with that video, only if you allowed it, and keeps nothing.
 - Lyrics, only if you turn them on: when you open them, Kaleido sends the title, artist and length of that song to lrclib.net, a community collection. That site also sees your internet address, as any site does. Lyrics are kept in memory and forgotten when you quit.
 - If you connect OBS, Kaleido starts and stops its recording or stream and reads their state, inside your Mac. The password is stored in your Keychain. Going live waits for your yes.
 - The natural voice, only if you press Download: Kaleido takes its files from huggingface.co, which sees your internet address, as any site does. After that it works without the internet, and what it says never leaves your Mac.

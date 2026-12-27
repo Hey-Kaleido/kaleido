@@ -78,7 +78,27 @@ public protocol MusicPlayer: AnyObject {
     var onChange: ((MediaReading?) -> Void)? { get set }
     /// Runs a command on the active player.
     func send(_ command: PlayerCommand) async throws
-    /// Cover of the given media, when the player offers one without a prompt.
+}
+
+/// Whether the picture of what plays can be read.
+public enum ArtworkAccess: Sendable {
+    /// It can.
+    case granted
+    /// macOS would ask the user first.
+    case notAsked
+    /// The user said no; only System Settings can change it.
+    case denied
+    /// The app that plays offers no picture.
+    case unavailable
+}
+
+/// Finds the picture of what plays: the cover of a song or the thumbnail of a video.
+public protocol ArtworkSource: Sendable {
+    /// Whether the app that plays lets Kaleido read it. Never asks.
+    func access(to app: String) async -> ArtworkAccess
+    /// Asks the user. Returns true when they agree.
+    func requestAccess(to app: String) async -> Bool
+    /// The picture, only with permission.
     func artwork(for media: MediaReading) async -> Data?
 }
 

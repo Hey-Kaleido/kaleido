@@ -56,35 +56,6 @@ final class ScriptedMusicPlayer: MusicPlayer {
         if case .seek(let seconds) = command { reading = reading?.with(isPlaying: reading?.isPlaying ?? false, position: seconds) }
     }
 
-    /// Cover of the current song. Never triggers a permission prompt.
-    func artwork(for media: MediaReading) async -> Data? {
-        guard let app = App(rawValue: media.appId), await OSAScript.isAllowed(app.rawValue) else { return nil }
-        let target = "tell application id \"\(app.rawValue)\" to get "
-        switch app {
-        case .spotify:
-            let address = try? await OSAScript.run(["-e", target + "artwork url of current track"])
-            guard let url = address.flatMap(URL.init(string:)), url.scheme == "https" else { return nil }
-            return try? await URLSession.shared.data(from: url).0
-        case .music:
-            guard let text = try? await OSAScript.run(["-e", target + "raw data of artwork 1 of current track"]) else { return nil }
-            return Self.decodeAppleScriptData(text)
-        }
-    }
-
-    /// AppleScript prints binary values as «data TYPEhex…».
-    nonisolated static func decodeAppleScriptData(_ text: String) -> Data? {
-        guard text.hasPrefix("«data "), text.hasSuffix("»") else { return nil }
-        let hex = Array(text.dropFirst(10).dropLast().utf8)
-        guard hex.count.isMultiple(of: 2), !hex.isEmpty else { return nil }
-        var data = Data(capacity: hex.count / 2)
-        for index in stride(from: 0, to: hex.count, by: 2) {
-            guard let high = Character(UnicodeScalar(hex[index])).hexDigitValue, let low = Character(UnicodeScalar(hex[index + 1])).hexDigitValue
-            else { return nil }
-            data.append(UInt8(high << 4 | low))
-        }
-        return data
-    }
-
     private var runningApp: App? {
         App.allCases.first { !NSRunningApplication.runningApplications(withBundleIdentifier: $0.rawValue).isEmpty }
     }

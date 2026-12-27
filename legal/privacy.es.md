@@ -44,6 +44,7 @@ Tu calendario, recordatorios, archivos, nombre, audio del micrófono y pantalla 
 ## Otras conexiones
 
 - La portada de una canción de Spotify se descarga de la dirección que da Spotify.
+- La imagen de un video de YouTube se descarga de YouTube. Para encontrarla, Kaleido le pide al navegador la dirección de la pestaña con ese video, solo si lo permitiste, y no guarda nada.
 - Las letras, solo si las activas: al abrirlas, Kaleido envía el título, el artista y la duración de esa canción a lrclib.net, una colección comunitaria. Ese sitio también ve tu dirección de internet, como cualquier sitio. Las letras se quedan en memoria y se olvidan al salir.
 - Si conectas OBS, Kaleido inicia y detiene su grabación o transmisión y lee su estado, dentro de tu Mac. La contraseña se guarda en tu Llavero. Salir en vivo espera tu sí.
 - La voz natural, solo si pulsas Descargar: Kaleido toma sus archivos de huggingface.co, que ve tu dirección de internet, como cualquier sitio. Después funciona sin internet, y lo que dice nunca sale de tu Mac.

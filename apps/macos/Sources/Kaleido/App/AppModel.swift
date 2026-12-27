@@ -78,7 +78,7 @@ final class AppModel {
         presence = PresenceModel(core: core)
         week = WeekModel(core: core)
         day = DayModel(core: core, store: adapters.agenda)
-        music = MusicModel(core: core, player: adapters.player)
+        music = MusicModel(core: core, player: adapters.player, artwork: adapters.artwork)
         lyrics = LyricsModel(presence: presence, search: adapters.lyrics)
         timer = TimerModel(core: core)
         brain = BrainModel(core: core, presence: presence, secrets: adapters.secrets)

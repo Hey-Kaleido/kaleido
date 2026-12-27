@@ -9,9 +9,9 @@ import Testing
 @testable import KaleidoInfrastructure
 
 @Test func appleScriptDataIsDecodedStrictly() {
-    #expect(ScriptedMusicPlayer.decodeAppleScriptData("«data tdta48656C6C6F»") == Data("Hello".utf8))
-    #expect(ScriptedMusicPlayer.decodeAppleScriptData("«data tdta4»") == nil)
-    #expect(ScriptedMusicPlayer.decodeAppleScriptData("missing value") == nil)
+    #expect(ScriptedArtwork.decodeAppleScriptData("«data tdta48656C6C6F»") == Data("Hello".utf8))
+    #expect(ScriptedArtwork.decodeAppleScriptData("«data tdta4»") == nil)
+    #expect(ScriptedArtwork.decodeAppleScriptData("missing value") == nil)
 }
 
 @Test func theKeychainKeepsReplacesAndErases() throws {

@@ -46,9 +46,6 @@ public final class SystemMusicPlayer: MusicPlayer {
         if let next, reading == current { onChange?(next) }
     }
 
-    /// Cover of a song from Music or Spotify, if the user already allowed automation.
-    public func artwork(for media: MediaReading) async -> Data? { await scripted.artwork(for: media) }
-
     private func position(of media: MediaReading) -> TimeInterval {
         media.isPlaying ? media.position + Date.now.timeIntervalSince1970 - media.measuredAt : media.position
     }

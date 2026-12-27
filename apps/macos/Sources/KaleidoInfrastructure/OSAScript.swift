@@ -3,11 +3,16 @@ import KaleidoPorts
 
 /// Runs scripts with the system's own interpreter.
 enum OSAScript {
-    /// Whether the user already lets Kaleido control an app. Never asks.
+    /// Whether the user lets Kaleido talk to an open app. Shows the system's question only when `asking`.
     @concurrent
-    static func isAllowed(_ bundleID: String) async -> Bool {
+    static func access(to bundleID: String, asking: Bool = false) async -> ArtworkAccess {
         let target = NSAppleEventDescriptor(bundleIdentifier: bundleID)
-        return AEDeterminePermissionToAutomateTarget(target.aeDesc, typeWildCard, typeWildCard, false) == noErr
+        return switch Int(AEDeterminePermissionToAutomateTarget(target.aeDesc, typeWildCard, typeWildCard, asking)) {
+        case Int(noErr): .granted
+        case errAEEventWouldRequireUserConsent: .notAsked
+        case errAEEventNotPermitted: .denied
+        default: .unavailable
+        }
     }
 
     /// Runs a script to the end and returns what it printed.

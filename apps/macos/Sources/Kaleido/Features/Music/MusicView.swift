@@ -24,6 +24,11 @@ struct MusicView: View {
                         Text(verbatim: media.title).font(.title3.weight(.semibold))
                         Text(verbatim: [media.artist, model.appName].filter { !$0.isEmpty }.joined(separator: " · ")).font(.callout).foregroundStyle(
                             .secondary)
+                        if model.cover == nil, model.coverAccess == .notAsked || model.coverAccess == .denied {
+                            Button("Show the cover") { Task { await model.allowCover() } }
+                                .buttonStyle(.plain).font(.callout.weight(.medium)).foregroundStyle(Palette.blush)
+                                .help("macOS asks whether Kaleido may read it from the app that plays.")
+                        }
                     } else {
                         Text("Nothing playing").font(.title3.weight(.semibold))
                         Text("Play a song or a video in any app").font(.callout).foregroundStyle(.secondary)
@@ -62,6 +67,7 @@ struct MusicView: View {
         .background(alignment: .topLeading) { glow }
         .animation(Motion.content, value: model.media?.reading.title)
         .animation(Motion.content, value: model.isPlaying)
+        .animation(Motion.content, value: model.coverAccess)
         .animation(Motion.content, value: model.problem)
         .animation(Motion.expand, value: lyrics.isOpen)
         .animation(Motion.expand, value: mixer.isOpen)

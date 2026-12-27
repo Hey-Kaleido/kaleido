@@ -11,6 +11,8 @@ struct Adapters {
     let agenda: any AgendaStore
     /// Whatever plays on this Mac.
     let player: any MusicPlayer
+    /// Picture of what plays.
+    let artwork: any ArtworkSource
     /// The microphone.
     let voice: any VoiceInput
     /// The voice that answers.
@@ -45,7 +47,7 @@ struct Adapters {
         #endif
         let speech = NaturalVoiceOutput(system: SystemVoiceOutput())
         return Adapters(
-            storage: .standard, agenda: EventKitAgenda(), player: SystemMusicPlayer(), voice: LocalVoiceInput(), speech: speech,
+            storage: .standard, agenda: EventKitAgenda(), player: SystemMusicPlayer(), artwork: ScriptedArtwork(), voice: LocalVoiceInput(), speech: speech,
             voiceLibrary: speech, controls: MacControls(), tools: MacTools(),
             clipboard: PasteboardWatcher(), recorder: SystemScreenRecorder(), lyrics: findLyrics(media:), mixer: SystemSoundMixer(),
             chat: { try await readTwitchChat(channel: $0, listener: $1) }, downloads: PublishedDownloads(),
