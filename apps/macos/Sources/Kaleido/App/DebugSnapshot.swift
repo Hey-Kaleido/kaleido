@@ -229,14 +229,11 @@
             opener.close()
         }
 
-        /// Glass is composited by the system, so only a capture of its place on screen shows it.
+        /// Glass is composited by the system, so the system captures the window. Nothing else on the screen is taken.
         private static func shoot(_ window: NSWindow, _ folder: URL, _ name: String) async {
             let capture = Process()
             capture.executableURL = URL(filePath: "/usr/sbin/screencapture")
-            let frame = window.frame
-            let top = (NSScreen.screens.first?.frame.maxY ?? 0) - frame.maxY
-            let area = [frame.minX, top, frame.width, frame.height].map { String(Int($0)) }.joined(separator: ",")
-            capture.arguments = ["-x", "-R\(area)", folder.appending(path: "\(name).png").path]
+            capture.arguments = ["-x", "-o", "-l\(window.windowNumber)", folder.appending(path: "\(name).png").path]
             try? capture.run()
             while capture.isRunning { try? await Task.sleep(for: .milliseconds(50)) }
         }
