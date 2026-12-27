@@ -39,6 +39,8 @@ mod thumbnail;
 /// Pages of the open island.
 pub mod pages;
 mod parser;
+/// How a loose request becomes a command: a model reasons and the evidence decides.
+pub mod reason;
 /// Published versions of the app.
 pub mod release;
 /// Preferences.
@@ -77,9 +79,11 @@ pub use mixer::VolumeChange;
 pub use notice::{Inbox, Notice, NoticeKind};
 pub use thumbnail::video_thumbnail;
 pub use pages::{Mood, MoodSigns, Page, mood, page_to_open, pages};
+pub use parser::evidence::is_plain_order;
 pub use parser::interpret;
 pub use parser::steps::{Step, interpret_steps};
 pub use parser::lexicon::{Language, languages};
+pub use reason::{Accepts, Field, Questionnaire, Verdict};
 pub use release::{Release, Version, is_look_due};
 pub use settings::{AppRule, AwakeSpan, Module, Settings, WorkHours};
 pub use speech::{SpeechMoment, SpeechSettings, spoken};

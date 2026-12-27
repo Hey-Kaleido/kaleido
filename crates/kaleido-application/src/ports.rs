@@ -1,6 +1,6 @@
 use jiff::ZonedDateTime;
 use std::{collections::HashSet, path::Path};
-use kaleido_domain::{BrainSettings, Call, CallAction, ChatMessage, Journal, Lyrics, Prompt, Release, SavedMusic, Settings, SongQuery, Studio, StudioAction};
+use kaleido_domain::{BrainSettings, Call, CallAction, ChatMessage, Questionnaire, Journal, Lyrics, Prompt, Release, SavedMusic, Settings, SongQuery, Studio, StudioAction};
 
 /// Tells the time in the user's time zone.
 pub trait Clock {
@@ -77,6 +77,12 @@ pub trait Brain {
     fn complete(&self, prompt: &Prompt, key: &str) -> impl Future<Output = Result<String, BrainError>> + Send;
     /// Lists the models the key can use, which also proves that it works.
     fn models(&self, settings: &BrainSettings, key: &str) -> impl Future<Output = Result<Vec<String>, BrainError>> + Send;
+}
+
+/// A language model that runs on this computer and sends nothing anywhere.
+pub trait LocalModel {
+    /// Fills in a form, one answer per field and in order. Several choices come separated by commas. None when it cannot.
+    fn fill(&self, form: &Questionnaire) -> impl Future<Output = Option<Vec<String>>> + Send;
 }
 
 /// Why a chat app could not be reached or did not obey.

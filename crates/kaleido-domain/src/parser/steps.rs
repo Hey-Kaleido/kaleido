@@ -72,11 +72,14 @@ pub(crate) fn in_context(commands: Vec<Command>) -> Vec<Command> {
 
 /// A title takes everything after it, so nothing follows one.
 fn can_follow(command: &Command) -> bool {
-    let has_title = matches!(
+    stands_alone(command) && !has_title(command)
+}
+
+pub(super) fn has_title(command: &Command) -> bool {
+    matches!(
         command,
         Command::CreateReminder { .. } | Command::CreateEvent { .. } | Command::System { tool: SystemTool::CreateNote { .. } | SystemTool::DraftMail { .. } }
-    );
-    stands_alone(command) && !has_title
+    )
 }
 
 fn stands_alone(command: &Command) -> bool {
@@ -84,7 +87,7 @@ fn stands_alone(command: &Command) -> bool {
 }
 
 /// Where each piece between "and", "then" or a comma starts and ends.
-fn pieces(input: &str) -> Vec<(usize, usize)> {
+pub(super) fn pieces(input: &str) -> Vec<(usize, usize)> {
     let mut found: Vec<(usize, usize)> = Vec::new();
     let mut is_open = false;
     let mut at = 0;

@@ -129,6 +129,11 @@ impl<P: Clock + SleepGuard + PresenceKeeper + RunningApps + SettingsStore + Jour
         }
     }
 
+    /// The current moment.
+    pub fn now(&self) -> jiff::ZonedDateTime {
+        self.ports.now()
+    }
+
     /// What the screen shows about the current request.
     pub fn assistant(&self) -> &AssistantState {
         self.assistant.view()

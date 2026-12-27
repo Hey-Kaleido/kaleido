@@ -10,6 +10,7 @@ mod locale;
 mod lyrics;
 mod music;
 mod pages;
+mod reasoning;
 mod studio;
 mod types;
 mod updates;

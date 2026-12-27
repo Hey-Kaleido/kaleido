@@ -22,6 +22,7 @@ kaleido-voice = { version = "0.1.0", path = "../kaleido-voice" }
 tokio = { version = "1.55.1", features = ["rt"] }
 kaleido-updates = { version = "0.1.0", path = "../kaleido-updates" }
 kaleido-music = { version = "0.1.0", path = "../kaleido-music" }
+async-trait = "0.1.95"
 
 [lib]
 name = "kaleido_core"

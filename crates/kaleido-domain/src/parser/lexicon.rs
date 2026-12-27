@@ -2,9 +2,18 @@
 use super::{fold, joined, tokenize};
 use crate::{AppRole, SearchPlace, Theme, WidgetKind};
 use serde::{Deserialize, de::IgnoredAny};
-use std::{collections::HashMap, sync::LazyLock};
+use std::{collections::{BTreeMap, HashMap}, sync::LazyLock};
 
 include!(concat!(env!("OUT_DIR"), "/packs.rs"));
+
+/// The files of a language. Only its description is mandatory.
+pub(super) struct Pack {
+    code: &'static str,
+    about: &'static str,
+    commands: Option<&'static str>,
+    examples: Option<&'static str>,
+    loose: Option<&'static str>,
+}
 
 /// Ways to say one thing. Written as people type; compared as the parser reads.
 #[derive(Debug, Clone, Default, PartialEq, Deserialize)]
@@ -194,7 +203,7 @@ pub(super) struct Grammar {
     pub(super) clock: Clock,
     pub(super) days: Days,
     pub(super) repeats: Repeats,
-    requests: Requests,
+    pub(super) requests: Requests,
     themes: HashMap<Theme, Phrases>,
     widgets: HashMap<WidgetKind, Phrases>,
     places: HashMap<SearchPlace, Phrases>,
@@ -280,14 +289,12 @@ static ELISIONS: LazyLock<Vec<String>> = LazyLock::new(|| {
     struct Only {
         elisions: Vec<String>,
     }
-    let read = |(code, _, commands): &(&str, &str, Option<&str>)| {
-        commands.map(|commands| toml::from_str::<Only>(commands).unwrap_or_else(|error| panic!("{code}: {error}")).elisions)
-    };
+    let read = |pack: &Pack| pack.commands.map(|commands| toml::from_str::<Only>(commands).unwrap_or_else(|error| panic!("{}: {error}", pack.code)).elisions);
     PACKS.iter().filter_map(read).flatten().collect()
 });
 
 static LEXICON: LazyLock<Lexicon> = LazyLock::new(|| {
-    let mut ranked: Vec<_> = PACKS.iter().filter_map(|(code, about, commands)| Some((read_about(code, about).rank, read_commands(code, (*commands)?)))).collect();
+    let mut ranked: Vec<_> = PACKS.iter().filter_map(|pack| Some((read_about(pack).rank, read_commands(pack.code, pack.commands?)))).collect();
     ranked.sort_by_key(|(rank, _)| *rank);
     let all: Vec<_> = ranked.into_iter().map(|(_, grammar)| grammar).collect();
     let grammars = || all.iter();
@@ -315,8 +322,8 @@ static LEXICON: LazyLock<Lexicon> = LazyLock::new(|| {
 });
 
 /// The files are part of the program, so a mistake in them is a mistake in the program and the tests find it.
-fn read_about(code: &str, about: &str) -> About {
-    toml::from_str(about).unwrap_or_else(|error| panic!("{code}/language.toml: {error}"))
+fn read_about(pack: &Pack) -> About {
+    toml::from_str(pack.about).unwrap_or_else(|error| panic!("{}/language.toml: {error}", pack.code))
 }
 
 fn read_commands(code: &str, commands: &str) -> Grammar {
@@ -326,6 +333,20 @@ fn read_commands(code: &str, commands: &str) -> Grammar {
 }
 
 impl Grammar {
+    /// Phrases that are a whole order by themselves.
+    pub(super) fn orders(&self) -> impl Iterator<Item = &str> {
+        let (say, music) = (&self.requests, &self.music);
+        [
+            &self.show_day, &self.awake.start, &self.awake.stop, &music.shuffle, &music.in_order, &music.repeat, &music.play_once, &music.favorite,
+            &music.name_song, &music.play_alone, &music.pause, &music.next, &music.previous, &say.help, &say.clips, &say.leave_call, &say.deafen, &say.undeafen,
+            &say.load, &say.battery, &say.storage, &say.dark, &say.light, &say.screen_off, &say.screenshot, &say.mute, &say.unmute, &say.stop_recording,
+            &say.read_screen, &say.pick_color, &say.go_live, &say.end_stream, &say.lyrics, &say.mixer, &say.new_tab, &say.private_window, &say.close_tab,
+            &say.reload, &say.page_back, &say.page_forward, &say.copy_address,
+        ]
+        .into_iter()
+        .flat_map(Phrases::iter)
+    }
+
     fn normalize(&mut self) {
         [&mut self.common, &mut self.trailing, &mut self.show_day].into_iter().for_each(Phrases::normalize);
         self.reminder.normalize();
@@ -350,6 +371,26 @@ pub(crate) fn lexicon() -> &'static Lexicon {
     &LEXICON
 }
 
+/// The sentence of every `examples.toml`.
+pub(crate) fn examples() -> Vec<String> {
+    #[derive(Deserialize)]
+    struct File {
+        example: Vec<Example>,
+    }
+    #[derive(Deserialize)]
+    struct Example {
+        say: String,
+    }
+    let read = |pack: &Pack| pack.examples.map(|text| toml::from_str::<File>(text).unwrap_or_else(|error| panic!("{}/examples.toml: {error}", pack.code)).example);
+    PACKS.iter().filter_map(read).flatten().map(|example| example.say).collect()
+}
+
+/// Every loose way to ask, with the tool that gives its result.
+pub(crate) fn loose_examples() -> Vec<(String, String)> {
+    let read = |pack: &Pack| pack.loose.map(|text| toml::from_str::<BTreeMap<String, Vec<String>>>(text).unwrap_or_else(|error| panic!("{}/loose.toml: {error}", pack.code)));
+    PACKS.iter().filter_map(read).flatten().flat_map(|(tool, ways)| ways.into_iter().map(move |way| (way, tool.clone()))).collect()
+}
+
 /// Splits "l'heure" after its apostrophe, but not "don't".
 pub(super) fn elided(word: &str) -> Option<(&str, &str)> {
     let at = word.find(['\'', '’'])?;
@@ -361,9 +402,9 @@ pub(super) fn elided(word: &str) -> Option<(&str, &str)> {
 
 /// Languages of the interface by rank, which is also the order in which their commands are tried.
 pub fn languages() -> Vec<Language> {
-    let read = |(code, about, commands): &(&str, &str, Option<&str>)| {
-        let about = read_about(code, about);
-        (about.rank, Language { code: (*code).into(), name: about.name, is_draft: about.draft, has_commands: commands.is_some() })
+    let read = |pack: &Pack| {
+        let about = read_about(pack);
+        (about.rank, Language { code: pack.code.into(), name: about.name, is_draft: about.draft, has_commands: pack.commands.is_some() })
     };
     let mut all: Vec<_> = PACKS.iter().map(read).collect();
     all.sort_by_key(|(rank, _)| *rank);

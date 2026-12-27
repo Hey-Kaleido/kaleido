@@ -98,7 +98,7 @@ impl Grammar {
     }
 
     /// Takes every mention of time out of the sentence.
-    fn extract(&self, tokens: &mut Vec<Token>, now: &ZonedDateTime) -> Slots {
+    pub(super) fn extract(&self, tokens: &mut Vec<Token>, now: &ZonedDateTime) -> Slots {
         let mut slots = Slots::default();
         let mut at = 0;
         while at < tokens.len() {
@@ -163,7 +163,7 @@ impl Grammar {
     }
 
     /// Reads "half an hour", "2 hours and a half" or "20min". Returns minutes and words used.
-    fn length(&self, words: &[&str]) -> Option<(i64, usize)> {
+    pub(super) fn length(&self, words: &[&str]) -> Option<(i64, usize)> {
         if let Some(whole) = self.lengths.whole.start(words) {
             return Some(whole);
         }
@@ -380,7 +380,7 @@ fn longest(options: [(&Phrases, DayPart); 3], words: &[&str]) -> Option<(DayPart
     options.into_iter().filter_map(|(phrases, part)| Some((part, phrases.start(words)?))).max_by_key(|(_, used)| *used)
 }
 
-fn service_in(text: &str) -> Option<MusicService> {
+pub(super) fn service_in(text: &str) -> Option<MusicService> {
     let services = [("spotify", MusicService::Spotify), ("apple music", MusicService::AppleMusic)];
     services.into_iter().find(|(name, _)| contains_phrase(text, name)).map(|(_, service)| service)
 }

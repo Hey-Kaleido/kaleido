@@ -218,7 +218,7 @@ fn copied_texts_are_kept_only_while_the_user_wants() {
 #[test]
 fn the_engine_carries_out_what_it_owns() {
     let mut engine = Engine::new(Fake::new(Settings::default()));
-    let mut ask = |text: &str| engine.assist(AssistantEvent::Submitted { text: text.into(), by_voice: true, can_ask: false });
+    let mut ask = |text: &str| engine.assist(AssistantEvent::Submitted { text: text.into(), by_voice: true, can_ask: false, can_reason: false });
     assert_eq!(ask("set a timer for 5 minutes"), [AssistantEffect::Hush, AssistantEffect::Refresh, AssistantEffect::SayFeedback, AssistantEffect::ClearInput]);
     assert!(matches!(ask("take a screenshot")[..], [AssistantEffect::Hush, AssistantEffect::Perform { .. }]));
     assert_ne!(engine.timer(), kaleido_domain::TimerState::Off);

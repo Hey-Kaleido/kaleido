@@ -12,7 +12,7 @@ fn later(milliseconds: i64) -> ZonedDateTime {
 }
 
 fn typed(text: &str) -> Event {
-    Event::Submitted { text: text.into(), by_voice: false, can_ask: true }
+    Event::Submitted { text: text.into(), by_voice: false, can_ask: true, can_reason: false }
 }
 
 fn asked(text: &str) -> (Assistant, u64) {
@@ -29,7 +29,7 @@ fn say(text: &str) -> Reply {
 #[test]
 fn a_double_return_does_not_accept_a_proposal() {
     let mut assistant = Assistant::default();
-    let press = || Event::Returned { text: "remind me to buy milk".into(), can_ask: false };
+    let press = || Event::Returned { text: "remind me to buy milk".into(), can_ask: false, can_reason: false };
     assistant.handle(press(), &now());
     assert!(assistant.view().pending.is_some() && assistant.view().needs_room());
     assert!(assistant.handle(press(), &later(300)).is_empty());
@@ -90,7 +90,7 @@ fn an_unknown_app_is_asked_to_the_model_once() {
 #[test]
 fn without_a_model_the_question_waits() {
     let mut assistant = Assistant::default();
-    assistant.handle(Event::Submitted { text: "why is the sky blue?".into(), by_voice: false, can_ask: false }, &now());
+    assistant.handle(Event::Submitted { text: "why is the sky blue?".into(), by_voice: false, can_ask: false, can_reason: false }, &now());
     assert_eq!(assistant.view().unanswered.as_deref(), Some("why is the sky blue?"));
 }
 

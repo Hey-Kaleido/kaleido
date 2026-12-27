@@ -4,6 +4,7 @@ mod browser;
 mod calculator;
 mod count;
 mod desktop;
+pub(crate) mod evidence;
 mod grammar;
 pub(crate) mod lexicon;
 mod panels;

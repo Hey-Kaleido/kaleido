@@ -3,7 +3,7 @@ use super::lexicon::{Phrases, lexicon};
 use super::{Token, apps, browser, calculator, count, desktop, fold, joined, panels, strip, title_from, tokenize, written};
 use crate::{AppRole, Appearance, CallAction, Command, SearchPlace, StudioAction, SystemTool};
 
-pub(super) const VOLUME_STEP: i8 = 12;
+pub(crate) const VOLUME_STEP: i8 = 12;
 
 /// Reads a request for the system; none when the sentence is about something else.
 pub(super) fn interpret(input: &str) -> Option<Command> {
