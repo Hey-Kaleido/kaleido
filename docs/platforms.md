@@ -31,6 +31,9 @@ The core defines what it needs and each system provides it.
 | Installed apps, and the default one of each kind | Launch Services | Start menu shortcuts, packaged apps, default associations | Desktop entries, `xdg-mime` |
 | Calendar and reminders | EventKit | To decide | Evolution Data Server |
 | Speech to text, on the device | Speech framework | To decide | To decide |
+| Desktop widgets and wallpaper | Windows at the level of the desktop | Child windows of the desktop, to prove | Layer shell, background and bottom layers |
+| Wi-Fi switch | CoreWLAN | `Windows.Devices.Radios`, also for Bluetooth | NetworkManager |
+| Natural voice | `kaleido-voice` | The same crate, unchanged | The same crate, unchanged |
 | Reading answers aloud | AVSpeechSynthesizer | `Windows.Media.SpeechSynthesis` | Speech Dispatcher |
 | Clipboard changes, and marks of secrets | Pasteboard | Clipboard listener, `ExcludeClipboardContentFromMonitorProcessing` | To decide on Wayland |
 | Volume and microphone | CoreAudio | Core Audio, `IAudioEndpointVolume` | PipeWire |

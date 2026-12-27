@@ -29,7 +29,8 @@ Your calendar, reminders, files, name, microphone audio and screen are never sen
 - A weekly journal that stores what kind of thing you finished and when, never its content.
 - Your calendar and reminders, which Kaleido reads through macOS and does not copy anywhere else.
 - Your voice, which macOS transcribes on this Mac. No audio is saved.
-- Spoken answers, which the voices of your Mac read. Nothing is recorded.
+- Spoken answers, which the voices of your Mac read, or the natural voice if you download it. Nothing is recorded.
+- Your widgets and your wallpaper. A picture or video you choose stays where it is; Kaleido saves only its path.
 - Your clipboard history, only if you turn it on: up to 30 texts, in memory, erased when you quit. Texts marked as secret by a password manager are not read.
 - The files on the shelf: Kaleido remembers where they are until you quit and does not copy or read them.
 - Screen recordings, which are saved in the folder "Kaleido" inside Movies. You pick what to record each time. They have the sound of your Mac, not your microphone.
@@ -44,6 +45,7 @@ Your calendar, reminders, files, name, microphone audio and screen are never sen
 - The cover of a Spotify song is downloaded from the address Spotify gives.
 - Lyrics, only if you turn them on: when you open them, Kaleido sends the title, artist and length of that song to lrclib.net, a community collection. That site also sees your internet address, as any site does. Lyrics are kept in memory and forgotten when you quit.
 - If you connect OBS, Kaleido starts and stops its recording or stream and reads their state, inside your Mac. The password is stored in your Keychain. Going live waits for your yes.
+- The natural voice, only if you press Download: Kaleido takes its files from huggingface.co, which sees your internet address, as any site does. After that it works without the internet, and what it says never leaves your Mac.
 - The chat of the Twitch channel you write in Settings, only while it is on screen. Kaleido joins without an account, so Twitch receives the name of the channel and your internet address. It cannot write. Messages are kept in memory and forgotten when you close it.
 - AirDrop sends the files on the shelf only when you press it and choose who receives them.
 - macOS may download Apple's speech models for the languages in your Mac's settings.

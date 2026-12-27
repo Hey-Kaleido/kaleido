@@ -23,7 +23,7 @@ Two patterns stand out. Most of them are panels to look at and click, with one t
 | --- | --- | --- |
 | Ask in your own words, English and Spanish | Yes | Built-in commands work without a model |
 | Voice in | Yes | Transcribed on the computer |
-| Voice out | Next | With the voices of the system |
+| Voice out | Next | With the voices of the system, or a natural one you download once ([Supertonic 2](https://huggingface.co/Supertone/supertonic-2), 268 MB) that runs on the computer |
 | Say what you want, not its exact name | Next | "Open the calendar" opens your calendar app |
 | Act on calendar, reminders and notes | Yes | Always after a yes |
 | Coding agents, with approvals | Yes | Claude Code, Codex, Cursor, Antigravity, OpenCode |
@@ -37,6 +37,9 @@ Two patterns stand out. Most of them are panels to look at and click, with one t
 | OBS: record, go live, see that you are live | Next | Going live waits for a yes |
 | Chat of your Twitch stream | Next | Appears with the stream. To read only, without an account |
 | Volume of each app, and where sound comes out | Next | macOS asks you to allow the sound of other apps. Volumes return to normal when Kaleido quits |
+| Quick controls: volume, Wi-Fi, microphone, dark mode, screen off, screenshot | Next | macOS has no public switch for Bluetooth, so its button opens the settings |
+| Desktop widgets | Next | Clock, day, music, focus, processor and memory, week. Drag them anywhere |
+| Wallpaper | Next | Lights with the color of the theme, or your own picture or video. It stops while windows cover it and in Low Power Mode |
 | Themes | Next | Six colors for the open island. Closed it is always black |
 | Text and QR codes from the screen, color picker | Next | Read on the computer. The result is copied |
 | Files to a phone or another Mac | Next | From the shelf, with AirDrop |
@@ -54,8 +57,7 @@ Reading Discord's window or its memory would avoid that gate. Kaleido does not d
 
 | Feature | Why |
 | --- | --- |
-| Wallpapers, desktop widgets, characters | Decoration. It is not what an assistant is for |
-| Switches for Wi-Fi and Bluetooth | Control Center has them, and changing Bluetooth needs private parts of macOS |
+| Characters, and a gallery of wallpapers | Decoration. Bring your own picture or video instead |
 | Writing in a stream chat | It needs an account with each streaming site |
 | Volume and brightness overlay | The system already shows one. You can ask Kaleido to change the volume |
 | Copies of every notification | macOS has no public way to read those of other apps. Windows does, so it is a candidate for that version |
@@ -65,4 +67,4 @@ An issue with a real use can change any of these.
 
 ## Not tried with the real thing yet
 
-These pieces pass their tests against simulated services, and nobody has used them against the real ones: Discord calls and OBS. The volume of each app was tried with a real sound, not yet with many apps and headsets. Reports are welcome.
+These pieces pass their tests against simulated services, and nobody has used them against the real ones: Discord calls and OBS. The volume of each app was tried with a real sound, not yet with many apps and headsets. The Wi-Fi switch and dragging widgets were not tried by hand either. Reports are welcome.

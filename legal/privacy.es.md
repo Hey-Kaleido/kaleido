@@ -29,7 +29,8 @@ Tu calendario, recordatorios, archivos, nombre, audio del micrófono y pantalla 
 - Un diario semanal que guarda qué tipo de cosa terminaste y cuándo, nunca su contenido.
 - Tu calendario y recordatorios, que Kaleido lee a través de macOS y no copia a ningún otro lugar.
 - Tu voz, que macOS transcribe en esta Mac. No se guarda audio.
-- Las respuestas habladas, que leen las voces de tu Mac. No se graba nada.
+- Las respuestas habladas, que leen las voces de tu Mac o la voz natural si la descargas. No se graba nada.
+- Tus widgets y tu fondo de pantalla. La imagen o el video que elijas se queda donde está; Kaleido solo guarda su ruta.
 - Tu historial del portapapeles, solo si lo activas: hasta 30 textos, en memoria, que se borran al salir. Los textos que un gestor de contraseñas marca como secretos no se leen.
 - Los archivos de la repisa: Kaleido recuerda dónde están hasta que sales, y no los copia ni los lee.
 - Las grabaciones de pantalla, que se guardan en la carpeta "Kaleido" dentro de Películas. Tú eliges qué grabar cada vez. Llevan el sonido de tu Mac, no tu micrófono.
@@ -44,6 +45,7 @@ Tu calendario, recordatorios, archivos, nombre, audio del micrófono y pantalla 
 - La portada de una canción de Spotify se descarga de la dirección que da Spotify.
 - Las letras, solo si las activas: al abrirlas, Kaleido envía el título, el artista y la duración de esa canción a lrclib.net, una colección comunitaria. Ese sitio también ve tu dirección de internet, como cualquier sitio. Las letras se quedan en memoria y se olvidan al salir.
 - Si conectas OBS, Kaleido inicia y detiene su grabación o transmisión y lee su estado, dentro de tu Mac. La contraseña se guarda en tu Llavero. Salir en vivo espera tu sí.
+- La voz natural, solo si pulsas Descargar: Kaleido toma sus archivos de huggingface.co, que ve tu dirección de internet, como cualquier sitio. Después funciona sin internet, y lo que dice nunca sale de tu Mac.
 - El chat del canal de Twitch que escribes en Ajustes, solo mientras está en pantalla. Kaleido entra sin cuenta, así que Twitch recibe el nombre del canal y tu dirección de internet. No puede escribir. Los mensajes se quedan en memoria y se olvidan al cerrarlo.
 - AirDrop envía los archivos de la repisa solo cuando lo presionas y eliges quién los recibe.
 - macOS puede descargar los modelos de voz de Apple para los idiomas de los ajustes de tu Mac.
