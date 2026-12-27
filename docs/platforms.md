@@ -28,9 +28,15 @@ The core defines what it needs and each system provides it.
 | Keep awake | Power assertion | `SetThreadExecutionState` | `logind` inhibitor |
 | Idle time and presence | Event source, one-pixel nudge | `GetLastInputInfo`, `SendInput` | X11 only at first |
 | What is playing | Now Playing, AppleScript | `GlobalSystemMediaTransportControlsSessionManager` | MPRIS over D-Bus |
+| Installed apps, and the default one of each kind | Launch Services | Start menu shortcuts, packaged apps, default associations | Desktop entries, `xdg-mime` |
 | Calendar and reminders | EventKit | To decide | Evolution Data Server |
 | Speech to text, on the device | Speech framework | To decide | To decide |
+| Reading answers aloud | AVSpeechSynthesizer | `Windows.Media.SpeechSynthesis` | Speech Dispatcher |
+| Clipboard changes, and marks of secrets | Pasteboard | Clipboard listener, `ExcludeClipboardContentFromMonitorProcessing` | To decide on Wayland |
+| Volume and microphone | CoreAudio | Core Audio, `IAudioEndpointVolume` | PipeWire |
+| Processor and memory | Mach | `GetSystemTimes`, `GlobalMemoryStatusEx` | `/proc` |
 | Secrets | Keychain | Credential Manager | Secret Service |
+| Discord call | Unix socket | Named pipe, already in `kaleido-discord` | Unix socket, unchanged |
 | Agent hooks | Unix socket | Named pipe, only for the current user | Unix socket, unchanged |
 
 ## Open questions
@@ -50,5 +56,7 @@ These need a small prototype before anything is built on top.
 3. **Windows, the pieces.** Music, focus, keep awake, agents, secrets, then calendar and voice.
 4. **Linux, first light.** The same as milestone 2, on one Wayland compositor with layer shell and on X11.
 5. **Linux, the pieces.** The same as milestone 3.
+
+Progress on milestone 1: the domain, application, model and Discord crates compile for Windows. Their tests have not run there yet, and the agent bridge still needs its named pipe.
 
 A milestone is done when its behavior matches macOS, its tests run in CI and both languages are complete.

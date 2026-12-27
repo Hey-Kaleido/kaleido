@@ -1,0 +1,57 @@
+# Landscape
+
+What similar apps offer, what Kaleido offers today, and what it leaves out on purpose. Read from their public pages on December 27, 2026. Nobody here tested those apps: features and prices are what each page says, and they change.
+
+## Who is there
+
+| App | System | Price | Known for |
+| --- | --- | --- | --- |
+| [De-Bland](https://debland.app/) | Windows | £4.99 once | Themes, widgets and a notch with 14 tabs: music, Discord voice, volume mixer, screen recording, OBS, agents |
+| [Dynamic Island for Windows (Fuwni)](https://github.com/Fuwni/dynamic-island-windows) | Windows | Free, MIT | Discord calls, lyrics, file shelf, clipboard, agent permissions, chat with models |
+| [Dynamic Island for Windows (d4kw1n)](https://github.com/d4kw1n/Dynamic-Island-Windows) | Windows | Free, MIT | Focus timer, tasks, notes, calendars to read, agent approvals |
+| [NotchPixel](https://notchpixel.com/) | Windows | $9.99 | Lyrics, files to a phone, performance counters, microphone shortcut, agents |
+| [Windows Island (HeyyCzer)](https://github.com/heyyczer/windows-dynamic-island) | Windows | Not checked | Agents, calendar, Discord notifications |
+| NotchNook, Alcove, Boring Notch, Atoll, DynamicLake and others | macOS | Free to about $25 | Music, file shelf, volume and brightness. Taken from a [comparison](https://macnotch.io/compare/best-mac-notch-apps) written by one of the vendors |
+
+Two patterns stand out. Most of them are panels to look at and click, with one tab per feature. The common pieces are music, a file shelf, the clipboard and, on Windows, Discord calls and coding agents.
+
+## Where Kaleido stands
+
+"Next" is built in this repository and not released yet.
+
+| Piece | Kaleido | Notes |
+| --- | --- | --- |
+| Ask in your own words, English and Spanish | Yes | Built-in commands work without a model |
+| Voice in | Yes | Transcribed on the computer |
+| Voice out | Next | With the voices of the system |
+| Say what you want, not its exact name | Next | "Open the calendar" opens your calendar app |
+| Act on calendar, reminders and notes | Yes | Always after a yes |
+| Coding agents, with approvals | Yes | Claude Code, Codex, Cursor, Antigravity, OpenCode |
+| Music, focus timer, keep awake | Yes | |
+| Discord calls: who talks, mute, deafen, leave | Next, limited | See below |
+| File shelf | Next | Appears only while you drag or keep files |
+| Clipboard history | Next | Off until you turn it on. In memory, never on disk |
+| Microphone mute, processor and memory | Next | By asking |
+| Windows and Linux | Planned | See [platforms.md](platforms.md) |
+
+Kaleido shows a piece only when it has something to say. A call strip exists during a call and a shelf exists while there are files. That is why there are no tabs to manage.
+
+## Discord has a gate
+
+Kaleido uses the [local RPC](https://docs.discord.com/developers/topics/rpc) that Discord documents, with your permission. Discord reserves its voice scopes for approved partners. Until it approves an application for Kaleido, this works only with an application of your own, for you and the testers you invite.
+
+Reading Discord's window or its memory would avoid that gate. Kaleido does not do it: it breaks with each update and asks for more trust than the feature is worth.
+
+## Left out on purpose
+
+| Feature | Why |
+| --- | --- |
+| Themes, wallpapers, widgets, characters | Decoration. It is not what an assistant is for |
+| Lyrics | Needs a licensed source |
+| Screen recording, OBS and stream chat | Other apps do it well, and it needs the screen permission |
+| Volume and brightness overlay | The system already shows one. You can ask Kaleido to change the volume |
+| Copies of every notification | macOS has no public way to read those of other apps |
+| Files to a phone | Needs a second app |
+| An unauthenticated local web server | Any page or program on the computer could reach it |
+
+An issue with a real use can change any of these.

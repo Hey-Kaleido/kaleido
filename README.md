@@ -4,8 +4,9 @@ All your little tools in one piece, at the top of your screen. Ask in English or
 
 ![Holding the shortcut, saying "Schedule a meeting with Ana on Monday at 4" and confirming the proposal](docs/media/voice.gif)
 
-- **Ask** by voice or keyboard. Events, reminders, notes and apps wait for your yes.
+- **Ask** by voice or keyboard. Say what you want, not its exact name: "open the calendar". Events, reminders and notes wait for your yes.
 - **Your day**, your music, a focus timer and a mosaic of your week.
+- **What you need now**: spoken answers, a shelf for files, an optional clipboard history and your Discord call. Built, not in a release yet.
 - **Your coding agents** report here: Claude Code, Codex, Cursor, Antigravity and OpenCode.
 - **No account, no servers, no analytics.** Keys stay in your Keychain.
 
@@ -23,10 +24,12 @@ Download the early preview for [Apple silicon](https://github.com/Hey-Kaleido/ka
 | `crates/kaleido-application` | Use cases and ports |
 | `crates/kaleido-agents` | Local bridge with the hooks of Claude Code, Codex, Cursor and Antigravity, and a plugin for OpenCode |
 | `crates/kaleido-brain` | Optional answers: the user's Claude Code, the Claude API or any compatible server |
+| `crates/kaleido-discord` | Your Discord call, through the Discord app on the same computer |
 | `crates/kaleido-ffi` | UniFFI bridge for the native apps |
 | `apps/macos` | SwiftUI app (macOS 26+, Apple silicon and Intel) |
 | `design/tokens.json` | Shared colors, sizes and motion |
 | `docs/platforms.md` | The plan for Windows and Linux |
+| `docs/landscape.md` | What similar apps offer and what Kaleido leaves out |
 | `brand` | Logo generator, its open font and rendered assets |
 
 ## Build for macOS
@@ -53,7 +56,19 @@ Built-in commands work without a model. For everything else, Settings, Assistant
 - **Claude, with an API key**, kept in the Keychain and sent only to `api.anthropic.com`.
 - **OpenAI or another server**, including Ollama and LM Studio.
 
+Short answers can be read aloud with the voices of your Mac: Settings, Assistant.
+
 Models only propose; saving anything waits for a yes. See `legal/` for privacy, security and terms.
+
+## Discord calls
+
+Discord reserves voice access for applications it approves, and Kaleido has none yet. Until then you can use your own:
+
+1. Create an application in the [Discord developer portal](https://discord.com/developers/applications).
+2. In OAuth2, turn on Public Client and add the redirect `http://127.0.0.1`.
+3. Paste its application ID in Settings, Calls, and accept in Discord.
+
+It works for you and for the testers you invite. The permit stays in your Keychain. This piece is tested against a simulated Discord only: reports are welcome.
 
 ## Contributing
 

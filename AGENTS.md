@@ -20,7 +20,7 @@ Hexagonal with Clean Architecture. Dependencies point inward only.
 | --- | --- | --- | --- |
 | Domain | `crates/kaleido-domain` | Shared from Rust through `KaleidoCore` | Nothing in this repo |
 | Application | `crates/kaleido-application` | `KaleidoPorts`, feature models | Domain |
-| Infrastructure | `crates/kaleido-agents`, `crates/kaleido-brain` | `KaleidoInfrastructure` | Domain, application ports |
+| Infrastructure | `crates/kaleido-agents`, `crates/kaleido-brain`, `crates/kaleido-discord` | `KaleidoInfrastructure` | Domain, application ports |
 | Entry points | `crates/kaleido-ffi` | `Kaleido/App` | Everything |
 
 - Rules and entities shared by all platforms live in Rust, never twice. Native apps hold UI, operating system ports and their adapters.
@@ -59,6 +59,7 @@ Never hand-write a file that a tool can generate.
 | Swift package | `swift package init` |
 | Swift bindings, XCFramework | `scripts/build-core-macos.sh` |
 | Localization keys | `scripts/sync-strings.sh` |
+| Third-party licenses, after a dependency changes | `cargo about generate about.hbs -o legal/third-party.txt` |
 | Logos, icons, favicons | `swift brand/scripts/render.swift` |
 | Web or Node project | The framework's official CLI |
 
@@ -88,7 +89,11 @@ It must pass. Never weaken a test or a lint to get there.
 ## Models and credentials
 
 - A model never executes anything. It returns text or a proposal; `kaleido-domain` parses it.
+- A new tool goes in `catalog.rs`: what a model may propose and how it is validated come from that single list.
+- A remote model never receives the list of installed apps.
 - Copied text is data: an answer about it is only text.
+- The Discord permit lives only in the Keychain and goes only to `discord.com` and the local Discord app.
+- Clipboard history is off by default, lives in memory and never reads what a password manager marks.
 - API keys live only in the Keychain and go only to the host the user chose. Never follow redirects with a key.
 - Never read, store or ask for a Claude session or `setup-token`. Run the user's own unmodified `claude` instead.
 - Text for `claude -p` must not contain a bare at sign: it would attach files.
