@@ -113,6 +113,61 @@ public protocol VoiceInput: AnyObject {
     func stop()
 }
 
+/// A voice installed on this computer.
+public struct VoiceChoice: Sendable, Equatable, Hashable {
+    /// Identifier for the system.
+    public let id: String
+    /// Name on screen.
+    public let name: String
+    /// Language and region, such as "es-MX".
+    public let language: String
+
+    /// Describes a voice.
+    public init(id: String, name: String, language: String) {
+        self.id = id
+        self.name = name
+        self.language = language
+    }
+}
+
+/// Turns text into speech on this computer.
+@MainActor
+public protocol VoiceOutput: AnyObject {
+    /// Voices for the user's languages, best first.
+    var voices: [VoiceChoice] { get }
+    /// Whether the speakers are off.
+    var isMuted: Bool { get }
+    /// Says a text and returns when it ends or is stopped. An empty `voice` picks one; `speed` is 1 for normal.
+    func speak(_ text: String, voice: String, speed: Double) async
+    /// Stops at once.
+    func stop()
+}
+
+/// A text the user copied.
+public struct CopiedText: Sendable, Equatable {
+    /// The text; empty when it is a secret.
+    public let text: String
+    /// Whether the app that copied it marked it as private.
+    public let isSecret: Bool
+
+    /// Describes a copied text.
+    public init(text: String, isSecret: Bool) {
+        self.text = text
+        self.isSecret = isSecret
+    }
+}
+
+/// Notices what the user copies.
+@MainActor
+public protocol ClipboardSource: AnyObject {
+    /// The text copied since the last call, if any.
+    func next() -> CopiedText?
+    /// Skips everything copied until now.
+    func skip()
+    /// Copies a text.
+    func copy(_ text: String)
+}
+
 /// Keeps the user's keys. Implementations must never write them anywhere else.
 public protocol SecretStore: Sendable {
     /// Whether a secret exists, without reading it.
@@ -137,6 +192,24 @@ public enum ToolOutcome: Sendable, Equatable {
     case noBattery
     /// Free and total disk space in bytes.
     case storage(free: Int64, total: Int64)
+    /// Processor use from 0 to 1, and memory in bytes.
+    case load(processor: Double, usedMemory: Int64, totalMemory: Int64)
+    /// Several apps fit; the user must choose one.
+    case choices([AppChoice])
+}
+
+/// An installed app.
+public struct AppChoice: Sendable, Equatable, Hashable {
+    /// Name on screen.
+    public let name: String
+    /// Where it is.
+    public let url: URL
+
+    /// Describes an app.
+    public init(name: String, url: URL) {
+        self.name = name
+        self.url = url
+    }
 }
 
 /// Why a system request failed.
@@ -145,6 +218,8 @@ public enum ToolError: Error, Equatable {
     case notFound(String)
     /// The user has not allowed automation.
     case notAllowed
+    /// This computer cannot do it.
+    case unsupported
     /// The system refused.
     case failed
 }

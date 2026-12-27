@@ -13,14 +13,18 @@ public struct MacTools: SystemTools {
     /// Runs one request.
     public func run(_ tool: SystemTool) async throws -> ToolOutcome {
         switch tool {
-        case .openApp(let name): try await open(app: name)
-        case .quitApp(let name): try quit(name)
+        case .openApp(let name, let role):
+            let apps = try MacApps.find(name, role: role)
+            guard apps.count == 1 else { return .choices(apps) }
+            try await open(at: apps[0].url)
+        case .quitApp(let name, let role): if try await !MacApps.running(name, role: role).terminate() { throw ToolError.failed }
         case .openSite(let address): try open("https://" + address)
         case .search(.files, let query): return .files(try await files(named: query))
         case .search(let place, let query): try open(address(of: place, query))
         case .setVolume(let percent): try await script("set volume output volume \(percent) without output muted")
         case .changeVolume(let points): try await script("set volume output volume ((output volume of (get volume settings)) + (\(points)))")
         case .mute(let on): try await script("set volume \(on ? "with" : "without") output muted")
+        case .muteMicrophone(let on): try SoundDevices.setMicrophone(muted: on)
         case .setAppearance(let look):
             try await script("tell application \"System Events\" to tell appearance preferences to set dark mode to \(look == .dark)")
         case .sleepDisplay: try await Self.launch("/usr/bin/pmset", ["displaysleepnow"])
@@ -30,35 +34,15 @@ public struct MacTools: SystemTools {
         case .draftMail(let text): try open("mailto:?body=" + Self.escaped(text))
         case .battery: return battery()
         case .storage: return try storage()
+        case .load: return try await SystemLoad.measure()
         }
         return .done
     }
 
     // MARK: Apps and links
 
-    private func open(app name: String) async throws {
-        let folders = [
-            "/Applications", "/System/Applications", "/System/Applications/Utilities", "/Applications/Utilities", NSHomeDirectory() + "/Applications",
-        ]
-        let apps = folders.flatMap { folder in
-            let found = try? FileManager.default.contentsOfDirectory(at: URL(filePath: folder), includingPropertiesForKeys: nil)
-            return (found ?? []).filter { $0.pathExtension == "app" }
-        }
-        guard
-            let app = Self.best(
-                name, in: apps, names: { [FileManager.default.displayName(atPath: $0.path), $0.deletingPathExtension().lastPathComponent] })
-        else { throw ToolError.notFound(name) }
-        try await open(at: app)
-    }
-
     private func open(at app: URL) async throws {
         do { _ = try await NSWorkspace.shared.openApplication(at: app, configuration: .init()) } catch { throw ToolError.failed }
-    }
-
-    private func quit(_ name: String) throws {
-        let apps = NSWorkspace.shared.runningApplications.filter { $0.activationPolicy == .regular }
-        guard let app = Self.best(name, in: apps, names: { [$0.localizedName ?? ""] }) else { throw ToolError.notFound(name) }
-        if !app.terminate() { throw ToolError.failed }
     }
 
     private func open(_ address: String) throws {
