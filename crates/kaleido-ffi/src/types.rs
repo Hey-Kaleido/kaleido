@@ -1,6 +1,6 @@
 //! Restates domain types for UniFFI so the domain never depends on it.
 use jiff::Timestamp;
-use kaleido_domain::{AppMatch, AppRole, Call, CallAction, LyricLine, Lyrics, Studio, StudioAction, ChatMessage, Theme, Wallpaper, WallpaperMoment, Widget, WidgetKind, VolumeChange, Clip, SpeechSettings, Appearance, SearchPlace, SystemTool, BrainProvider, BrainSettings, Reply, DayMosaic, Module, PieceKind, Notice, NoticeKind, MediaKind, MediaReading, Meeting, NowPlaying, Todo, AgentAsk, AgentDecision, AgentKind, AgentQuestion, AgentSession, AgentStatus, TimerState, AppRule, AwakeReason, AwakeSpan, AwakeState, Command, MissingDetail, MusicAction, Repeat, PillFocus, Settings, When, WorkHours};
+use kaleido_domain::{Release, AppMatch, AppRole, Call, CallAction, LyricLine, Lyrics, Studio, StudioAction, ChatMessage, Theme, Wallpaper, WallpaperMoment, Widget, WidgetKind, VolumeChange, Clip, SpeechSettings, Appearance, SearchPlace, SystemTool, BrainProvider, BrainSettings, Reply, DayMosaic, Module, PieceKind, Notice, NoticeKind, MediaKind, MediaReading, Meeting, NowPlaying, Todo, AgentAsk, AgentDecision, AgentKind, AgentQuestion, AgentSession, AgentStatus, TimerState, AppRule, AwakeReason, AwakeSpan, AwakeState, Command, MissingDetail, MusicAction, Repeat, PillFocus, Settings, When, WorkHours};
 
 uniffi::custom_type!(Timestamp, i64, {
     remote,
@@ -62,6 +62,7 @@ pub struct Settings {
     pub extend_minutes: u32,
     pub awake_shortcut: bool,
     pub microphone_shortcut: bool,
+    pub checks_updates: bool,
     pub talk_with_right_option: bool,
     pub brain: BrainSettings,
     pub speech: SpeechSettings,
@@ -516,4 +517,13 @@ pub struct WallpaperMoment {
     pub is_covered: bool,
     pub saves_power: bool,
     pub reduces_motion: bool,
+}
+
+#[uniffi::remote(Record)]
+pub struct Release {
+    pub version: String,
+    pub notes: String,
+    pub file: String,
+    pub size: u64,
+    pub sha256: String,
 }

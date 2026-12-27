@@ -8,6 +8,7 @@ mod locale;
 mod lyrics;
 mod studio;
 mod types;
+mod updates;
 mod voice;
 
 use jiff::ZonedDateTime;

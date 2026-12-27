@@ -1169,6 +1169,7 @@ dependencies = [
  "kaleido-domain",
  "kaleido-lyrics",
  "kaleido-studio",
+ "kaleido-updates",
  "kaleido-voice",
  "serde_json",
  "thiserror",
@@ -1199,6 +1200,18 @@ dependencies = [
  "sha2",
  "tokio",
  "tokio-tungstenite",
+]
+
+[[package]]
+name = "kaleido-updates"
+version = "0.1.0"
+dependencies = [
+ "kaleido-application",
+ "kaleido-domain",
+ "reqwest",
+ "serde",
+ "sha2",
+ "tokio",
 ]
 
 [[package]]
