@@ -4,7 +4,7 @@
     import KaleidoCore
     import KaleidoPorts
 
-    /// Renders every screen to PNG without Screen Recording: `Kaleido --snapshots <folder>`, or only the settings with a last `settings`.
+    /// Renders every screen to PNG without Screen Recording: `Kaleido --snapshots <folder>`, or only a part with a last `settings` or `greeting`.
     enum DebugSnapshot {
         /// Returns false when the flag is absent.
         static func runIfRequested(model: AppModel, controller: IslandController) -> Bool {
@@ -14,6 +14,13 @@
             if arguments.last == "settings" {
                 Task {
                     await captureSettings(model, folder)
+                    NSApp.terminate(nil)
+                }
+                return true
+            }
+            if arguments.last == "greeting" {
+                Task {
+                    await captureGreeting(folder)
                     NSApp.terminate(nil)
                 }
                 return true
@@ -47,24 +54,35 @@
                 await captureDesktop(model, folder)
                 await captureSettings(model, folder)
                 await captureAsk(model, controller, folder)
+                await captureGreeting(folder)
                 for page in OnboardingPage.allCases {
-                    let view = NSHostingView(rootView: OnboardingView(model: model, page: page, finish: {}))
-                    let window = NSWindow(
-                        contentRect: NSRect(x: 0, y: 0, width: 640, height: 560), styleMask: .borderless, backing: .buffered, defer: false)
-                    window.isReleasedWhenClosed = false
-                    window.contentView = view
-                    window.orderBack(nil)
-                    if page == .hello {
-                        try? await Task.sleep(for: .seconds(2.2))
-                        save(view, folder, "29-onboarding")
-                    }
-                    try? await Task.sleep(for: .seconds(page == .hello ? 3.5 : 1.6))
-                    save(view, folder, "3\(page.rawValue)-onboarding")
+                    let window = offstage(OnboardingView(model: model, page: page, finish: {}), width: 640, height: 560)
+                    try? await Task.sleep(for: .seconds(1.6))
+                    if let view = window.contentView { save(view, folder, "3\(page.rawValue)-onboarding") }
                     window.close()
                 }
                 NSApp.terminate(nil)
             }
             return true
+        }
+
+        /// The greeting while it is written and when it ends.
+        private static func captureGreeting(_ folder: URL) async {
+            let window = offstage(GreetingView {}, width: 1440, height: 900)
+            for (name, delay) in [("29-greeting", 2.2), ("30-greeting", 3.5)] {
+                try? await Task.sleep(for: .seconds(delay))
+                if let view = window.contentView { save(view, folder, name) }
+            }
+            window.close()
+        }
+
+        private static func offstage(_ view: some View, width: CGFloat, height: CGFloat) -> NSWindow {
+            let window = NSWindow(
+                contentRect: NSRect(x: -4000, y: 0, width: width, height: height), styleMask: .borderless, backing: .buffered, defer: false)
+            window.isReleasedWhenClosed = false
+            window.contentView = NSHostingView(rootView: view)
+            window.orderBack(nil)
+            return window
         }
 
         /// Voice, answers and cards. `KALEIDO_SAMPLE_SERVER` is the address of a local model, or `claude-code`.
