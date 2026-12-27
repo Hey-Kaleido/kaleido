@@ -62,7 +62,7 @@ Kaleido pide cada permiso cuando usas su función: calendario, recordatorios, mi
 
 ## Borrar todo
 
-- Quita tus claves en Ajustes, Asistente, desconecta tus agentes en Ajustes, Agentes, desconecta Discord en Ajustes, Llamadas, y desconecta OBS en Ajustes, Grabación.
+- Quita tus claves en Ajustes, Asistente, y desconecta tus agentes, Discord y OBS en Ajustes, Conexiones.
 - Borra las grabaciones que no quieras de la carpeta "Kaleido" dentro de Películas.
 - Cierra Kaleido y borra la carpeta "Kaleido" dentro de Librería, Application Support.
 - Ejecuta "defaults delete com.heykaleido.mac" en Terminal para borrar ajustes y diario.

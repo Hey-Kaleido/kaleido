@@ -62,7 +62,7 @@ Kaleido asks for each permission when you use its feature: calendar, reminders, 
 
 ## Erasing everything
 
-- Remove your keys in Settings, Assistant, disconnect your agents in Settings, Agents, disconnect Discord in Settings, Calls, and disconnect OBS in Settings, Recording.
+- Remove your keys in Settings, Assistant, and disconnect your agents, Discord and OBS in Settings, Connections.
 - Delete the recordings you do not want from the folder "Kaleido" inside Movies.
 - Quit Kaleido and delete the folder "Kaleido" inside Library, Application Support.
 - Run "defaults delete com.heykaleido.mac" in Terminal to erase settings and journal.
