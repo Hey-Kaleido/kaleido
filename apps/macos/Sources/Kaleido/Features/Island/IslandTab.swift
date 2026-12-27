@@ -1,20 +1,10 @@
+import KaleidoCore
 import SwiftUI
 
-/// Pages of the open island, in navigation order.
-enum IslandTab: String, CaseIterable {
-    /// Requests by text or voice.
-    case assistant
-    /// Events and reminders.
-    case day
-    /// Now playing.
-    case music
-    /// Focus timer.
-    case timer
-    /// Awake sessions and chat presence.
-    case presence
-    /// Coding agents.
-    case agents
+/// Pages of the open island.
+typealias IslandTab = Page
 
+extension IslandTab {
     /// Name shown under the icon.
     var title: LocalizedStringKey {
         switch self {

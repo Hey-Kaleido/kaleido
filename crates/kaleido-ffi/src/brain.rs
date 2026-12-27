@@ -59,8 +59,9 @@ impl From<BrainError> for BrainFailure {
 impl KaleidoCore {
     /// Sends a question to the chosen provider. The key is used for this call and not kept.
     /// `copied` is the text the user copied, only when the question is about it.
-    pub async fn ask(&self, question: String, copied: Option<String>, key: String) -> Result<Reply, BrainFailure> {
-        let prompt = self.lock().ask(question.clone(), copied.as_deref());
+    /// `by_voice` tells whether the user said it instead of typing it.
+    pub async fn ask(&self, question: String, copied: Option<String>, by_voice: bool, key: String) -> Result<Reply, BrainFailure> {
+        let prompt = self.lock().ask(question.clone(), copied.as_deref(), by_voice);
         let answer = Brains.complete(&prompt, &key).await?;
         Ok(self.lock().answer(question, &answer, copied.is_some()))
     }

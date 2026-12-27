@@ -1,3 +1,4 @@
+import Foundation
 import KaleidoCore
 import KaleidoPorts
 import Observation
@@ -66,19 +67,32 @@ final class SpeechModel {
         packs = library.packs
     }
 
-    /// Says the short version of an answer to a spoken question, pausing the music meanwhile.
-    func answer(_ text: String, askedByVoice: Bool) async {
-        guard let words = core.spoken(text: text, askedByVoice: askedByVoice, isMuted: output.isMuted) else { return }
-        await say(words)
+    /// Says the short version of an answer to a spoken question, or all of it when the user asked to hear it whole.
+    func answer(_ text: String, askedByVoice: Bool, isWhole: Bool = false) async {
+        await say(core.spoken(text: text, askedByVoice: askedByVoice, askedAloud: isWhole, isMuted: output.isMuted)) { _ in }
+    }
+
+    /// Counts out loud in the language of the request. Returns false when the rules ask for silence.
+    func count(from first: UInt32, to last: UInt32, asked request: String, each: @escaping (UInt32) -> Void) -> Bool {
+        guard !core.spoken(text: "1", askedByVoice: true, askedAloud: true, isMuted: output.isMuted).isEmpty else { return false }
+        let language = output.language(of: request), words = NumberFormatter()
+        words.numberStyle = .spellOut
+        if let language { words.locale = Locale(identifier: language) }
+        let numbers = stride(from: Int64(first), through: Int64(last), by: first <= last ? 1 : -1)
+        let texts = numbers.lazy.map { words.string(from: $0 as NSNumber) ?? "\($0)" }
+        Task { await say(texts, language: language) { each(first <= last ? first + UInt32($0) : first - UInt32($0)) } }
+        return true
     }
 
     /// Says a sample with the current voice.
-    func tryOut() async { await say(String(localized: "This is how I sound.")) }
+    func tryOut() async { await say([String(localized: "This is how I sound.")]) { _ in } }
 
     /// Stops talking. Returns false when nothing was being said.
     @discardableResult
     func stop() -> Bool {
         guard isSpeaking else { return false }
+        turn += 1
+        isSpeaking = false
         output.stop()
         return true
     }
@@ -92,14 +106,20 @@ final class SpeechModel {
         }
     }
 
-    private func say(_ words: String) async {
+    /// Says each text after the previous one, pausing the music meanwhile.
+    private func say(_ texts: some Sequence<String>, language: String? = nil, each: (Int) -> Void) async {
+        guard texts.contains(where: { _ in true }) else { return }
         turn += 1
         let current = turn
         let pausesMusic = !isSpeaking && music.isPlaying
         isSpeaking = true
         if pausesMusic { await music.send(.pause) }
-        // The user may have stopped it while the player answered.
-        if current == turn { await output.speak(words, voice: settings.voice, speed: Double(settings.speed) / 100) }
+        for (index, text) in texts.enumerated() {
+            // The user may have stopped it meanwhile.
+            guard current == turn else { break }
+            each(index)
+            await output.speak(text, language: language, voice: settings.voice, speed: Double(settings.speed) / 100)
+        }
         if pausesMusic { await music.send(.play) }
         if current == turn { isSpeaking = false }
     }

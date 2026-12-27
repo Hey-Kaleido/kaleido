@@ -65,7 +65,8 @@ private final class QuietVoice: VoiceOutput, VoiceLibrary {
     var isMuted = false
     private(set) var said: [String] = []
     private var wait: CheckedContinuation<Void, Never>?
-    func speak(_ text: String, voice: String, speed: Double) async {
+    func language(of text: String) -> String? { "es" }
+    func speak(_ text: String, language: String?, voice: String, speed: Double) async {
         said.append(text)
         await withCheckedContinuation { wait = $0 }
     }
@@ -172,7 +173,7 @@ private func assistant(
         speech: SpeechModel(core: core, presence: presence, music: music, output: output ?? QuietVoice(), library: output ?? QuietVoice()),
         calls: CallModel(core: core, presence: presence, secrets: MemorySecrets()), recording: RecordingModel(recorder: recorder),
         studio: StudioModel(presence: presence, secrets: MemorySecrets()), mixer: MixerModel(mixer: mixer),
-        desktop: DesktopModel(presence: presence, tools: tools), chat: ChatModel(presence: presence) { _, _ in NSObject() })
+        desktop: DesktopModel(presence: presence, tools: tools), chat: ChatModel(core: core, presence: presence) { _, _ in NSObject() })
 }
 
 @Test func nothingIsWrittenBeforeConfirming() async {
@@ -502,10 +503,10 @@ private func assistant(
 }
 
 @Test func theChatIsReadOnlyWhileItIsOnScreen() async throws {
-    let presence = PresenceModel(core: KaleidoCore(host: QuietHost()))
+    let core = KaleidoCore(host: QuietHost()), presence = PresenceModel(core: core)
     let line = ChatMessage(id: "1", login: "ana", author: "Ana", color: 0, text: "hi")
     var asked: [String] = []
-    let chat = ChatModel(presence: presence) { channel, listener in
+    let chat = ChatModel(core: core, presence: presence) { channel, listener in
         asked.append(channel)
         listener.chatChanged(messages: [line])
         return NSObject()
@@ -546,11 +547,11 @@ private func assistant(
 
 @Test func theMicrophoneKeyFlipsItAndSaysHowItEnded() async {
     let controls = FakeControls(), tools = FakeTools(), model = ControlsModel(controls: controls, tools: tools)
-    #expect(await model.toggleMicrophone().isProblem)
+    #expect(isProblem(outcome: await model.toggleMicrophone()))
     controls.state.isMicrophoneMuted = false
-    #expect(await !model.toggleMicrophone().isProblem)
+    #expect(!isProblem(outcome: await model.toggleMicrophone()))
     controls.state.isMicrophoneMuted = true
-    #expect(await !model.toggleMicrophone().isProblem)
+    #expect(!isProblem(outcome: await model.toggleMicrophone()))
     #expect(await tools.ran == [.muteMicrophone(on: true), .muteMicrophone(on: false)])
 }
 
@@ -641,4 +642,15 @@ private func settle(_ isDone: () -> Bool) async throws {
     }
     #expect(width("Fix") < 100)
     #expect((150...220).contains(width(String(repeating: "Refactor the settings window ", count: 8))))
+}
+
+@Test func countingGoesOnUntilStopped() async {
+    let output = QuietVoice(), model = assistant(MemoryAgenda(), voice: ScriptedVoice(), speech: output)
+    model.input = "cuéntame del 1 al 1.000.000"
+    await model.submit()
+    for _ in 0..<200 where output.said.isEmpty { await Task.yield() }
+    #expect(output.said == ["uno"] && model.answer == "1" && model.isSpeaking)
+    #expect(model.cancel() && !model.isSpeaking)
+    for _ in 0..<50 { await Task.yield() }
+    #expect(output.said == ["uno"])
 }

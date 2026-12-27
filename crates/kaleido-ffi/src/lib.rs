@@ -1,11 +1,14 @@
 //! Bridge between the Rust core and the native apps.
 mod agents;
+mod assistant;
 mod brain;
 mod call;
 mod chat;
+mod desks;
 mod desktop;
 mod locale;
 mod lyrics;
+mod pages;
 mod studio;
 mod types;
 mod updates;
@@ -13,8 +16,8 @@ mod voice;
 
 use jiff::ZonedDateTime;
 use std::{collections::HashSet, sync::{Arc, Mutex, MutexGuard, PoisonError}};
-use kaleido_application::{Clock, Engine, JournalStore, PresenceKeeper, RunningApps, SettingsStore, SleepGuard};
-use kaleido_domain::{AppMatch, AppRole, Call, Clip, DayMosaic, Journal, PieceKind, Notice, NoticeKind, AwakeSpan, AwakeState, Command, MediaReading, Meeting, NowPlaying, PillFocus, Settings, TimerState};
+use kaleido_application::{CrewNews, Clock, Engine, JournalStore, PresenceKeeper, RunningApps, SettingsStore, SleepGuard};
+use kaleido_domain::{AgentAsk, AgentSession, Todo, AppMatch, AppRole, Call, Clip, DayMosaic, Journal, PieceKind, Notice, NoticeKind, AwakeSpan, AwakeState, Command, MediaReading, Meeting, NowPlaying, PillFocus, Settings, TimerState};
 
 uniffi::setup_scaffolding!();
 
@@ -167,8 +170,8 @@ impl KaleidoCore {
     }
 
     /// Picks what the collapsed pill shows.
-    pub fn focus(&self, agent_needs_you: bool) -> PillFocus {
-        self.lock().focus(agent_needs_you)
+    pub fn focus(&self) -> PillFocus {
+        self.lock().focus()
     }
 
     /// Stores what the system says is playing and returns the clean version.
@@ -211,9 +214,9 @@ impl KaleidoCore {
         self.lock().dismiss_notice(id);
     }
 
-    /// Removes a "waits in the terminal" notice once its agent moves on.
-    pub fn resolve_notice(&self, source: String) {
-        self.lock().resolve_notice(&source);
+    /// The latest news, for the few seconds the closed island spells it out.
+    pub fn flash(&self) -> Option<Notice> {
+        self.lock().flash()
     }
 
     /// Removes all news.
@@ -226,9 +229,39 @@ impl KaleidoCore {
         self.lock().record_piece(kind);
     }
 
-    /// Takes back today's latest piece of a kind.
-    pub fn undo_piece(&self, kind: PieceKind) {
-        self.lock().undo_piece(kind);
+    /// Remembers a completed reminder, which can be brought back for a few seconds.
+    pub fn complete_todo(&self, todo: Todo) {
+        self.lock().complete_todo(todo);
+    }
+
+    /// The reminder that can still be brought back.
+    pub fn undoable_todo(&self) -> Option<Todo> {
+        self.lock().undoable_todo().cloned()
+    }
+
+    /// The reminder is back: it no longer counts as done.
+    pub fn undo_todo(&self) {
+        self.lock().undo_todo();
+    }
+
+    /// Changes the clock time offered as "until", and the session that uses it.
+    pub fn set_until(&self, minute: u16) {
+        self.lock().set_until(minute);
+    }
+
+    /// Whether the chat of the stream is on screen.
+    pub fn is_chat_open(&self) -> bool {
+        self.lock().is_chat_open()
+    }
+
+    /// Shows or hides the chat. False when it cannot be shown because no channel is known.
+    pub fn show_chat(&self, on: bool) -> bool {
+        self.lock().show_chat(on)
+    }
+
+    /// Opens the chat when the stream starts, and closes it at the end if nobody else opened it.
+    pub fn follow_stream(&self, is_live: bool) {
+        self.lock().follow_stream(is_live);
     }
 
     /// What got done this week, Monday first.
@@ -241,9 +274,10 @@ impl KaleidoCore {
         self.lock().take_brief()
     }
 
-    /// What to say out loud about an answer; none when silence is better.
-    pub fn spoken(&self, text: String, asked_by_voice: bool, is_muted: bool) -> Option<String> {
-        self.lock().spoken(&text, asked_by_voice, is_muted)
+    /// What to say out loud about an answer, piece by piece; nothing when silence is better.
+    /// `asked_aloud` means that the user asked to hear all of it.
+    pub fn spoken(&self, text: String, asked_by_voice: bool, asked_aloud: bool, is_muted: bool) -> Vec<String> {
+        self.lock().spoken(&text, asked_by_voice, asked_aloud, is_muted)
     }
 
     /// Remembers a copied text, if the user wants that.
@@ -306,9 +340,14 @@ impl KaleidoCore {
         self.lock().take_finished_timer()
     }
 
-    /// Reports whether any coding agent is working.
-    pub fn set_agents_working(&self, working: bool) {
-        self.lock().set_agents_working(working);
+    /// Follows the coding agents: keeps their news and tells the island what to do.
+    pub fn follow_agents(&self, sessions: Vec<AgentSession>, asks: Vec<AgentAsk>) -> Vec<CrewNews> {
+        self.lock().follow_agents(&sessions, &asks)
+    }
+
+    /// The user sent a session back to its terminal, so its next status is not news.
+    pub fn hand_over_agent(&self, session: String) {
+        self.lock().hand_over_agent(session);
     }
 }
 
@@ -346,4 +385,16 @@ pub fn match_app(wanted: String, role: Option<AppRole>, apps: Vec<Vec<String>>) 
 #[uniffi::export]
 pub fn download_name(file: &str) -> Option<String> {
     kaleido_domain::download_name(file).map(Into::into)
+}
+
+/// How much of everything is done, from 0 to 1. None when no size is known.
+#[uniffi::export]
+pub fn overall_progress(fractions: Vec<Option<f64>>) -> Option<f64> {
+    kaleido_domain::overall_progress(&fractions)
+}
+
+/// Lengths of an awake session offered to the user.
+#[uniffi::export]
+pub fn awake_spans(settings: Settings) -> Vec<AwakeSpan> {
+    settings.spans()
 }

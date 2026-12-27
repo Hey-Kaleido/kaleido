@@ -27,16 +27,37 @@ impl Default for SpeechSettings {
 pub struct SpeechMoment {
     /// Whether the question was spoken. Typed questions get silent answers.
     pub asked_by_voice: bool,
+    /// Whether the user asked to hear all of it, which counts more than the settings.
+    pub asked_aloud: bool,
     /// Whether an event is under way or the user is in a call.
     pub in_meeting: bool,
     /// Whether the computer is silenced.
     pub is_muted: bool,
 }
 
-/// What to say out loud; none when silence is better.
-pub fn spoken(text: &str, settings: &SpeechSettings, moment: SpeechMoment) -> Option<String> {
-    let is_welcome = settings.enabled && moment.asked_by_voice && !moment.in_meeting && !moment.is_muted;
-    is_welcome.then(|| brief(&plain(text))).filter(|text| !text.is_empty())
+/// What to say out loud, piece by piece; nothing when silence is better.
+pub fn spoken(text: &str, settings: &SpeechSettings, moment: SpeechMoment) -> Vec<String> {
+    let is_wanted = moment.asked_aloud || settings.enabled && moment.asked_by_voice;
+    if !is_wanted || moment.in_meeting || moment.is_muted {
+        return Vec::new();
+    }
+    let text = plain(text);
+    let pieces = if moment.asked_aloud { whole(&text) } else { vec![brief(&text)] };
+    pieces.into_iter().filter(|piece| !piece.is_empty()).collect()
+}
+
+/// All of it in short pieces, so the voice starts at once.
+fn whole(text: &str) -> Vec<String> {
+    let mut pieces = Vec::new();
+    let mut rest = text.trim();
+    while !rest.is_empty() {
+        let piece = brief(rest);
+        // A piece cut in the middle of a sentence ends with dots that the text does not have.
+        let said = if rest.starts_with(&piece) { piece.as_str() } else { piece.trim_end_matches('…') };
+        rest = rest[said.len()..].trim_start();
+        pieces.push(said.to_owned());
+    }
+    pieces
 }
 
 /// Removes Markdown, code and addresses, which make no sense when heard.

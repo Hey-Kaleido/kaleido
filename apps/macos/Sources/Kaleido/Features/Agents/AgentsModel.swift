@@ -6,6 +6,7 @@ import Observation
 /// Coding agents, their requests and their connection to Kaleido.
 @Observable
 final class AgentsModel {
+    @ObservationIgnored private let core: KaleidoCore
     @ObservationIgnored private var bridge: AgentBridge?
     @ObservationIgnored private let home = FileManager.default.homeDirectoryForCurrentUser.path
     /// Known sessions, most urgent first.
@@ -22,15 +23,17 @@ final class AgentsModel {
     @ObservationIgnored var onAsk: () -> Void = {}
     /// Called when the last request is gone.
     @ObservationIgnored var onClear: () -> Void = {}
-    /// Called when a session changes status, except when the user caused it here.
-    @ObservationIgnored var onStatus: (AgentSession) -> Void = { _ in }
+    /// Called when a session changes, which may leave news.
+    @ObservationIgnored var onChange: () -> Void = {}
     /// Options chosen so far, by request and question. Kept while the island is closed.
     var choices: [UInt64: [Int: Set<String>]] = [:]
     /// True when no agent can reach Kaleido.
     private(set) var isDeaf = false
     /// True while Codex skips the hooks because the user has not reviewed them.
     private(set) var codexNeedsTrust = false
-    @ObservationIgnored private var handedOver: Set<String> = []
+
+    /// The core turns what changes into news.
+    init(core: KaleidoCore) { self.core = core }
 
     /// True while at least one agent runs a turn.
     var isWorking: Bool { sessions.contains { $0.status == .working } }
@@ -74,24 +77,19 @@ final class AgentsModel {
         if codexNeedsTrust { checkTrust() }
         guard let bridge else { return }
         let next = bridge.sessions(), requests = bridge.asks()
+        let news = core.followAgents(sessions: next, asks: requests)
+        if requests != asks { asks = requests }
         if next != sessions {
-            let before = Dictionary(uniqueKeysWithValues: sessions.map { ($0.id, $0.status) })
             sessions = next
-            for session in next where before[session.id] != nil && before[session.id] != session.status {
-                let expected = handedOver.remove(session.id) != nil && session.status == .inTerminal
-                if !expected { onStatus(session) }
-            }
+            onChange()
         }
-        guard requests != asks else { return }
-        let known = Set(asks.map(\.id)), hadAny = !asks.isEmpty
-        asks = requests
-        if requests.contains(where: { !known.contains($0.id) }) { onAsk() }
-        if hadAny, requests.isEmpty { onClear() }
+        if news.contains(.asked) { onAsk() }
+        if news.contains(.cleared) { onClear() }
     }
 
     /// Answers a request.
     func decide(_ ask: AgentAsk, _ decision: AgentDecision) {
-        if decision == .askInTerminal { handedOver.insert(ask.sessionId) }
+        if decision == .askInTerminal { core.handOverAgent(session: ask.sessionId) }
         bridge?.decide(id: ask.id, decision: decision)
         choices[ask.id] = nil
         refresh()
@@ -137,28 +135,20 @@ final class AgentsModel {
 
 extension AgentSession {
     /// What to call it: its own name, else its folder, else its agent.
-    var name: String { [title, project].first { !$0.isEmpty } ?? kind.name }
+    var name: String { sessionName(session: self) }
 }
 
 extension AgentAsk {
     /// Where the request comes from: the session's name and its folder.
-    var origin: String { [title, project].filter { !$0.isEmpty }.joined(separator: " · ") }
+    var origin: String { askOrigin(ask: self) }
 }
 
 extension AgentKind {
     /// Every agent Kaleido can connect, in display order.
-    static let known: [AgentKind] = [.claudeCode, .codex, .cursor, .antigravity, .openCode]
+    static let known = agentKinds()
 
     /// Product name.
-    var name: String {
-        switch self {
-        case .claudeCode: "Claude Code"
-        case .codex: "Codex"
-        case .cursor: "Cursor"
-        case .antigravity: "Antigravity"
-        case .openCode: "OpenCode"
-        }
-    }
+    var name: String { agentName(kind: self) }
 
     /// SF Symbol that stands for the agent.
     var symbol: String {

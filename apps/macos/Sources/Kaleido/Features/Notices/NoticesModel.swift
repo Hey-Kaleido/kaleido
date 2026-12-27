@@ -10,7 +10,6 @@ final class NoticesModel {
     private(set) var all: [Notice] = []
     /// The latest one, for the few seconds the closed island spells it out.
     private(set) var flash: Notice?
-    @ObservationIgnored private var expiry: Task<Void, Never>?
 
     /// Shares the core with the other features.
     init(core: KaleidoCore) { self.core = core }
@@ -22,18 +21,11 @@ final class NoticesModel {
     func post(_ kind: NoticeKind, source: String, subject: String = "", detail: String = "") {
         core.postNotice(kind: kind, source: source, subject: subject, detail: detail)
         refresh()
-        flash = all.first
-        expiry?.cancel()
-        expiry = Task {
-            try? await Task.sleep(for: .seconds(6))
-            if !Task.isCancelled { flash = nil }
-        }
     }
 
     /// Call when the island closes: everything on it has been seen, but stays.
     func markSeen() {
         core.markNoticesSeen()
-        flash = nil
         refresh()
     }
 
@@ -43,22 +35,17 @@ final class NoticesModel {
         refresh()
     }
 
-    /// Removes a "waits in the terminal" notice once its agent moves on.
-    func resolve(source: String) {
-        core.resolveNotice(source: source)
-        refresh()
-    }
-
     /// Removes everything.
     func clear() {
         core.clearNotices()
         refresh()
     }
 
-    private func refresh() {
-        let next = core.notices()
+    /// Reads the news again. Call about once per second.
+    func refresh() {
+        let next = core.notices(), latest = core.flash()
         if next != all { all = next }
-        if let shown = flash, !next.contains(where: { $0.id == shown.id }) { flash = nil }
+        if latest != flash { flash = latest }
     }
 }
 
@@ -96,5 +83,5 @@ extension Notice {
     }
 
     /// Page with more about it.
-    var tab: IslandTab { kind == .timerFinished ? .timer : .agents }
+    var tab: IslandTab { noticePage(kind: kind) }
 }

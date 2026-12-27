@@ -48,6 +48,9 @@ pub enum Repeat {
     Monthly,
 }
 
+/// Counting stops here.
+pub const HIGHEST_COUNT: u32 = 1_000_000_000;
+
 /// What the user asked for, before anything is executed.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Command {
@@ -134,6 +137,13 @@ pub enum Command {
     ShowDesktop,
     /// Show what was copied lately.
     ShowClips,
+    /// Count out loud, up or down, until the end or until stopped.
+    Count {
+        /// First number.
+        from: u32,
+        /// Last number.
+        to: u32,
+    },
     /// Show today's agenda.
     ShowDay,
     /// Use the operating system.

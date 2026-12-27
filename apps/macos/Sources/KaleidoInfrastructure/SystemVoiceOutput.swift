@@ -27,11 +27,14 @@ public final class SystemVoiceOutput: NSObject, VoiceOutput {
             .map { VoiceChoice(id: $0.identifier, name: $0.name, language: $0.language) }
     }
 
+    /// Two letters, or nil when it cannot be told.
+    public func language(of text: String) -> String? { NLLanguageRecognizer.dominantLanguage(for: text).map { Self.language($0.rawValue) } }
+
     /// Says a text and returns when it ends or is stopped.
-    public func speak(_ text: String, voice: String, speed: Double) async {
+    public func speak(_ text: String, language: String?, voice: String, speed: Double) async {
         stop()
         let utterance = AVSpeechUtterance(string: text)
-        utterance.voice = Self.voice(voice, for: text)
+        utterance.voice = Self.voice(voice, for: language ?? self.language(of: text))
         utterance.rate = min(
             max(AVSpeechUtteranceDefaultSpeechRate * Float(speed), AVSpeechUtteranceMinimumSpeechRate), AVSpeechUtteranceMaximumSpeechRate)
         await withCheckedContinuation { ending in
@@ -53,8 +56,7 @@ public final class SystemVoiceOutput: NSObject, VoiceOutput {
     }
 
     /// The chosen voice, unless the answer came in another language.
-    private static func voice(_ id: String, for text: String) -> AVSpeechSynthesisVoice? {
-        let spoken = NLLanguageRecognizer.dominantLanguage(for: text)?.rawValue
+    private static func voice(_ id: String, for spoken: String?) -> AVSpeechSynthesisVoice? {
         let chosen = AVSpeechSynthesisVoice(identifier: id)
         if let chosen, spoken == nil || language(chosen.language) == spoken { return chosen }
         guard let spoken else { return nil }

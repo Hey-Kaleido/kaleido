@@ -35,11 +35,11 @@
                 save(controller.contentView, folder, "01-long-name")
                 [.todo, .focus, .agent, .meeting, .todo].forEach(model.week.record)
                 controller.isPinned = true
-                for (index, tab) in IslandTab.allCases.enumerated() {
+                for (index, tab) in allPages().enumerated() {
                     model.island.show(tab)
                     controller.expand(takingFocus: false)
                     try? await Task.sleep(for: .seconds(1))
-                    save(controller.contentView, folder, "1\(index)-\(tab.rawValue)")
+                    save(controller.contentView, folder, "1\(index)-\(tab)")
                 }
                 model.timer.start(minutes: 25)
                 model.island.show(.timer)

@@ -35,6 +35,8 @@ pub mod downloads;
 pub mod mixer;
 /// News kept until dismissed.
 pub mod notice;
+/// Pages of the open island.
+pub mod pages;
 mod parser;
 /// Published versions of the app.
 pub mod release;
@@ -59,18 +61,19 @@ pub use brain::{BrainProvider, BrainSettings, Conversation, Prompt, Reply, Turn}
 pub use call::{Call, CallAction};
 pub use chat::{ChatEvent, ChatLog, ChatMessage, chat_channel};
 pub use clips::{Clip, Clips};
-pub use command::{Command, MissingDetail, MusicAction, Repeat, When};
+pub use command::{Command, HIGHEST_COUNT, MissingDetail, MusicAction, Repeat, When};
 pub use desktop::{Wallpaper, WallpaperMoment, Widget, WidgetKind, move_widget, wallpaper_moves, with_widget};
-pub use downloads::download_name;
+pub use downloads::{download_name, overall_progress};
 pub use focus::{PillFocus, PillInputs, pill_focus};
 pub use journal::{DayMosaic, Journal, PieceKind};
 pub use lyrics::{LyricLine, Lyrics, SongQuery};
 pub use media::{MediaKind, MediaReading, NowPlaying};
 pub use mixer::VolumeChange;
 pub use notice::{Inbox, Notice, NoticeKind};
+pub use pages::{Mood, MoodSigns, Page, mood, page_to_open, pages};
 pub use parser::interpret;
 pub use parser::lexicon::{Language, languages};
-pub use release::{Release, Version};
+pub use release::{Release, Version, is_look_due};
 pub use settings::{AppRule, AwakeSpan, Module, Settings, WorkHours};
 pub use speech::{SpeechMoment, SpeechSettings, spoken};
 pub use studio::{Studio, StudioAction};

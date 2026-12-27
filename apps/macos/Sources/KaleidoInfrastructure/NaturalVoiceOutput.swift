@@ -1,7 +1,6 @@
 @preconcurrency import AVFoundation
 import KaleidoCore
 import KaleidoPorts
-import NaturalLanguage
 import Synchronization
 
 /// Speaks with a natural voice once the user downloads one, and with the voices of macOS otherwise.
@@ -48,13 +47,16 @@ public final class NaturalVoiceOutput: VoiceOutput, VoiceLibrary {
         }
     }
 
+    /// Two letters, or nil when it cannot be told.
+    public func language(of text: String) -> String? { system.language(of: text) }
+
     /// Says a text and returns when it ends or is stopped.
-    public func speak(_ text: String, voice: String, speed: Double) async {
+    public func speak(_ text: String, language: String?, voice: String, speed: Double) async {
         stop()
         turn += 1
-        let current = turn
+        let current = turn, language = language ?? self.language(of: text)
         let isNatural = voice.hasPrefix(Self.prefix + "/")
-        if isNatural || voice.isEmpty, let language = Self.language(of: text), let (entry, name) = natural(for: voice, language: language) {
+        if isNatural || voice.isEmpty, let language, let (entry, name) = natural(for: voice, language: language) {
             if let samples = try? await entry.voice.say(text: text, language: language, voice: name, speed: Float(speed)) {
                 guard current == turn else { return }
                 if let player = SamplePlayer(samples, rate: Double(naturalSampleRate())) {
@@ -65,7 +67,7 @@ public final class NaturalVoiceOutput: VoiceOutput, VoiceLibrary {
             }
             guard current == turn else { return }
         }
-        await system.speak(text, voice: isNatural ? "" : voice, speed: speed)
+        await system.speak(text, language: language, voice: isNatural ? "" : voice, speed: speed)
     }
 
     /// Stops at once.
@@ -111,11 +113,6 @@ public final class NaturalVoiceOutput: VoiceOutput, VoiceLibrary {
         }
         guard let entry = ready.first, let name = entry.pack.voices.first else { return nil }
         return (entry, name)
-    }
-
-    /// Two letters, or nil when it cannot be told.
-    private static func language(of text: String) -> String? {
-        NLLanguageRecognizer.dominantLanguage(for: text)?.rawValue.prefix(2).lowercased()
     }
 }
 

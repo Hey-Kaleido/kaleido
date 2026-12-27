@@ -7,7 +7,7 @@ import Observation
 @Observable
 final class MixerModel {
     @ObservationIgnored private let mixer: any SoundMixer
-    @ObservationIgnored private var busy: Set<String> = []
+    @ObservationIgnored private let keeper = VolumeKeeper()
     /// Apps making sound, plus those with a changed volume.
     private(set) var apps: [SoundingApp] = []
     /// Places where sound can come out.
@@ -47,18 +47,18 @@ final class MixerModel {
     /// Changes the volume of an app. While one change is being made only the last one waits.
     func set(_ percent: UInt8, for app: SoundingApp) async {
         problem = nil
-        volumes[app.id] = percent < 100 ? percent : nil
-        guard busy.insert(app.id).inserted else { return }
-        defer { busy.remove(app.id) }
-        var made: UInt8?
-        while made != volume(of: app) {
-            let next = volume(of: app)
-            do { try await mixer.set(volume: Double(next) / 100, for: app.id) } catch {
-                volumes[app.id] = nil
+        let isFree = keeper.set(app: app.id, percent: percent)
+        volumes = keeper.volumes()
+        guard isFree else { return }
+        var next: UInt8? = percent
+        while let percent = next {
+            do { try await mixer.set(volume: Double(percent) / 100, for: app.id) } catch {
+                keeper.failed(app: app.id)
+                volumes = keeper.volumes()
                 problem = Self.explain(error, app)
                 return
             }
-            made = next
+            next = keeper.made(app: app.id, percent: percent)
         }
     }
 

@@ -8,38 +8,23 @@ final class ChatModel {
     /// Reads the chat of a channel until the result is dropped.
     typealias Reader = (String, any ChatListener) async throws -> AnyObject
 
-    /// State of the connection.
-    enum Link: Equatable {
-        /// Not connected.
-        case off
-        /// Joining.
-        case connecting
-        /// Reading.
-        case on
-        /// What went wrong.
-        case failed(String)
-    }
-
+    @ObservationIgnored private let core: KaleidoCore
     @ObservationIgnored private let presence: PresenceModel
     @ObservationIgnored private let read: Reader
+    @ObservationIgnored private let connection = Connection(pause: 15)
     @ObservationIgnored private var chat: AnyObject?
-    @ObservationIgnored private var generation = 0
-    @ObservationIgnored private var nextTry = Date.distantPast
-    @ObservationIgnored private var wasLive = false
-    @ObservationIgnored private var cameWithStream = false
     /// Last messages, oldest first.
     private(set) var messages: [ChatMessage] = []
-    /// State of the connection.
-    private(set) var link = Link.off
     /// Whether the chat is on screen. A stream opens it and closes it again.
     private(set) var isOpen = false
-    private static let pause: TimeInterval = 15
 
     /// Connects only while open.
-    init(presence: PresenceModel, read: @escaping Reader) {
-        self.presence = presence
-        self.read = read
+    init(core: KaleidoCore, presence: PresenceModel, read: @escaping Reader) {
+        (self.core, self.presence, self.read) = (core, presence, read)
     }
+
+    /// State of the connection.
+    var link: Connection.State { connection.state }
 
     /// Channel of the user; empty when there is none. Text that cannot be a channel is not kept.
     var channel: String { presence.settings.chatChannel }
@@ -51,75 +36,59 @@ final class ChatModel {
         if name != channel {
             presence.settings.chatChannel = name
             leave()
-            if name.isEmpty { isOpen = false }
+            if name.isEmpty { _ = show(false) }
         }
         return true
     }
 
     /// Shows or hides the chat. Returns what is missing, if anything.
     func show(_ on: Bool) -> String? {
-        cameWithStream = false
-        guard on else {
-            isOpen = false
-            leave()
-            return nil
-        }
-        guard !channel.isEmpty else { return String(localized: "Write your Twitch channel in Settings, Recording.") }
-        isOpen = true
-        retry()
+        let isDone = core.showChat(on: on)
+        sync()
+        guard isDone else { return String(localized: "Write your Twitch channel in Settings, Recording.") }
+        if on { retry() }
         return nil
     }
 
     /// Joins again now.
     func retry() {
-        if link != .on, link != .connecting { link = .off }
-        nextTry = .distantPast
+        connection.retry()
         connect()
     }
 
     /// Opens with the stream and reconnects by itself. Call about once per second.
     func tick(isLive: Bool) {
-        if isLive != wasLive {
-            wasLive = isLive
-            if isLive, !isOpen, !channel.isEmpty { (isOpen, cameWithStream) = (true, true) }
-            if !isLive, cameWithStream { _ = show(false) }
-        }
+        core.followStream(isLive: isLive)
+        sync()
         connect()
     }
 
+    private func sync() {
+        let next = core.isChatOpen()
+        guard next != isOpen else { return }
+        isOpen = next
+        if !next { leave() }
+    }
+
     private func connect() {
-        guard isOpen, link == .off, .now >= nextTry else { return }
-        nextTry = .now + Self.pause
-        generation += 1
-        link = .connecting
-        let current = generation, name = channel, relay = ChatRelay(model: self, generation: current)
+        guard isOpen, connection.isDue, let attempt = connection.begin() else { return }
+        let name = channel, relay = ChatRelay(model: self, attempt: attempt)
         Task {
             do {
                 let made = try await read(name, relay)
-                guard current == generation else { return }
-                (chat, link) = (made, .on)
-            } catch {
-                guard current == generation else { return }
-                link = .failed(Self.explain(error, name))
-            }
+                if connection.opened(attempt) { chat = made }
+            } catch { connection.failed(attempt, Self.explain(error, name)) }
         }
     }
 
     private func leave() {
-        generation += 1
-        (chat, link, messages) = (nil, .off, [])
-        nextTry = .distantPast
+        connection.leave()
+        (chat, messages) = (nil, [])
     }
 
-    fileprivate func received(_ next: [ChatMessage], from generation: Int) { if generation == self.generation { messages = next } }
+    fileprivate func received(_ next: [ChatMessage], from attempt: UInt64) { if connection.takes(attempt) { messages = next } }
 
-    fileprivate func closed(_ generation: Int) {
-        guard generation == self.generation else { return }
-        // It may close before `connect` learns that it opened.
-        self.generation += 1
-        (chat, link) = (nil, .off)
-        nextTry = .now + Self.pause
-    }
+    fileprivate func closed(_ attempt: UInt64) { if connection.closed(attempt) { chat = nil } }
 
     private static func explain(_ error: any Error, _ channel: String) -> String {
         if case ChatFailure.NoChannel = error { return String(localized: "Twitch has no channel named \(channel).") }
@@ -131,11 +100,11 @@ final class ChatModel {
 private final class ChatRelay: ChatListener {
     private let news: AsyncStream<[ChatMessage]?>.Continuation
 
-    @MainActor init(model: ChatModel, generation: Int) {
+    @MainActor init(model: ChatModel, attempt: UInt64) {
         let (stream, news) = AsyncStream.makeStream(of: [ChatMessage]?.self)
         self.news = news
         Task { @MainActor [weak model] in
-            for await messages in stream { if let messages { model?.received(messages, from: generation) } else { model?.closed(generation) } }
+            for await messages in stream { if let messages { model?.received(messages, from: attempt) } else { model?.closed(attempt) } }
         }
     }
 

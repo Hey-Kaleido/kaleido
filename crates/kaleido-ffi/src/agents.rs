@@ -1,6 +1,7 @@
 //! Agent bridge exposed to the native apps.
 use std::{path::Path, sync::Arc};
 use kaleido_agents::{AgentServer, InstallError, Integration};
+use kaleido_application::CrewNews;
 use kaleido_domain::{AgentAsk, AgentDecision, AgentKind, AgentSession};
 
 /// Why the bridge could not do what was asked.
@@ -94,4 +95,34 @@ impl AgentIntegration {
     pub fn uninstall(&self) -> Result<(), BridgeError> {
         Ok(self.0.uninstall()?)
     }
+}
+
+#[uniffi::remote(Enum)]
+pub enum CrewNews {
+    Asked,
+    Cleared,
+}
+
+/// Every agent Kaleido can connect, in display order.
+#[uniffi::export]
+pub fn agent_kinds() -> Vec<AgentKind> {
+    AgentKind::ALL.to_vec()
+}
+
+/// Product name of an agent.
+#[uniffi::export]
+pub fn agent_name(kind: AgentKind) -> String {
+    kind.name().into()
+}
+
+/// What to call a session: its own name, else its folder, else its agent.
+#[uniffi::export]
+pub fn session_name(session: &AgentSession) -> String {
+    session.name().into()
+}
+
+/// Where a request comes from: the session's name and its folder.
+#[uniffi::export]
+pub fn ask_origin(ask: &AgentAsk) -> String {
+    ask.origin()
 }

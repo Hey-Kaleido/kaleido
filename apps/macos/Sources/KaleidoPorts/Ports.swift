@@ -137,8 +137,11 @@ public protocol VoiceOutput: AnyObject {
     var voices: [VoiceChoice] { get }
     /// Whether the speakers are off.
     var isMuted: Bool { get }
+    /// Two letters, or nil when it cannot be told.
+    func language(of text: String) -> String?
     /// Says a text and returns when it ends or is stopped. An empty `voice` picks one; `speed` is 1 for normal.
-    func speak(_ text: String, voice: String, speed: Double) async
+    /// Without a `language` it is told from the text.
+    func speak(_ text: String, language: String?, voice: String, speed: Double) async
     /// Stops at once.
     func stop()
 }

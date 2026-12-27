@@ -6,29 +6,15 @@ import Observation
 /// OBS on this Mac: what it is doing, and the connection that follows it.
 @Observable
 final class StudioModel {
-    /// State of the connection.
-    enum Link: Equatable {
-        /// Not connected.
-        case off
-        /// Waiting for OBS.
-        case connecting
-        /// Following it.
-        case on
-        /// What went wrong.
-        case failed(String)
-    }
-
     @ObservationIgnored private let presence: PresenceModel
     @ObservationIgnored private let secrets: any SecretStore
     @ObservationIgnored private var obs: ObsStudio?
-    @ObservationIgnored private var nextTry = Date.distantPast
-    @ObservationIgnored private var generation = 0
+    @ObservationIgnored private let connection = Connection(pause: 20)
     /// What OBS is doing.
     private(set) var state = Studio(isRecording: false, isLive: false)
     /// State of the connection.
-    private(set) var link = Link.off
+    var link: Connection.State { connection.state }
     private static let secret = "obs.localhost"
-    private static let pause: TimeInterval = 20
 
     /// Connects by itself later, if the user asked for it before.
     init(presence: PresenceModel, secrets: any SecretStore) {
@@ -47,14 +33,14 @@ final class StudioModel {
 
     /// Reconnects once OBS opens. Call about once per second.
     func tick() {
-        guard presence.settings.followsStudio, link == .off, .now >= nextTry else { return }
+        guard presence.settings.followsStudio, connection.isDue else { return }
         Task { await connect(asking: false) }
     }
 
     /// Connects with a new password and remembers it.
     func connect(password: String) async {
         do { if password.isEmpty { try secrets.delete(Self.secret) } else { try secrets.save(password, for: Self.secret) } } catch {
-            link = .failed(error.localizedDescription)
+            connection.refuse(error.localizedDescription)
             return
         }
         presence.settings.followsStudio = true
@@ -63,10 +49,10 @@ final class StudioModel {
 
     /// Closes the connection and forgets the password.
     func disconnect() {
-        generation += 1
+        connection.leave()
         presence.settings.followsStudio = false
         try? secrets.delete(Self.secret)
-        (obs, link) = (nil, .off)
+        obs = nil
         state = Studio(isRecording: false, isLive: false)
     }
 
@@ -80,32 +66,23 @@ final class StudioModel {
     }
 
     private func connect(asking: Bool) async {
-        guard link != .connecting, obs == nil else { return }
-        nextTry = .now + Self.pause
-        generation += 1
-        let current = generation
-        link = .connecting
+        guard let attempt = connection.begin() else { return }
         do {
             let made = try await connectObs(
-                port: presence.settings.studioPort, password: try secrets.read(Self.secret), listener: Relay(model: self, generation: current))
-            guard current == generation else { return }
-            (obs, link) = (made, .on)
+                port: presence.settings.studioPort, password: try secrets.read(Self.secret), listener: Relay(model: self, attempt: attempt))
+            if connection.opened(attempt) { obs = made }
         } catch {
-            guard current == generation else { return }
             // A closed OBS is normal; anything else needs the user.
-            if case StudioFailure.NotRunning = error, !asking { link = .off } else { link = .failed(Self.explain(error)) }
+            if case StudioFailure.NotRunning = error, !asking { connection.failed(attempt) } else { connection.failed(attempt, Self.explain(error)) }
         }
     }
 
-    fileprivate func received(_ next: Studio, from generation: Int) { if generation == self.generation { state = next } }
+    fileprivate func received(_ next: Studio, from attempt: UInt64) { if connection.takes(attempt) { state = next } }
 
-    fileprivate func closed(_ generation: Int) {
-        guard generation == self.generation else { return }
-        // It may close before `connect` learns that it opened.
-        self.generation += 1
-        (obs, link) = (nil, .off)
+    fileprivate func closed(_ attempt: UInt64) {
+        guard connection.closed(attempt) else { return }
+        obs = nil
         state = Studio(isRecording: false, isLive: false)
-        nextTry = .now + Self.pause
     }
 
     #if DEBUG
@@ -128,11 +105,11 @@ final class StudioModel {
 private final class Relay: StudioListener {
     private let news: AsyncStream<Studio?>.Continuation
 
-    @MainActor init(model: StudioModel, generation: Int) {
+    @MainActor init(model: StudioModel, attempt: UInt64) {
         let (stream, news) = AsyncStream.makeStream(of: Studio?.self)
         self.news = news
         Task { @MainActor [weak model] in
-            for await state in stream { if let state { model?.received(state, from: generation) } else { model?.closed(generation) } }
+            for await state in stream { if let state { model?.received(state, from: attempt) } else { model?.closed(attempt) } }
         }
     }
 

@@ -52,13 +52,5 @@ extension Module {
     static let all: [Module] = [.today, .music, .focus, .presence, .agents]
 
     /// Page that shows the piece.
-    var tab: IslandTab {
-        switch self {
-        case .today: .day
-        case .music: .music
-        case .focus: .timer
-        case .presence: .presence
-        case .agents: .agents
-        }
-    }
+    var tab: IslandTab { modulePage(module: self) }
 }

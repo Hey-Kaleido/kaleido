@@ -7,6 +7,12 @@ pub fn download_name(file: &str) -> Option<&str> {
     (!name.is_empty() && !is_provisional).then_some(name)
 }
 
+/// How much of everything is done, from 0 to 1. None when no size is known.
+pub fn overall_progress(fractions: &[Option<f64>]) -> Option<f64> {
+    let known: Vec<_> = fractions.iter().flatten().collect();
+    (!known.is_empty()).then(|| known.iter().copied().sum::<f64>() / known.len() as f64)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

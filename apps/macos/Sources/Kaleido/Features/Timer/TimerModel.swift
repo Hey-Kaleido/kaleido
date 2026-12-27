@@ -34,6 +34,9 @@ final class TimerModel {
         state = .off
     }
 
+    /// Reads again what the core changed by itself.
+    func refresh() { state = core.timer() }
+
     /// Checks for the end. Call about once per second.
     func tick() {
         guard core.takeFinishedTimer() else { return }
