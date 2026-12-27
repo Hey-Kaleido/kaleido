@@ -224,15 +224,15 @@ final class AssistantModel {
         isThinking = true
         isWorking = true
         let result: Result<Reply, any Error>
-        do { result = .success(try await brain.ask(question, about: text)) } catch { result = .failure(error) }
+        do { result = .success(try await brain.ask(question, about: text, byVoice: isSpoken)) } catch { result = .failure(error) }
         guard current == thought else { return }
         isThinking = false
         isWorking = false
         switch result {
-        case .success(.say(let text)):
+        case .success(.say(let text, let isWhole)):
             answer = text
             input = ""
-            tell(text)
+            tell(text, isWhole: isWhole)
         case .success(.propose(let command)) where commandNeedsConfirmation(command: command):
             pending = command
             proposedAt = .now
@@ -323,10 +323,11 @@ final class AssistantModel {
         await run(.system(tool: .openApp(name: app.name, role: nil)))
     }
 
-    /// Says an answer out loud if the question was spoken and the rules allow it.
-    private func tell(_ text: String) {
-        guard isSpoken else { return }
-        Task { await speech.answer(text, askedByVoice: true) }
+    /// Says an answer out loud if the question was spoken, or if the user asked to hear it whole, and the rules allow it.
+    private func tell(_ text: String, isWhole: Bool = false) {
+        guard isSpoken || isWhole else { return }
+        let isSpoken = isSpoken
+        Task { await speech.answer(text, askedByVoice: isSpoken, isWhole: isWhole) }
     }
 
     /// `isProposal` marks what the model already understood, so it is not asked again.
@@ -437,6 +438,10 @@ final class AssistantModel {
         case .showClips:
             showsClips = true
             return Feedback(text: "")
+        case .count(let from, let to):
+            let isCounting = speech.count(from: from, to: to, asked: submitted ?? "") { [weak self] in self?.answer = $0.formatted() }
+            guard !isCounting else { return Feedback(text: "") }
+            return Feedback(text: String(localized: "I stay quiet while you are in a meeting or the sound is off."), isProblem: true)
         case .showDay:
             await day.reload()
             onShowDay()

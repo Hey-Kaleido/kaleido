@@ -67,8 +67,9 @@ final class BrainModel {
 
     /// Sends a question to the chosen host.
     /// `copied` is the text the user copied, only when the question is about it.
-    func ask(_ question: String, about copied: String? = nil) async throws -> Reply {
-        try await core.ask(question: question, copied: copied, key: key())
+    /// `byVoice` tells whether the user said it instead of typing it.
+    func ask(_ question: String, about copied: String? = nil, byVoice: Bool = false) async throws -> Reply {
+        try await core.ask(question: question, copied: copied, byVoice: byVoice, key: key())
     }
 
     /// Forgets the conversation.

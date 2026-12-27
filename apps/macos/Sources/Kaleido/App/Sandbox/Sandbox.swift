@@ -201,7 +201,8 @@
         let isMuted = false
         private var wait: Task<Void, Never>?
 
-        func speak(_ text: String, voice: String, speed: Double) async {
+        func language(of text: String) -> String? { nil }
+        func speak(_ text: String, language: String?, voice: String, speed: Double) async {
             wait = Task { try? await Task.sleep(for: .seconds(6)) }
             await wait?.value
         }

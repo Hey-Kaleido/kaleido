@@ -65,7 +65,8 @@ private final class QuietVoice: VoiceOutput, VoiceLibrary {
     var isMuted = false
     private(set) var said: [String] = []
     private var wait: CheckedContinuation<Void, Never>?
-    func speak(_ text: String, voice: String, speed: Double) async {
+    func language(of text: String) -> String? { "es" }
+    func speak(_ text: String, language: String?, voice: String, speed: Double) async {
         said.append(text)
         await withCheckedContinuation { wait = $0 }
     }
@@ -641,4 +642,15 @@ private func settle(_ isDone: () -> Bool) async throws {
     }
     #expect(width("Fix") < 100)
     #expect((150...220).contains(width(String(repeating: "Refactor the settings window ", count: 8))))
+}
+
+@Test func countingGoesOnUntilStopped() async {
+    let output = QuietVoice(), model = assistant(MemoryAgenda(), voice: ScriptedVoice(), speech: output)
+    model.input = "cuéntame del 1 al 1.000.000"
+    await model.submit()
+    for _ in 0..<200 where output.said.isEmpty { await Task.yield() }
+    #expect(output.said == ["uno"] && model.answer == "1" && model.isSpeaking)
+    #expect(model.cancel() && !model.isSpeaking)
+    for _ in 0..<50 { await Task.yield() }
+    #expect(output.said == ["uno"])
 }
