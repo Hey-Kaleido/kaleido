@@ -26,7 +26,7 @@
             return Adapters(
                 storage: storage(), agenda: SampleAgenda(), player: player, artwork: SampleArtwork(), library: SampleLibrary(), voice: SampleVoice(),
                 speech: speech,
-                voiceLibrary: speech, controls: SampleControls(), tools: MacTools(), browser: SampleBrowser(),
+                voiceLibrary: speech, controls: SampleControls(), tools: MacTools(), browser: SampleBrowser(), reasoner: AppleReasoner(),
                 clipboard: SampleClipboard(), recorder: SampleRecorder(), lyrics: { _ in sampleLyrics },
                 mixer: SampleMixer(), chat: { SampleChat(listener: $1) }, downloads: downloads, updater: SampleUpdater(), secrets: SampleSecrets())
         }

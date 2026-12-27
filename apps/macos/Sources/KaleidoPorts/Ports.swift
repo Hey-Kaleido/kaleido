@@ -314,6 +314,14 @@ public protocol WebBrowser: Sendable {
     func run(_ action: BrowserAction, in browser: Browser?) async throws -> ToolOutcome
 }
 
+/// Thinks requests over with a model of this Mac. Never uses the network.
+public protocol Reasoner: LocalModel {
+    /// Whether this Mac has a model that can answer now.
+    var isReady: Bool { get }
+    /// Gets it ready before the first request.
+    func prepare()
+}
+
 extension VoiceInput {
     /// Nothing to prepare by default.
     public func prepare() async {}

@@ -53,6 +53,7 @@ struct AssistantView: View {
                     .onSubmit { Task { await model.pressReturn() } }
                     .onChange(of: model.input) { model.edited() }
                     .onAppear {
+                        model.prepareReasoning()
                         focused = true
                         // Taking focus selects everything, and the next key would erase it.
                         Task { cursor = TextSelection(insertionPoint: model.input.endIndex) }
@@ -189,6 +190,7 @@ private struct ConfirmCard: View {
 
     private var look: (symbol: String, color: Color, action: LocalizedStringKey) {
         switch command {
+        case _ where !needsConfirmation(command: command): (Ability.of(command).symbol, Ability.of(command).color, "Yes")
         case .createEvent: ("calendar", .red, "Add Event")
         case .system(.createNote): ("note.text", .orange, "Save")
         case .system(.quitApp): ("xmark.app", .gray, "Quit App")
@@ -204,7 +206,10 @@ private struct ConfirmCard: View {
             .system(.runShortcut(let title)):
             title
         case .browser(.closeTab, _): String(localized: "Close this tab?")
-        default: ""
+        case .playMusic(let query, _): String(localized: "Play “\(query)”")
+        case .system(.openApp(let name, _)): String(localized: "Open “\(name)”")
+        case .system(.search(_, let query)), .browser(.search(let query), _): String(localized: "Search for “\(query)”")
+        default: Ability.of(command).name
         }
     }
 
@@ -232,7 +237,7 @@ private struct ConfirmCard: View {
         case .system(.quitApp): return String(localized: "The app may ask you to save first")
         case .browser(.closeTab, _): return String(localized: "What you wrote in it may be lost")
         case .system(.runShortcut): return String(localized: "Runs what you made in Shortcuts")
-        default: return ""
+        default: return String(localized: "Is this what you want?")
         }
     }
 }

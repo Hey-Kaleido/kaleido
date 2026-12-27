@@ -106,6 +106,38 @@ struct Ability {
     /// A sentence that works as written.
     let example: String
 
+    /// The one a command belongs to.
+    static func of(_ command: Command) -> Ability {
+        let symbol =
+            switch command {
+            case .createReminder: "checklist"
+            case .createEvent, .showDay: "calendar"
+            case .startTimer, .stopTimer: "timer"
+            case .startAwake, .stopAwake: "sun.max"
+            case .playMusic: "shuffle"
+            case .browser: "safari"
+            case .call, .system(.muteMicrophone): "mic.slash"
+            case .studio, .system(.recordScreen): "record.circle"
+            case .showLyrics: "quote.bubble"
+            case .setAppVolume, .showMixer: "slider.vertical.3"
+            case .showChat: "bubble.left.and.text.bubble.right"
+            case .setTheme: "paintpalette"
+            case .setWidget, .showDesktop: "macwindow.on.rectangle"
+            case .showControls, .system(.setWifi), .system(.openBluetooth): "switch.2"
+            case .showClips: "list.clipboard"
+            case .system(.openApp), .system(.quitApp): "macwindow"
+            case .system(.search), .system(.openSite): "magnifyingglass"
+            case .system(.setAppearance), .system(.sleepDisplay), .system(.screenshot): "circle.lefthalf.filled"
+            case .system(.readScreen), .system(.pickColor): "text.viewfinder"
+            case .system(.runShortcut): "square.2.layers.3d"
+            case .system(.createNote): "note.text"
+            case .system(.draftMail): "envelope"
+            case .system(.battery), .system(.storage), .system(.load): "internaldrive"
+            default: "speaker.wave.2"
+            }
+        return all.first { $0.symbol == symbol } ?? all[0]
+    }
+
     /// Every ability, the most useful first.
     static let all = [
         Ability(

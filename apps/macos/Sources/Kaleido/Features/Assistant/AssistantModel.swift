@@ -31,6 +31,7 @@ final class AssistantModel {
     @ObservationIgnored private let brain: BrainModel
     @ObservationIgnored private let tools: any SystemTools
     @ObservationIgnored private let browser: any WebBrowser
+    @ObservationIgnored private let reasoner: any Reasoner
     @ObservationIgnored private let copied: () -> String?
     @ObservationIgnored private let voice: any VoiceInput
     @ObservationIgnored private let speech: SpeechModel
@@ -45,7 +46,7 @@ final class AssistantModel {
     /// Connects the features the assistant can act on.
     init(
         core: KaleidoCore, presence: PresenceModel, day: DayModel, music: MusicModel, library: LibraryModel, timer: TimerModel, brain: BrainModel,
-        tools: any SystemTools, browser: any WebBrowser,
+        tools: any SystemTools, browser: any WebBrowser, reasoner: any Reasoner,
         copied: @escaping () -> String?, voice: any VoiceInput, speech: SpeechModel, calls: CallModel, recording: RecordingModel, studio: StudioModel,
         mixer: MixerModel, desktop: DesktopModel, chat: ChatModel
     ) {
@@ -59,6 +60,7 @@ final class AssistantModel {
         self.brain = brain
         self.tools = tools
         self.browser = browser
+        self.reasoner = reasoner
         self.copied = copied
         self.voice = voice
         self.speech = speech
@@ -108,10 +110,10 @@ final class AssistantModel {
     func tick() { if view.feedback != nil { step(.ticked) } }
 
     /// Reads the text; commands that write data wait in `pending`.
-    func submit() async { await handle(.submitted(text: input, byVoice: false, canAsk: brain.isReady)) }
+    func submit() async { await handle(.submitted(text: input, byVoice: false, canAsk: brain.isReady, canReason: reasoner.isReady)) }
 
     /// Reads the text, or accepts the proposal.
-    func pressReturn() async { await handle(.returned(text: input, canAsk: brain.isReady)) }
+    func pressReturn() async { await handle(.returned(text: input, canAsk: brain.isReady, canReason: reasoner.isReady)) }
 
     /// Carries out the pending request.
     func confirm() async { await handle(.confirmed) }
@@ -136,6 +138,9 @@ final class AssistantModel {
     /// Gets the user's languages ready for the first time they talk.
     func prepareVoice() async { await voice.prepare() }
 
+    /// Loads the model that thinks, so the first request does not wait for it.
+    func prepareReasoning() { reasoner.prepare() }
+
     /// Turns the microphone off and drops what was heard.
     func stopListening() {
         guard isListening else { return }
@@ -159,6 +164,7 @@ final class AssistantModel {
         isApart = apart
         input = ""
         isListening = true
+        prepareReasoning()
         discardsSpeech = false
         defer {
             isListening = false
@@ -189,7 +195,7 @@ final class AssistantModel {
             guard !discardsSpeech else { return }
             guard !input.isEmpty else { return report(.nothingHeard) }
             onHeard()
-            await handle(.submitted(text: input, byVoice: true, canAsk: brain.isReady))
+            await handle(.submitted(text: input, byVoice: true, canAsk: brain.isReady, canReason: reasoner.isReady))
         } catch VoiceError.notAllowed {
             report(problem: String(localized: "Allow the microphone in Settings to talk to Kaleido."))
         } catch VoiceError.unavailable {
@@ -233,7 +239,7 @@ final class AssistantModel {
             timer.refresh()
         case .say(let text, let byVoice, let isWhole): Task { await speech.answer(text, askedByVoice: byVoice, isWhole: isWhole) }
         case .sayFeedback: if let text = feedback?.text { Task { await speech.answer(text, askedByVoice: true) } }
-        case .readCopied, .ask, .perform: return false
+        case .readCopied, .reason, .ask, .perform: return false
         }
         return true
     }
@@ -242,6 +248,8 @@ final class AssistantModel {
         if carryOutNow(effect) { return }
         switch effect {
         case .readCopied(let question): await handle(.copiedRead(question: question, text: copied()))
+        case .reason(let attempt, let request):
+            await handle(.reasoned(attempt: attempt, verdict: await core.reason(request: request, model: reasoner)))
         case .ask(let attempt, let question, let copied, let byVoice):
             do {
                 await handle(.answered(attempt: attempt, reply: try await brain.ask(question, about: copied, byVoice: byVoice)))

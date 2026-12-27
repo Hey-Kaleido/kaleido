@@ -8,7 +8,7 @@ import Testing
 
 @testable import Kaleido
 
-private final class QuietHost: SystemHost {
+final class QuietHost: SystemHost {
     func holdAwake(keepDisplayAwake: Bool) {}
     func releaseAwake() {}
     func presenceAuthorized() -> Bool { false }
@@ -47,6 +47,18 @@ private final class SilentPlayer: MusicPlayer {
         if let failure { throw failure }
         sent.append((command, service))
     }
+}
+
+/// Answers each form with what the test wrote. Without answers it is a Mac without a model.
+private actor FakeReasoner: Reasoner {
+    nonisolated let isReady: Bool
+    private var answers: [[String]?]
+    init(_ answers: [[String]?] = []) {
+        isReady = !answers.isEmpty
+        self.answers = answers
+    }
+    nonisolated func prepare() {}
+    func fill(form: Questionnaire) -> [String]? { answers.isEmpty ? nil : answers.removeFirst() }
 }
 
 /// A player the user has not been asked about yet.
@@ -206,7 +218,7 @@ private func assistant(_ agenda: MemoryAgenda, hearing words: [String] = []) -> 
 private func assistant(
     _ agenda: MemoryAgenda, voice: ScriptedVoice, tools: FakeTools = FakeTools(), speech output: QuietVoice? = nil,
     recorder: FakeRecorder = FakeRecorder(), mixer: FakeMixer = FakeMixer(), library: FakeLibrary = FakeLibrary(), saved: [SavedMusic] = [],
-    browser: FakeBrowser = FakeBrowser(), player: SilentPlayer = SilentPlayer()
+    browser: FakeBrowser = FakeBrowser(), reasoner: FakeReasoner = FakeReasoner(), player: SilentPlayer = SilentPlayer()
 )
     -> AssistantModel
 {
@@ -218,6 +230,7 @@ private func assistant(
         core: core, presence: presence, day: DayModel(core: core, store: agenda),
         music: music, library: LibraryModel(presence: presence, library: library),
         timer: TimerModel(core: core), brain: BrainModel(core: core, presence: presence, secrets: MemorySecrets()), tools: tools, browser: browser,
+        reasoner: reasoner,
         copied: { nil },
         voice: voice,
         speech: SpeechModel(core: core, presence: presence, music: music, output: output ?? QuietVoice(), library: output ?? QuietVoice()),
@@ -786,4 +799,20 @@ private func settle(_ isDone: () -> Bool) async throws {
     #expect(model.coverAccess == .notAsked && model.cover == nil && !model.isFindingCover)
     await model.allowCover()
     #expect(model.coverAccess == .granted && model.cover != nil && !model.isFindingCover)
+}
+
+@Test func aLooseRequestIsThoughtOverBeforeActing() async {
+    let agenda = MemoryAgenda(), reasoner = FakeReasoner([["be reminded", "reminder", "reminder"], ["comprar croquetas"]])
+    let model = assistant(agenda, voice: ScriptedVoice(), reasoner: reasoner)
+    model.input = "se me va a olvidar comprar croquetas"
+    await model.submit()
+    #expect(model.pending == .createReminder(title: "Comprar croquetas", when: nil, repeats: nil))
+    #expect(await agenda.todos.isEmpty)
+}
+
+@Test func aModelThatFailsLeavesTheLiteralReading() async {
+    let model = assistant(MemoryAgenda(), voice: ScriptedVoice(), reasoner: FakeReasoner([nil]))
+    model.input = "recuérdame por favor comprar pan"
+    await model.submit()
+    #expect(model.pending != nil && !model.isThinking)
 }
