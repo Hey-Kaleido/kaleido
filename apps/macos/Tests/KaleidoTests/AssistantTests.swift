@@ -50,9 +50,10 @@ private actor FakeTools: SystemTools {
     }
 }
 
-private final class QuietVoice: VoiceOutput, VoicePack {
-    private(set) var isInstalled = false
-    let size: Int64 = 1
+private final class QuietVoice: VoiceOutput, VoiceLibrary {
+    private(set) var packs = ["one", "two"].map {
+        VoicePack(id: $0, name: $0, author: "", license: nil, languages: ["en"], size: 1, isInstalled: false)
+    }
     var failure: VoicePackError?
     let voices: [VoiceChoice] = []
     var isMuted = false
@@ -66,12 +67,15 @@ private final class QuietVoice: VoiceOutput, VoicePack {
         wait?.resume()
         wait = nil
     }
-    func install(progress: @escaping @MainActor (Double) -> Void) async throws {
+    func install(_ id: VoicePack.ID, progress: @escaping @MainActor (Double) -> Void) async throws {
         progress(0.5)
         if let failure { throw failure }
-        isInstalled = true
+        mark(id, true)
     }
-    func remove() throws { isInstalled = false }
+    func remove(_ id: VoicePack.ID) throws { mark(id, false) }
+    private func mark(_ id: VoicePack.ID, _ isInstalled: Bool) {
+        for index in packs.indices where packs[index].id == id { packs[index].isInstalled = isInstalled }
+    }
 }
 
 private final class FakeClipboard: ClipboardSource {
@@ -158,7 +162,8 @@ private func assistant(
         core: core, presence: presence, day: DayModel(core: core, store: agenda),
         music: music,
         timer: TimerModel(core: core), brain: BrainModel(core: core, presence: presence, secrets: MemorySecrets()), tools: tools, copied: { nil },
-        voice: voice, speech: SpeechModel(core: core, presence: presence, music: music, output: output ?? QuietVoice(), pack: output ?? QuietVoice()),
+        voice: voice,
+        speech: SpeechModel(core: core, presence: presence, music: music, output: output ?? QuietVoice(), library: output ?? QuietVoice()),
         calls: CallModel(core: core, presence: presence, secrets: MemorySecrets()), recording: RecordingModel(recorder: recorder),
         studio: StudioModel(presence: presence, secrets: MemorySecrets()), mixer: MixerModel(mixer: mixer),
         desktop: DesktopModel(presence: presence, tools: tools), chat: ChatModel(presence: presence) { _, _ in NSObject() })
@@ -292,27 +297,25 @@ private func assistant(
     for ability in Ability.all { #expect(core.interpret(input: ability.example) != .unknown, "\(ability.example)") }
 }
 
-/// Every example on the help card must work as written, in both languages.
+/// Every example on the help card must work as written, in every language.
 @Test func helpExamplesAreUnderstood() throws {
-    struct Catalog: Decodable {
-        struct Entry: Decodable { let localizations: [String: Localization]? }
-        struct Localization: Decodable { let stringUnit: Unit? }
-        struct Unit: Decodable { let value: String }
-        let strings: [String: Entry]
+    struct Text: Decodable {
+        let value: String?
+        init(from decoder: any Decoder) throws { value = try? decoder.singleValueContainer().decode(String.self) }
     }
-    let file = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../Localizable.xcstrings").standardized
-    let catalog = try JSONDecoder().decode(Catalog.self, from: Data(contentsOf: file))
+    let folder = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../../../locale/languages").standardized
     let core = KaleidoCore(host: QuietHost())
-    for ability in Ability.all {
-        let spanish = try #require(catalog.strings[ability.example]?.localizations?["es"]?.stringUnit?.value)
-        for phrase in [ability.example, spanish] {
-            let command = core.interpret(input: phrase)
+    for language in appLanguages() {
+        let file = folder.appending(path: "\(language.code)/interface.json")
+        let texts = try JSONDecoder().decode([String: Text].self, from: Data(contentsOf: file))
+        for ability in Ability.all {
+            let phrase = try #require(texts[ability.example]?.value, "\(language.code): \(ability.example)")
             let isUnderstood =
-                switch command {
+                switch core.interpret(input: phrase) {
                 case .unknown, .incomplete: false
                 default: true
                 }
-            #expect(isUnderstood, "\(phrase)")
+            #expect(isUnderstood, "\(language.code): \(phrase)")
         }
     }
 }
@@ -529,16 +532,16 @@ private func assistant(
 
 @Test func aFailedVoiceDownloadIsExplained() async {
     let core = KaleidoCore(host: QuietHost()), voice = QuietVoice(), presence = PresenceModel(core: core)
-    let model = SpeechModel(core: core, presence: presence, music: MusicModel(core: core, player: SilentPlayer()), output: voice, pack: voice)
+    let model = SpeechModel(core: core, presence: presence, music: MusicModel(core: core, player: SilentPlayer()), output: voice, library: voice)
     func finish() async { while model.progress != nil { await Task.yield() } }
     voice.failure = .damaged
-    model.install()
+    model.install("two")
     await finish()
-    #expect(model.problem != nil && !model.hasNaturalVoice)
+    #expect(model.problem != nil && !model.packs[1].isInstalled)
     voice.failure = nil
-    model.install()
+    model.install("two")
     await finish()
-    #expect(model.problem == nil && model.hasNaturalVoice)
-    model.uninstall()
-    #expect(!model.hasNaturalVoice)
+    #expect(model.problem == nil && model.packs.map(\.isInstalled) == [false, true])
+    model.uninstall("two")
+    #expect(!model.packs[1].isInstalled)
 }

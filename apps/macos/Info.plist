@@ -34,11 +34,6 @@
 	<string>Kaleido shows what you have to do and saves what you ask for. Your reminders never leave this Mac.</string>
 	<key>NSAppleEventsUsageDescription</key>
 	<string>Kaleido controls Music and Spotify, saves notes and changes light or dark mode, only when you ask.</string>
-	<key>CFBundleLocalizations</key>
-	<array>
-		<string>en</string>
-		<string>es</string>
-	</array>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Kaleido listens only while you dictate. Speech is transcribed on this Mac.</string>
 	<key>NSCameraUsageDescription</key>

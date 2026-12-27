@@ -146,3 +146,8 @@ func theSpokenLanguageWins(english: (String, Double), spanish: (String, Double),
     var silence = [Float](repeating: 0, count: 4)
     #expect(!play(&silence, into: &stereo, channels: 2, from: 1, to: 1))
 }
+
+@Test func aChosenLanguageGoesFirstAndKeepsTheOthers() {
+    #expect(AppLanguagePreference.order(["es-MX", "en-MX"], first: "en") == ["en-MX", "es-MX"])
+    #expect(AppLanguagePreference.order(["es-MX", "en-MX"], first: "pt") == ["pt", "es-MX", "en-MX"])
+}

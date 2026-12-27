@@ -137,6 +137,7 @@ private struct GeneralSettings: View {
                 TextField("What should I call you?", text: $model.settings.name)
                 Toggle("Open at login", isOn: Binding(get: { opensAtLogin }, set: setLogin))
                 if let problem { Text(problem).foregroundStyle(Palette.ember) }
+                LanguageRow()
                 LabeledContent("Color of the open island") { ThemePicker(selection: $model.settings.theme) }
                 LabeledContent("Pieces on the island") { ModuleRow(selection: $model.settings.modules) }
             }
@@ -144,7 +145,7 @@ private struct GeneralSettings: View {
                 LabeledContent("Open Kaleido") { Text(verbatim: "⌃⌥⌘K") }
                 LabeledContent("Talk") { Text("Hold ⌃⌥⌘K") }
             } footer: {
-                Text("Kaleido understands every language in your Mac's settings. Speak in any of them.")
+                Text("Write in \(LanguageRow.names). Speak in the ones your Mac's settings have.")
             }
             Section {
                 MoreOptions {

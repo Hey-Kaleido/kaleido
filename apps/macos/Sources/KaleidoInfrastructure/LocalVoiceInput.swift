@@ -11,7 +11,7 @@ public final class LocalVoiceInput: VoiceInput {
     private var analyzer: SpeechAnalyzer?
     private static let lastWords = Duration.seconds(1.5)
     private static let mostLanguages = 3
-    private static let usualRegions = ["en": "en_US", "es": "es_MX"]
+    private static let usualRegions = ["en": "en_US", "es": "es_MX", "fr": "fr_FR", "pt": "pt_BR"]
 
     /// Creates the adapter without touching the microphone.
     public init() {}
