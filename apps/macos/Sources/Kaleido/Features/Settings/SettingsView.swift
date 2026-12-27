@@ -196,6 +196,7 @@ private struct PresenceSettings: View {
                 MoreOptions {
                     Toggle("Keep the display on too", isOn: $model.settings.keepDisplayAwake)
                     Toggle("Turn on and off with ⌃⌥⌘A", isOn: $model.settings.awakeShortcut)
+                    Toggle("Mute the microphone with ⌃⌥⌘M", isOn: $model.settings.microphoneShortcut)
                     Picker("Move the pointer after", selection: $model.settings.presenceIdleSeconds) {
                         ForEach([UInt32(30), 60, 120, 240], id: \.self) { seconds in
                             Text(Duration.seconds(Int(seconds)).formatted(.units(allowed: [.minutes, .seconds], width: .wide))).tag(seconds)

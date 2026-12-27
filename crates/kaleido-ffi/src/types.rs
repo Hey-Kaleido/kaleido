@@ -61,6 +61,7 @@ pub struct Settings {
     pub until_minute: u16,
     pub extend_minutes: u32,
     pub awake_shortcut: bool,
+    pub microphone_shortcut: bool,
     pub talk_with_right_option: bool,
     pub brain: BrainSettings,
     pub speech: SpeechSettings,

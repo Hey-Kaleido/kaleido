@@ -45,7 +45,7 @@
             guard let samples = UserDefaults(suiteName: suite) else { return .standard }
             samples.removePersistentDomain(forName: suite)
             samples.set(
-                #"{"name":"\#(say("Sofia", "Sofía"))","sounds":false,"daily_brief":false,"awake_shortcut":false,"keeps_clips":true,"shows_lyrics":true,"chat_channel":"marea_norte"}"#,
+                #"{"name":"\#(say("Sofia", "Sofía"))","sounds":false,"daily_brief":false,"awake_shortcut":false,"microphone_shortcut":false,"keeps_clips":true,"shows_lyrics":true,"chat_channel":"marea_norte"}"#,
                 forKey: "settings.v1")
             samples.set(journal, forKey: "journal.v1")
             return samples

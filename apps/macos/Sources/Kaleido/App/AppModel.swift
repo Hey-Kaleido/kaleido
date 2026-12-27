@@ -62,6 +62,8 @@ final class AppModel {
     @ObservationIgnored var onTick: () -> Void = {}
     @ObservationIgnored private var tasks: [Task<Void, Never>] = []
     @ObservationIgnored private var awakeKey: GlobalHotkey?
+    @ObservationIgnored private var microphoneKey: GlobalHotkey?
+    private static let glance = Duration.seconds(1.8)
 
     /// Builds every feature and starts the background work.
     init() {
@@ -203,6 +205,23 @@ final class AppModel {
         awakeKey = presence.settings.awakeShortcut ? GlobalHotkey(.a, down: { [presence] in presence.toggle() }) : nil
     }
 
+    private func listenForMicrophoneKey() {
+        guard presence.settings.microphoneShortcut != (microphoneKey != nil) else { return }
+        microphoneKey = nil
+        guard presence.settings.microphoneShortcut else { return }
+        microphoneKey = GlobalHotkey(.m, down: { [weak self] in Task { await self?.toggleMicrophone() } })
+    }
+
+    /// Shows the result for a moment: a microphone must never be on without the user knowing.
+    private func toggleMicrophone() async {
+        assistant.report(await controls.toggleMicrophone())
+        guard island.isPresent, !island.isExpanded else { return }
+        island.show(.assistant)
+        onAttention()
+        try? await Task.sleep(for: Self.glance)
+        onRelax()
+    }
+
     private func tick() {
         agents.refresh()
         core.setAgentsWorking(working: agents.isWorking)
@@ -223,6 +242,7 @@ final class AppModel {
         core.setOnAir(onAir: recording.startedAt != nil || studio.state.isRecording || studio.state.isLive)
         greet()
         listenForAwakeKey()
+        listenForMicrophoneKey()
         let next = core.focus(agentNeedsYou: !agents.asks.isEmpty)
         if next != focus { focus = next }
     }

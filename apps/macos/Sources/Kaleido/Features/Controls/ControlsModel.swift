@@ -48,6 +48,16 @@ final class ControlsModel {
         refresh()
     }
 
+    /// Turns the microphone off for every app, or on again, and tells how it ended.
+    func toggleMicrophone() async -> Feedback {
+        guard let wasMuted = controls.read().isMicrophoneMuted else {
+            return Feedback(text: String(localized: "This microphone cannot be muted from here."), isProblem: true)
+        }
+        await run(.muteMicrophone(on: !wasMuted))
+        if let problem { return Feedback(text: problem, isProblem: true) }
+        return Feedback(text: wasMuted ? String(localized: "Your microphone is on.") : String(localized: "Your microphone is off."))
+    }
+
     private func refresh() {
         guard isVisible else { return }
         let next = controls.read()

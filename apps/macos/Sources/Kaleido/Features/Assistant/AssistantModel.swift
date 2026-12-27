@@ -118,7 +118,10 @@ final class AssistantModel {
     var isSpeaking: Bool { speech.isSpeaking }
 
     /// Tells the user about something that went wrong later.
-    func report(problem: String) { feedback = Feedback(text: problem, isProblem: true) }
+    func report(problem: String) { report(Feedback(text: problem, isProblem: true)) }
+
+    /// Tells how something started elsewhere ended.
+    func report(_ result: Feedback) { feedback = result }
 
     /// Stops the voice and keeps the text.
     func hush() { speech.stop() }

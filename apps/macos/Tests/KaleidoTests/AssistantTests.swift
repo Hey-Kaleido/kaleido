@@ -528,6 +528,16 @@ private func assistant(
     #expect(controls.reads == reads)
 }
 
+@Test func theMicrophoneKeyFlipsItAndSaysHowItEnded() async {
+    let controls = FakeControls(), tools = FakeTools(), model = ControlsModel(controls: controls, tools: tools)
+    #expect(await model.toggleMicrophone().isProblem)
+    controls.state.isMicrophoneMuted = false
+    #expect(await !model.toggleMicrophone().isProblem)
+    controls.state.isMicrophoneMuted = true
+    #expect(await !model.toggleMicrophone().isProblem)
+    #expect(await tools.ran == [.muteMicrophone(on: true), .muteMicrophone(on: false)])
+}
+
 @Test func aWidgetIsAddedByAskingAndMoved() async {
     let presence = PresenceModel(core: KaleidoCore(host: QuietHost())), desktop = DesktopModel(presence: presence, tools: FakeTools())
     #expect(desktop.widgets.isEmpty)

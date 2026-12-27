@@ -127,6 +127,8 @@ pub struct Settings {
     pub extend_minutes: u32,
     /// Whether the awake shortcut works.
     pub awake_shortcut: bool,
+    /// Whether the microphone shortcut works.
+    pub microphone_shortcut: bool,
     /// Whether holding the right option key listens too.
     pub talk_with_right_option: bool,
     /// Who answers what the built-in commands do not cover.
@@ -173,6 +175,7 @@ impl Default for Settings {
             until_minute: 18 * 60,
             extend_minutes: 15,
             awake_shortcut: true,
+            microphone_shortcut: true,
             talk_with_right_option: false,
             brain: BrainSettings::default(),
             speech: SpeechSettings::default(),
