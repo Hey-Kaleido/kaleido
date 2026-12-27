@@ -1,6 +1,6 @@
 use jiff::ZonedDateTime;
-use std::collections::HashSet;
-use kaleido_domain::{BrainSettings, Call, CallAction, ChatMessage, Journal, Lyrics, Prompt, Settings, SongQuery, Studio, StudioAction};
+use std::{collections::HashSet, path::Path};
+use kaleido_domain::{BrainSettings, Call, CallAction, ChatMessage, Journal, Lyrics, Prompt, Release, Settings, SongQuery, Studio, StudioAction};
 
 /// Tells the time in the user's time zone.
 pub trait Clock {
@@ -194,4 +194,33 @@ pub trait VoicePackObserver: Send + Sync {
 pub trait VoiceMaker {
     /// Returns mono samples from -1 to 1. Takes a moment, so never call it from the main thread. One is the normal speed.
     fn say(&self, text: &str, language: &str, voice: &str, speed: f32) -> Result<Vec<f32>, VoiceError>;
+}
+
+/// Why a new version was not found or downloaded.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum UpdateError {
+    /// Too many questions; wait before asking again.
+    Busy,
+    /// The place where versions are published could not be reached.
+    Unreachable,
+    /// The file is not what was published.
+    Damaged,
+    /// The file could not be saved.
+    NoRoom,
+    /// The user stopped the download.
+    Cancelled,
+}
+
+/// Learns how the download of a version goes. Called from any thread.
+pub trait UpdateObserver: Send + Sync {
+    /// Receives how much is done, from 0 to 1, and says whether to go on.
+    fn update_progress(&self, fraction: f64) -> bool;
+}
+
+/// Finds and downloads published versions of the app. It never installs them.
+pub trait ReleaseSource {
+    /// The newest version, only when it is newer than `current` and has a file called `file`. Sends nothing about the user.
+    fn newer(&self, current: &str, file: &str) -> impl Future<Output = Result<Option<Release>, UpdateError>> + Send;
+    /// Saves the file in `place`, which only exists afterwards if it is exactly what was published.
+    fn download(&self, release: &Release, place: &Path, observer: &dyn UpdateObserver) -> impl Future<Output = Result<(), UpdateError>> + Send;
 }

@@ -7,6 +7,6 @@ pub use desk::{AgentDesk, Closing};
 pub use engine::Engine;
 pub use ports::{
     Brain, BrainError, CallError, CallLink, CallObserver, ChatError, ChatObserver, Clock, JournalStore, LyricsError, LyricsSource, PresenceKeeper,
-    RunningApps, SettingsStore, SleepGuard, StudioError, StudioLink, StudioObserver,
+    ReleaseSource, RunningApps, SettingsStore, SleepGuard, StudioError, StudioLink, StudioObserver, UpdateError, UpdateObserver,
     VoiceError, VoiceMaker, VoicePackObserver,
 };
