@@ -1,8 +1,8 @@
 //! Requests for the operating system, in both languages. Phrases must start the sentence.
-use super::{Token, apps, calculator, contains_phrase, fold, title_from, tokenize};
+use super::{Token, apps, calculator, contains_phrase, fold, panels, title_from, tokenize};
 use crate::{AppRole, Appearance, CallAction, Command, SearchPlace, StudioAction, SystemTool};
 
-const VOLUME_STEP: i8 = 12;
+pub(super) const VOLUME_STEP: i8 = 12;
 const POLITE: &[&str] = &["oye", "hey", "kaleido", "please", "por", "favor", "puedes", "podrias", "can", "could", "you"];
 const TRAILING: &[&str] = &["por", "favor", "please"];
 const ARTICLES: &[&str] = &["el", "la", "los", "las", "the", "app", "aplicacion", "de", "of", "for", "to", "a"];
@@ -16,7 +16,7 @@ const CLIPS: &[&str] = &[
     "historial del portapapeles", "historial de copias", "mis copias", "clipboard history", "my clips",
 ];
 const COPIED_WHAT: &[&str] = &["que copie", "que he copiado", "what did i copy", "what have i copied"];
-const MICROPHONE: &[&str] = &["microfono", "micro", "mic", "microphone"];
+pub(super) const MICROPHONE: &[&str] = &["microfono", "micro", "mic", "microphone"];
 const TURN_ON: &[&str] = &["activa", "activame", "enciende", "prende", "unmute", "on", "abre"];
 const TURN_OFF: &[&str] = &["silencia", "silenciame", "mutea", "muteame", "apaga", "desactiva", "mute", "off", "cierra"];
 const LEAVE_CALL: &[&str] = &["sal de la llamada", "salte de la llamada", "deja la llamada", "cuelga", "cuelga la llamada", "leave the call", "leave call", "hang up"];
@@ -30,8 +30,8 @@ const DARK: &[&str] = &["modo oscuro", "dark mode"];
 const LIGHT: &[&str] = &["modo claro", "light mode"];
 const DISPLAY_OFF: &[&str] = &["apaga la pantalla", "apagar la pantalla", "turn off the screen", "turn off the display", "turn the screen off"];
 const SCREENSHOT: &[&str] = &["captura de pantalla", "toma una captura", "haz una captura", "screenshot"];
-const UNMUTE: &[&str] = &["quita el silencio", "activa el sonido", "unmute", "sound on"];
-const MUTE: &[&str] = &["silencia", "silencio", "quita el sonido", "sin sonido", "mute"];
+pub(super) const UNMUTE: &[&str] = &["quita el silencio", "activa el sonido", "unmute", "sound on"];
+pub(super) const MUTE: &[&str] = &["silencia", "silencio", "quita el sonido", "sin sonido", "mute"];
 const RECORD: &[&str] = &[
     "graba", "grabar", "grabame", "empieza a grabar", "comienza a grabar", "inicia la grabacion", "record", "start recording", "start a recording",
 ];
@@ -60,9 +60,15 @@ const END_STREAM: &[&str] = &[
 const LYRICS: &[&str] = &[
     "letra de la cancion", "letra de esta cancion", "la letra", "que dice la cancion", "que dice esta cancion", "lyrics", "the words of this song",
 ];
+/// Words that mean every sound, not an app.
+pub(super) const GENERIC_SOUND: &[&str] = &[
+    "mac", "computadora", "compu", "ordenador", "equipo", "sistema", "sonido", "audio", "volumen", "todo", "bocinas", "altavoces", "computer", "laptop",
+    "system", "sound", "volume", "everything", "speakers", "it", "this", "me", "musica", "music", "temporizador", "timer", "alarma", "alarm", "brillo",
+    "brightness", "discord", "llamada", "call",
+];
 const VOLUME: &[&str] = &["volumen", "volume"];
-const UP: &[&str] = &["sube", "subir", "subele", "aumenta", "up", "raise", "louder", "increase"];
-const DOWN: &[&str] = &["baja", "bajar", "bajale", "reduce", "down", "lower", "quieter", "decrease"];
+pub(super) const UP: &[&str] = &["sube", "subir", "subele", "aumenta", "up", "raise", "louder", "increase"];
+pub(super) const DOWN: &[&str] = &["baja", "bajar", "bajale", "reduce", "down", "lower", "quieter", "decrease"];
 
 const SHORTCUT: &[&str] = &["ejecuta el atajo", "corre el atajo", "usa el atajo", "ejecuta atajo", "atajo", "run the shortcut", "run shortcut", "shortcut"];
 const NOTE: &[&str] = &[
@@ -73,14 +79,14 @@ const MAIL: &[&str] = &["escribe un correo", "redacta un correo", "nuevo correo"
 const ROUTE: &[&str] = &["como llego a", "como llegar a", "llevame a", "how do i get to", "directions to", "take me to"];
 const FILES: &[&str] = &["busca el archivo", "busca archivo", "busca los archivos", "encuentra el archivo", "find the file", "find file", "search files for"];
 const SEARCH: &[&str] = &["busca", "buscar", "buscame", "googlea", "search for", "search", "look up", "google"];
-const OPEN: &[&str] = &["abre", "abrir", "abreme", "open", "launch"];
+pub(super) const OPEN: &[&str] = &["abre", "abrir", "abreme", "open", "launch"];
 /// Softer ways to ask for a kind of app; an app's own name needs a clear "open".
-const WANT: &[&str] = &[
-    "quiero ver", "quiero abrir", "quiero usar", "necesito ver", "necesito abrir", "necesito", "muestrame", "ensename", "revisa", "ve a", "vamos a",
+pub(super) const WANT: &[&str] = &[
+    "quiero ver", "quiero abrir", "quiero usar", "necesito ver", "necesito abrir", "necesito", "muestrame", "muestra", "ensename", "revisa", "ve a", "vamos a",
     "i want to see", "i want to open", "i want to use", "i need to see", "i need to open", "i need", "show me", "show", "check", "go to", "bring up",
     "pull up",
 ];
-const QUIT: &[&str] = &["cierra", "cerrar", "quit", "close"];
+pub(super) const QUIT: &[&str] = &["cierra", "cerrar", "quit", "close"];
 const PLACES: &[(&str, SearchPlace)] = &[
     ("youtube", SearchPlace::YouTube), ("mapas", SearchPlace::Maps), ("maps", SearchPlace::Maps), ("google", SearchPlace::Web),
     ("internet", SearchPlace::Web), ("la web", SearchPlace::Web), ("the web", SearchPlace::Web), ("mis archivos", SearchPlace::Files),
@@ -99,6 +105,9 @@ pub(super) fn interpret(input: &str) -> Option<Command> {
     let has = |phrases: &[&str]| phrases.iter().any(|phrase| contains_phrase(&text, phrase));
     if HELP.contains(&text.as_str()) {
         return Some(Command::Help);
+    }
+    if let Some(command) = panels::interpret(&tokens, input) {
+        return Some(command);
     }
     if let Some(tool) = with_argument(&tokens) {
         return Some(Command::System { tool });
@@ -246,7 +255,7 @@ fn studio(tokens: &[Token], has: &dyn Fn(&[&str]) -> bool, says: &dyn Fn(&[&str]
 }
 
 /// What follows the first phrase that starts the sentence.
-fn after(tokens: &[Token], phrases: &[&str]) -> Option<Vec<Token>> {
+pub(super) fn after(tokens: &[Token], phrases: &[&str]) -> Option<Vec<Token>> {
     phrases.iter().find_map(|phrase| {
         let words = phrase.split(' ');
         let count = words.clone().count();
@@ -255,7 +264,7 @@ fn after(tokens: &[Token], phrases: &[&str]) -> Option<Vec<Token>> {
     })
 }
 
-fn trim(tokens: Vec<Token>) -> Vec<Token> {
+pub(super) fn trim(tokens: Vec<Token>) -> Vec<Token> {
     let start = tokens.iter().position(|token| !ARTICLES.contains(&token.norm.as_str())).unwrap_or(tokens.len());
     let end = tokens.iter().rposition(|token| !TRAILING.contains(&token.norm.as_str())).map_or(start, |last| last + 1);
     tokens[start..end.max(start)].to_vec()
@@ -298,6 +307,6 @@ pub(crate) fn is_site(name: &str) -> bool {
     is_safe && !name.contains(' ') && ending.is_some_and(|ending| ending.len() >= 2 && ending != "app" && ending.chars().all(|c| c.is_ascii_alphabetic()))
 }
 
-fn joined(tokens: &[Token]) -> String {
+pub(super) fn joined(tokens: &[Token]) -> String {
     tokens.iter().map(|token| token.norm.as_str()).collect::<Vec<_>>().join(" ")
 }

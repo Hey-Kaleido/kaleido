@@ -1,4 +1,4 @@
-use crate::{AwakeSpan, CallAction, StudioAction, SystemTool};
+use crate::{AwakeSpan, CallAction, StudioAction, SystemTool, Theme, VolumeChange};
 use jiff::Timestamp;
 
 /// A moment the user named.
@@ -82,6 +82,25 @@ pub enum Command {
     },
     /// Show the words of the song that plays.
     ShowLyrics,
+    /// Change how loud one app is.
+    SetAppVolume {
+        /// Name as the user said it.
+        name: String,
+        /// How much.
+        change: VolumeChange,
+    },
+    /// Show the volume of each app.
+    ShowMixer,
+    /// Show or hide the chat of the user's stream.
+    ShowChat {
+        /// True to show it.
+        on: bool,
+    },
+    /// Change how the island looks.
+    SetTheme {
+        /// The new look.
+        theme: Theme,
+    },
     /// Show what was copied lately.
     ShowClips,
     /// Show today's agenda.

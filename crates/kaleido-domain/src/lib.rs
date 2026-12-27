@@ -13,6 +13,8 @@ pub mod brain;
 pub mod call;
 /// Everything a model may propose.
 pub mod catalog;
+/// Chat of a live stream.
+pub mod chat;
 /// What the user copied lately.
 pub mod clips;
 /// What the user can ask for.
@@ -25,6 +27,8 @@ pub mod journal;
 pub mod lyrics;
 /// What is playing.
 pub mod media;
+/// Volume of each app.
+pub mod mixer;
 /// News kept until dismissed.
 pub mod notice;
 mod parser;
@@ -34,6 +38,8 @@ pub mod settings;
 pub mod speech;
 /// Recording and live streaming.
 pub mod studio;
+/// Looks of the island.
+pub mod theme;
 /// Countdown.
 pub mod timer;
 /// What the operating system can do on request.
@@ -45,16 +51,19 @@ pub use apps::{AppMatch, AppRole, match_app};
 pub use awake::{AwakeReason, AwakeState};
 pub use brain::{BrainProvider, BrainSettings, Conversation, Prompt, Reply, Turn};
 pub use call::{Call, CallAction};
+pub use chat::{ChatEvent, ChatLog, ChatMessage, chat_channel};
 pub use clips::{Clip, Clips};
 pub use command::{Command, MissingDetail, MusicAction, When};
 pub use focus::{PillFocus, PillInputs, pill_focus};
 pub use journal::{DayMosaic, Journal, PieceKind};
 pub use lyrics::{LyricLine, Lyrics, SongQuery};
 pub use media::{MediaKind, MediaReading, NowPlaying};
+pub use mixer::VolumeChange;
 pub use notice::{Inbox, Notice, NoticeKind};
 pub use parser::interpret;
 pub use settings::{AppRule, AwakeSpan, Module, Settings, WorkHours};
 pub use speech::{SpeechMoment, SpeechSettings, spoken};
 pub use studio::{Studio, StudioAction};
+pub use theme::Theme;
 pub use timer::TimerState;
 pub use tools::{Appearance, SearchPlace, SystemTool};

@@ -1,4 +1,4 @@
-use crate::{BrainSettings, SpeechSettings};
+use crate::{BrainSettings, SpeechSettings, Theme};
 use jiff::{Timestamp, ToSpan, ZonedDateTime, civil::Weekday};
 use serde::{Deserialize, Serialize};
 
@@ -143,6 +143,10 @@ pub struct Settings {
     pub follows_studio: bool,
     /// Local port on which the studio app listens.
     pub studio_port: u16,
+    /// Twitch channel whose chat is shown; empty when there is none.
+    pub chat_channel: String,
+    /// Tint of the open island.
+    pub theme: Theme,
 }
 
 impl Default for Settings {
@@ -173,6 +177,8 @@ impl Default for Settings {
             shows_lyrics: false,
             follows_studio: false,
             studio_port: 4455,
+            chat_channel: String::new(),
+            theme: Theme::default(),
         }
     }
 }

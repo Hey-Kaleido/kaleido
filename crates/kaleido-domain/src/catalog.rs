@@ -1,5 +1,5 @@
 //! The one list of tools. The model's instructions are written from it, and its answers are checked against it.
-use crate::{Appearance, AwakeSpan, CallAction, Command, MusicAction, SearchPlace, StudioAction, SystemTool, When, parser::apps, parser::tools::{is_site, open}};
+use crate::{Appearance, AwakeSpan, CallAction, Command, MusicAction, SearchPlace, StudioAction, SystemTool, Theme, VolumeChange, When, parser::apps, parser::tools::{is_site, open}};
 use jiff::{Timestamp, ToSpan, ZonedDateTime, civil::DateTime};
 
 const LONGEST_MINUTES: u32 = 24 * 60;
@@ -79,6 +79,8 @@ pub const TOOLS: &[Tool] = &[
     ),
     tool("MUSIC", "control what is playing", &[param("action", ParamKind::OneOf(&["play", "pause", "next", "previous"]))]),
     tool("VOLUME", "set the volume", &[param("percent", ParamKind::Percent)]),
+    tool("APP_VOLUME", "set the volume of one app; 0 silences it", &[param("app", ParamKind::Text), param("percent", ParamKind::Percent)]),
+    tool("MIXER", "see the volume of each app", &[]),
     tool("SILENCE", "silence the speakers, or let them sound again", &[param("state", ON_OFF)]),
     tool("MICROPHONE", "turn the microphone on or off for every app", &[param("state", ON_OFF)]),
     tool("CALL", "act on the current voice call", &[param("action", ParamKind::OneOf(&["mute", "unmute", "deafen", "undeafen", "leave"]))]),
@@ -92,6 +94,12 @@ pub const TOOLS: &[Tool] = &[
         "OBS",
         "use OBS, only when the user names it or wants to stream live",
         &[param("action", ParamKind::OneOf(&["record", "stop-recording", "go-live", "end-stream"]))],
+    ),
+    tool("CHAT", "show or hide the chat of the user's own stream", &[param("state", ParamKind::OneOf(&["show", "hide"]))]),
+    tool(
+        "THEME",
+        "change the color of Kaleido itself",
+        &[param("theme", ParamKind::OneOf(&["black", "graphite", "dusk", "ocean", "forest", "orchid"]))],
     ),
     tool("LYRICS", "see the words of the song that is playing", &[]),
     tool("SHORTCUT", "run an automation the user made", &[param("name", ParamKind::Text)]),
@@ -233,6 +241,23 @@ fn command(id: &str, values: Vec<Value>) -> Option<Command> {
                 _ => return None,
             };
             Some(Command::Studio { action })
+        }
+        ("APP_VOLUME", Some(Value::Text(name)), Some(Value::Number(percent)), _) => {
+            Some(Command::SetAppVolume { name, change: VolumeChange::Set { percent: u8::try_from(percent).ok()? } })
+        }
+        ("MIXER", ..) => Some(Command::ShowMixer),
+        ("CHAT", Some(Value::Text(state)), ..) => Some(Command::ShowChat { on: state == "show" }),
+        ("THEME", Some(Value::Text(theme)), ..) => {
+            let theme = match theme.as_str() {
+                "black" => Theme::Black,
+                "graphite" => Theme::Graphite,
+                "dusk" => Theme::Dusk,
+                "ocean" => Theme::Ocean,
+                "forest" => Theme::Forest,
+                "orchid" => Theme::Orchid,
+                _ => return None,
+            };
+            Some(Command::SetTheme { theme })
         }
         ("LYRICS", ..) => Some(Command::ShowLyrics),
         ("SHORTCUT", Some(Value::Text(name)), ..) => system(SystemTool::RunShortcut { name }),

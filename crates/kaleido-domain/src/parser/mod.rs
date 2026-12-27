@@ -2,6 +2,7 @@
 pub(crate) mod apps;
 mod calculator;
 mod english;
+mod panels;
 mod spanish;
 pub(crate) mod tools;
 
