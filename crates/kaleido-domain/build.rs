@@ -8,9 +8,11 @@ fn main() {
     codes.sort_by_key(fs::DirEntry::file_name);
     let packs = codes.iter().map(|entry| {
         let file = |name: &str| fs::canonicalize(entry.path().join(name)).unwrap_or_else(|_| panic!("{} needs {name}", entry.path().display()));
-        let (about, commands) = (file("language.toml"), file("commands.toml"));
-        format!("({:?}, include_str!({about:?}), include_str!({commands:?})),\n", entry.file_name().to_string_lossy())
+        let about = file("language.toml");
+        // A language can start with only its interface.
+        let commands = if entry.path().join("commands.toml").exists() { format!("Some(include_str!({:?}))", file("commands.toml")) } else { "None".into() };
+        format!("({:?}, include_str!({about:?}), {commands}),\n", entry.file_name().to_string_lossy())
     });
-    let code = format!("/// Code, `language.toml` and `commands.toml` of each language.\npub(super) const PACKS: &[(&str, &str, &str)] = &[\n{}];\n", packs.collect::<String>());
+    let code = format!("/// Code, `language.toml` and `commands.toml`, if any, of each language.\npub(super) const PACKS: &[(&str, &str, Option<&str>)] = &[\n{}];\n", packs.collect::<String>());
     fs::write(Path::new(&env::var("OUT_DIR").unwrap()).join("packs.rs"), code).unwrap();
 }

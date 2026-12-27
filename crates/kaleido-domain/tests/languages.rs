@@ -38,7 +38,7 @@ fn kind(does: &str) -> String {
 fn every_language_understands_its_examples() {
     let now = "2026-12-25T15:00:00+00:00[UTC]".parse().unwrap();
     let mut wrong = Vec::new();
-    for language in languages() {
+    for language in languages().into_iter().filter(|language| language.has_commands) {
         for Example { say, does } in examples(&language.code) {
             let understood = format!("{:?}", interpret(&say, &now));
             if understood != does {
@@ -53,6 +53,7 @@ fn every_language_understands_its_examples() {
 fn every_language_covers_the_same_commands() {
     let covered: HashMap<_, Vec<_>> = languages()
         .into_iter()
+        .filter(|language| language.has_commands)
         .map(|language| {
             let kinds = examples(&language.code).iter().map(|example| kind(&example.does)).collect();
             (language.code, kinds)

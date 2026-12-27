@@ -53,7 +53,7 @@ pub fn interpret(input: &str, now: &ZonedDateTime) -> Command {
     if let Some(command) = tools::interpret(input) {
         return command;
     }
-    let mut grammars: Vec<_> = lexicon().languages.iter().map(|(_, grammar)| (grammar.score(input), grammar)).collect();
+    let mut grammars: Vec<_> = lexicon().grammars.iter().map(|grammar| (grammar.score(input), grammar)).collect();
     // The sort is stable, so ties keep the order of the languages.
     grammars.sort_by_key(|(score, _)| Reverse(*score));
     grammars.into_iter().map(|(_, grammar)| grammar.interpret(input, now)).find(|command| *command != Command::Unknown).unwrap_or(Command::Unknown)

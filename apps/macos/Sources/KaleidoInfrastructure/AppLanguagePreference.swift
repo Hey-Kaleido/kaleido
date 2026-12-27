@@ -1,18 +1,19 @@
 import AppKit
+import KaleidoCore
 
 /// The language macOS uses for this app alone, the same one as in Language & Region.
 @MainActor
 public enum AppLanguagePreference {
     private static let key = "AppleLanguages"
 
-    /// Two letters; empty follows the Mac.
+    /// Code of one of the languages of the app; empty follows the Mac.
     public static var current: String {
         let own = Bundle.main.bundleIdentifier.flatMap { UserDefaults.standard.persistentDomain(forName: $0)?[key] as? [String] }
-        return own?.first.map(letters) ?? ""
+        return own?.first.map(code) ?? ""
     }
 
-    /// Two letters of the language on screen now.
-    public static var shown: String { letters(Bundle.main.preferredLocalizations.first ?? "en") }
+    /// Code of the language on screen now.
+    public static var shown: String { code(Bundle.main.preferredLocalizations.first ?? "en") }
 
     /// Changes it for the next time the app opens. The other languages of the Mac stay, so they can still be spoken.
     public static func choose(_ code: String) {
@@ -32,10 +33,14 @@ public enum AppLanguagePreference {
     }
 
     /// Puts a language first and keeps the user's own region of it.
-    nonisolated static func order(_ languages: [String], first code: String) -> [String] {
-        let own = languages.filter { letters($0) == code }
-        return (own.isEmpty ? [code] : own) + languages.filter { letters($0) != code }
+    nonisolated static func order(_ languages: [String], first chosen: String) -> [String] {
+        let own = languages.filter { code($0) == chosen }
+        return (own.isEmpty ? [chosen] : own) + languages.filter { code($0) != chosen }
     }
 
-    nonisolated private static func letters(_ language: String) -> String { String(language.prefix { $0 != "-" && $0 != "_" }) }
+    nonisolated private static func code(_ language: String) -> String {
+        let plain = language.replacing("_", with: "-")
+        // "zh-Hans-SG" is "zh-Hans", and "es-MX" is "es".
+        return appLanguages().map(\.code).first { plain == $0 || plain.hasPrefix($0 + "-") } ?? String(plain.prefix { $0 != "-" })
+    }
 }

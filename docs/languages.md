@@ -29,10 +29,14 @@ People can mix languages, and the language of the app does not limit what they c
 
 Languages that write without spaces, or from right to left, need work in the grammar or the interface first.
 
+## A language with only its interface
+
+Leave out `commands.toml` and `examples.toml`. Kaleido shows its texts in that language, Settings says in which ones requests can be written, and the examples on screen stay in English so that they work. Adding both files later is all it takes to understand it.
+
 ## Voices
 
 Kaleido listens with the model of the system, in the languages set on the Mac. It speaks with the voices of the system, or with a natural voice described in `locale/voices`. The app picks the first installed voice that speaks the language of the answer.
 
 ## Drafts
 
-A language with `draft = true` works in full, and Settings says that nobody who speaks it has reviewed it. Legal texts exist only in English and Spanish; other languages show the English ones.
+Settings says when a language has `draft = true`, which means that nobody who speaks it has reviewed it. Legal texts exist only in English and Spanish; other languages show the English ones.

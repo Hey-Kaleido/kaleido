@@ -1,6 +1,8 @@
+import AppKit
 import Foundation
 import KaleidoCore
 import KaleidoPorts
+import SwiftUI
 import Synchronization
 import Testing
 
@@ -334,10 +336,10 @@ private func assistant(
     #expect(await agenda.habits == ["Tomar agua": .daily])
 }
 
-/// The welcome writes its greeting by hand in every language.
+/// The welcome writes its greeting by hand in every language with commands. The others may show it in type.
 @Test func everyGreetingCanBeHandwritten() throws {
     let folder = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../../../locale/languages").standardized
-    for language in appLanguages() {
+    for language in appLanguages() where language.hasCommands {
         let file = folder.appending(path: "\(language.code)/interface.json")
         let texts = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any])
         let greeting = try #require(texts["Hello"] as? String, "\(language.code)")
@@ -630,4 +632,13 @@ private func settle(_ isDone: () -> Bool) async throws {
     for _ in 0..<200 where !isDone() { try await Task.sleep(for: .milliseconds(10)) }
     try #require(isDone())
     try await Task.sleep(for: .milliseconds(20))
+}
+
+/// The names of agent sessions can be whole sentences.
+@Test func aLongNameNeverStretchesTheClosedIsland() {
+    func width(_ name: String) -> CGFloat {
+        NSHostingView(rootView: Capped(width: 220) { ZStack { Label(name, systemImage: "checkmark").lineLimit(1) } }.fixedSize()).fittingSize.width
+    }
+    #expect(width("Fix") < 100)
+    #expect((150...220).contains(width(String(repeating: "Refactor the settings window ", count: 8))))
 }

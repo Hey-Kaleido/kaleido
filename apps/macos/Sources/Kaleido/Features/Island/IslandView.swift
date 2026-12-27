@@ -145,22 +145,25 @@ private struct CollapsedIsland: View {
             }
             .frame(width: hasHousing ? Metrics.wing : nil, alignment: .leading)
             if hasHousing { Color.clear.frame(width: model.island.notchWidth, height: 1) } else { Spacer(minLength: 16) }
-            // A stack keeps its width when there is nothing to show; a group would vanish.
-            ZStack {
-                if model.assistant.isThinking {
-                    Bloom(level: 0, echo: 0, isThinking: true, size: 22).accessibilityHidden(false).accessibilityLabel("Thinking…")
-                } else if let feedback = model.assistant.feedback, !feedback.isProblem {
-                    Label(feedback.text, systemImage: "checkmark.circle.fill").foregroundStyle(Palette.mint).symbolEffect(.bounce, value: feedback)
-                } else if let notice = model.notices.flash {
-                    Label {
-                        Text(verbatim: notice.text)
-                    } icon: {
-                        Image(systemName: notice.symbol).foregroundStyle(notice.color)
+            Capped(width: hasHousing ? Metrics.wing : Metrics.statusWidth) {
+                // A stack keeps its width when there is nothing to show; a group would vanish.
+                ZStack {
+                    if model.assistant.isThinking {
+                        Bloom(level: 0, echo: 0, isThinking: true, size: 22).accessibilityHidden(false).accessibilityLabel("Thinking…")
+                    } else if let feedback = model.assistant.feedback, !feedback.isProblem {
+                        Label(feedback.text, systemImage: "checkmark.circle.fill").foregroundStyle(Palette.mint).symbolEffect(
+                            .bounce, value: feedback)
+                    } else if let notice = model.notices.flash {
+                        Label {
+                            Text(verbatim: notice.brief).accessibilityLabel(notice.text)
+                        } icon: {
+                            Image(systemName: notice.symbol).foregroundStyle(notice.color)
+                        }
+                        .symbolEffect(.bounce, value: notice.id)
+                        .id(notice.id)
+                    } else {
+                        status.id(model.focus)
                     }
-                    .symbolEffect(.bounce, value: notice.id)
-                    .id(notice.id)
-                } else {
-                    status.id(model.focus)
                 }
             }
             .frame(width: hasHousing ? Metrics.wing : nil, alignment: .trailing)

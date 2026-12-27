@@ -65,7 +65,7 @@ Mostly from [De-Bland](https://debland.app/), the most complete of them.
 | --- | --- |
 | Frames per second and temperatures | macOS has no public way to read either for other apps, so this suits Windows better |
 | A dock with your own icons, and Steam games | macOS has a Dock. A candidate for the Windows version |
-| 13 interface languages | Four today, two of them drafts. See [languages.md](languages.md) |
+| Reviewed languages | 13 as well, but only English and Spanish were read by someone who speaks them. Nine translate the interface only. See [languages.md](languages.md) |
 
 ## Quiet during a Focus
 

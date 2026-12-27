@@ -73,6 +73,9 @@ extension Notice {
         }
     }
 
+    /// What the closed island says. Its symbol already tells what happened.
+    var brief: String { kind == .timerFinished ? text : subject }
+
     /// SF Symbol that stands for the news.
     var symbol: String {
         switch kind {
