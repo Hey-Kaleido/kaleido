@@ -29,6 +29,10 @@ public struct MacTools: SystemTools {
             try await script("tell application \"System Events\" to tell appearance preferences to set dark mode to \(look == .dark)")
         case .sleepDisplay: try await Self.launch("/usr/bin/pmset", ["displaysleepnow"])
         case .screenshot: try await open(at: URL(filePath: "/System/Applications/Utilities/Screenshot.app"))
+        case .readScreen: return try await ScreenReader.read()
+        case .pickColor: return await ScreenReader.pickColor()
+        // The app keeps the recorder, because a recording outlives the request.
+        case .recordScreen: throw ToolError.unsupported
         case .runShortcut(let name): try await runShortcut(name)
         case .createNote(let text): try await createNote(text)
         case .draftMail(let text): try open("mailto:?body=" + Self.escaped(text))

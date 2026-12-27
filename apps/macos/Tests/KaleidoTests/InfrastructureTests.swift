@@ -1,6 +1,7 @@
 import AppKit
 import KaleidoCore
 import KaleidoPorts
+import SwiftUI
 import Testing
 
 @testable import KaleidoInfrastructure
@@ -98,4 +99,23 @@ func theSpokenLanguageWins(english: (String, Double), spanish: (String, Double),
     hearing.hear("Recuer me mañana", in: "en", isFinal: false)
     hearing.hear("Recuérdame mañana", in: "es", isFinal: false)
     #expect(!hearing.best.isEmpty)
+}
+
+@Test func textAndCodesAreReadFromAnImage() async throws {
+    let view = VStack(spacing: 30) {
+        Text(verbatim: "Room 204 at noon").font(.system(size: 40, weight: .bold))
+        Text(verbatim: "Bring the blue folder").font(.system(size: 40))
+    }
+    let renderer = ImageRenderer(content: view.padding(60).background(.white).foregroundStyle(.black))
+    renderer.scale = 2
+    let image = try #require(renderer.cgImage)
+    #expect(try await ScreenReader.text(in: image) == "Room 204 at noon\nBring the blue folder")
+}
+
+@Test func colorsAreWrittenForTheWeb() { #expect(ScreenReader.hex(red: 1, green: 0.3569, blue: -0.2) == "#FF5B00") }
+
+@Test func recordingsFitTheEncoder() {
+    #expect(SystemScreenRecorder.fitted(CGSize(width: 1501, height: 801), scale: 2) == CGSize(width: 3002, height: 1602))
+    let wide = SystemScreenRecorder.fitted(CGSize(width: 3440, height: 1440), scale: 2)
+    #expect(wide.width == 4096 && wide.height == 1714)
 }

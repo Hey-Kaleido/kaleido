@@ -194,6 +194,10 @@ public enum ToolOutcome: Sendable, Equatable {
     case storage(free: Int64, total: Int64)
     /// Processor use from 0 to 1, and memory in bytes.
     case load(processor: Double, usedMemory: Int64, totalMemory: Int64)
+    /// This text was copied.
+    case copied(String)
+    /// The user changed their mind.
+    case cancelled
     /// Several apps fit; the user must choose one.
     case choices([AppChoice])
 }
@@ -233,4 +237,15 @@ public protocol SystemTools: Sendable {
 extension VoiceInput {
     /// Nothing to prepare by default.
     public func prepare() async {}
+}
+
+/// Records the screen to a file.
+@MainActor
+public protocol ScreenRecorder: AnyObject {
+    /// Called when a recording ends, by itself or not, with the finished file or what went wrong.
+    var onEnd: ((Result<URL, any Error>) -> Void)? { get set }
+    /// Lets the user choose what to record, then starts. Returns false when they change their mind.
+    func start() async throws -> Bool
+    /// Finishes the file.
+    func stop() async
 }
