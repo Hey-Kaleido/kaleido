@@ -43,6 +43,8 @@ The core defines what it needs and each system provides it.
 | Text and codes in an image | Vision | `Windows.Media.Ocr`; codes to decide | To decide |
 | Color from the screen | `NSColorSampler` | To decide | Screenshot portal, `PickColor` |
 | Files to a nearby device | AirDrop | Nearby Sharing, through the share sheet | To decide |
+| New versions: find and download | `kaleido-updates` | The same crate, unchanged | The same crate, unchanged |
+| New versions: check the signature and replace the app | Disk image, code signature | To decide with the installer | To decide with the package |
 | Lyrics, OBS, stream chat | `kaleido-lyrics`, `kaleido-studio`, `kaleido-chat` | The same crates, unchanged | The same crates, unchanged |
 | Secrets | Keychain | Credential Manager | Secret Service |
 | Discord call | Unix socket | Named pipe, already in `kaleido-discord` | Unix socket, unchanged |
@@ -68,4 +70,4 @@ These need a small prototype before anything is built on top.
 
 Progress on milestone 1: every crate compiles and passes the lints for Windows, and the agent bridge has its named pipe. The tests of the Discord crate and of that pipe have not run on Windows yet. The commands written into each agent's configuration use the syntax of a Unix shell, so milestone 3 has to adapt them.
 
-A milestone is done when its behavior matches macOS, its tests run in CI and every language is complete.
+A milestone is done when its behavior matches macOS, its tests pass on that system and every language is complete.

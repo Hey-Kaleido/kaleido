@@ -45,6 +45,7 @@ Two patterns stand out. Most of them are panels to look at and click, with one t
 | Themes | Next | Six colors for the open island. Closed it is always black |
 | Text and QR codes from the screen, color picker | Next | Read on the computer. The result is copied |
 | Files to a phone or another Mac | Next | From the shelf, with AirDrop |
+| Updates inside the app | Next | With a button, or once a day if you turn it on. Only a version with the same signature is installed |
 | Windows and Linux | Planned | See [platforms.md](platforms.md) |
 
 Kaleido shows a piece only when it has something to say. A call strip exists during a call, a recording strip while you record and a shelf while there are files. That is why there are no tabs to manage.

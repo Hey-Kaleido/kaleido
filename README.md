@@ -32,6 +32,7 @@ Download the early preview for [Apple silicon](https://github.com/Hey-Kaleido/ka
 | `crates/kaleido-studio` | OBS on the same computer: record, go live and their state |
 | `crates/kaleido-chat` | The chat of a Twitch channel, to read without an account |
 | `crates/kaleido-voice` | The optional natural voice, on the computer |
+| `crates/kaleido-updates` | New versions, from the public releases |
 | `crates/kaleido-ffi` | UniFFI bridge for the native apps |
 | `apps/macos` | SwiftUI app (macOS 26+, Apple silicon and Intel) |
 | `design/tokens.json` | Shared colors, sizes and motion |
@@ -50,6 +51,14 @@ Requires Rust and Xcode 27 or later. The compiler in Xcode 26 crashes on this pr
 ```
 
 After changing Rust code, run `build-core-macos.sh` again. Set `ARCH=x86_64` in the first and last script to build for Intel. Without `SIGN_IDENTITY` the app is ad-hoc signed and macOS may ask for permissions again after each build.
+
+## Checks and releases
+
+They run on the maintainer's computer, not on GitHub: `./scripts/check.sh` before each push, and `./scripts/release-macos.sh` to build, sign and pack both versions. With `publish`, the last one also tags the commit and publishes it. The Check workflow is started by hand, to try the core on Linux and Windows.
+
+## Updates
+
+Settings, General looks for a newer release when you ask, or once a day if you turn it on. Kaleido downloads it, compares its SHA-256, and replaces itself only when the same certificate signed it. A copy you built yourself is never replaced.
 
 ## Now playing
 
