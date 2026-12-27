@@ -35,6 +35,11 @@ The core defines what it needs and each system provides it.
 | Clipboard changes, and marks of secrets | Pasteboard | Clipboard listener, `ExcludeClipboardContentFromMonitorProcessing` | To decide on Wayland |
 | Volume and microphone | CoreAudio | Core Audio, `IAudioEndpointVolume` | PipeWire |
 | Processor and memory | Mach | `GetSystemTimes`, `GlobalMemoryStatusEx` | `/proc` |
+| Screen recording | ScreenCaptureKit, with the system picker | `Windows.Graphics.Capture`, with its picker | ScreenCast portal, PipeWire |
+| Text and codes in an image | Vision | `Windows.Media.Ocr`; codes to decide | To decide |
+| Color from the screen | `NSColorSampler` | To decide | Screenshot portal, `PickColor` |
+| Files to a nearby device | AirDrop | Nearby Sharing, through the share sheet | To decide |
+| Lyrics, OBS | `kaleido-lyrics`, `kaleido-studio` | The same crates, unchanged | The same crates, unchanged |
 | Secrets | Keychain | Credential Manager | Secret Service |
 | Discord call | Unix socket | Named pipe, already in `kaleido-discord` | Unix socket, unchanged |
 | Agent hooks | Unix socket | Named pipe with a random name, and a key kept in the user's profile | Unix socket, unchanged |

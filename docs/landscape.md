@@ -32,9 +32,14 @@ Two patterns stand out. Most of them are panels to look at and click, with one t
 | File shelf | Next | Appears only while you drag or keep files |
 | Clipboard history | Next | Off until you turn it on. In memory, never on disk |
 | Microphone mute, processor and memory | Next | By asking |
+| Lyrics that follow the song | Next | Off until you turn it on. From [LRCLIB](https://lrclib.net), a community collection; not saved |
+| Screen recording | Next | You pick a window, an app or a screen in the picker of macOS, so it needs no standing permission |
+| OBS: record, go live, see that you are live | Next | Going live waits for a yes |
+| Text and QR codes from the screen, color picker | Next | Read on the computer. The result is copied |
+| Files to a phone or another Mac | Next | From the shelf, with AirDrop |
 | Windows and Linux | Planned | See [platforms.md](platforms.md) |
 
-Kaleido shows a piece only when it has something to say. A call strip exists during a call and a shelf exists while there are files. That is why there are no tabs to manage.
+Kaleido shows a piece only when it has something to say. A call strip exists during a call, a recording strip while you record and a shelf while there are files. That is why there are no tabs to manage.
 
 ## Discord has a gate
 
@@ -47,11 +52,14 @@ Reading Discord's window or its memory would avoid that gate. Kaleido does not d
 | Feature | Why |
 | --- | --- |
 | Themes, wallpapers, widgets, characters | Decoration. It is not what an assistant is for |
-| Lyrics | Needs a licensed source |
-| Screen recording, OBS and stream chat | Other apps do it well, and it needs the screen permission |
+| Stream chat | It is a page to read for hours, not something to ask for. It also needs an account with each streaming site |
+| Volume per app | macOS has no simple public way. Windows does, so it is a candidate for that version |
 | Volume and brightness overlay | The system already shows one. You can ask Kaleido to change the volume |
 | Copies of every notification | macOS has no public way to read those of other apps |
-| Files to a phone | Needs a second app |
 | An unauthenticated local web server | Any page or program on the computer could reach it |
 
 An issue with a real use can change any of these.
+
+## Not tried with the real thing yet
+
+These pieces pass their tests against simulated services, and nobody has used them against the real ones: Discord calls and OBS. Reports are welcome.

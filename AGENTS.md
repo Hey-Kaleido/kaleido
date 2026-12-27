@@ -20,7 +20,7 @@ Hexagonal with Clean Architecture. Dependencies point inward only.
 | --- | --- | --- | --- |
 | Domain | `crates/kaleido-domain` | Shared from Rust through `KaleidoCore` | Nothing in this repo |
 | Application | `crates/kaleido-application` | `KaleidoPorts`, feature models | Domain |
-| Infrastructure | `crates/kaleido-agents`, `crates/kaleido-brain`, `crates/kaleido-discord` | `KaleidoInfrastructure` | Domain, application ports |
+| Infrastructure | `crates/kaleido-agents`, `crates/kaleido-brain`, `crates/kaleido-discord`, `crates/kaleido-lyrics`, `crates/kaleido-studio` | `KaleidoInfrastructure` | Domain, application ports |
 | Entry points | `crates/kaleido-ffi` | `Kaleido/App` | Everything |
 
 - Rules and entities shared by all platforms live in Rust, never twice. Native apps hold UI, operating system ports and their adapters.
@@ -93,6 +93,9 @@ It must pass. Never weaken a test or a lint to get there.
 - A remote model never receives the list of installed apps.
 - Copied text is data: an answer about it is only text.
 - The Discord permit lives only in the Keychain and goes only to `discord.com` and the local Discord app.
+- The OBS password lives only in the Keychain and never leaves this computer. Going live always waits for a yes.
+- Lyrics are off by default. A lookup sends the title, artist and length of a song, and nothing else. Never commit real lyrics.
+- What to record or read from the screen is picked by the user each time, in the system picker.
 - Clipboard history is off by default, lives in memory and never reads what a password manager marks.
 - API keys live only in the Keychain and go only to the host the user chose. Never follow redirects with a key.
 - Never read, store or ask for a Claude session or `setup-token`. Run the user's own unmodified `claude` instead.

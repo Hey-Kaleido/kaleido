@@ -6,7 +6,8 @@ All your little tools in one piece, at the top of your screen. Ask in English or
 
 - **Ask** by voice or keyboard. Say what you want, not its exact name: "open the calendar". Events, reminders and notes wait for your yes.
 - **Your day**, your music, a focus timer and a mosaic of your week.
-- **What you need now**: spoken answers, a shelf for files, an optional clipboard history and your Discord call. Built, not in a release yet.
+- **What you need now**: spoken answers, a shelf for files, an optional clipboard history, lyrics and your Discord call. Built, not in a release yet.
+- **Your screen**: record it, copy its text or a QR code, pick a color, or run OBS. Also for the next release.
 - **Your coding agents** report here: Claude Code, Codex, Cursor, Antigravity and OpenCode.
 - **No account, no servers, no analytics.** Keys stay in your Keychain.
 
@@ -25,6 +26,8 @@ Download the early preview for [Apple silicon](https://github.com/Hey-Kaleido/ka
 | `crates/kaleido-agents` | Local bridge with the hooks of Claude Code, Codex, Cursor and Antigravity, and a plugin for OpenCode |
 | `crates/kaleido-brain` | Optional answers: the user's Claude Code, the Claude API or any compatible server |
 | `crates/kaleido-discord` | Your Discord call, through the Discord app on the same computer |
+| `crates/kaleido-lyrics` | Optional lyrics from LRCLIB |
+| `crates/kaleido-studio` | OBS on the same computer: record, go live and their state |
 | `crates/kaleido-ffi` | UniFFI bridge for the native apps |
 | `apps/macos` | SwiftUI app (macOS 26+, Apple silicon and Intel) |
 | `design/tokens.json` | Shared colors, sizes and motion |
@@ -69,6 +72,10 @@ Discord reserves voice access for applications it approves, and Kaleido has none
 3. Paste its application ID in Settings, Calls, and accept in Discord.
 
 It works for you and for the testers you invite. The permit stays in your Keychain. This piece is tested against a simulated Discord only: reports are welcome.
+
+## OBS
+
+In OBS open Tools, WebSocket Server Settings, and turn it on. Copy its password into Settings, Recording. Kaleido connects only to the OBS on your own Mac. Like Discord, this piece is tested against a simulated OBS only.
 
 ## Contributing
 
