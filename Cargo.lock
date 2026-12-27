@@ -1032,12 +1032,14 @@ dependencies = [
 name = "kaleido-agents"
 version = "0.1.0"
 dependencies = [
+ "getrandom 0.4.4",
  "jiff",
  "kaleido-application",
  "kaleido-domain",
  "serde_json",
  "tempfile",
  "thiserror",
+ "tokio",
  "toml",
 ]
 

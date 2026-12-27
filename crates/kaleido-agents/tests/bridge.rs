@@ -1,5 +1,4 @@
-//! Real hook processes talking to a real socket.
-#![cfg(unix)]
+//! Real hook processes talking to a real server.
 use serde_json::{Value, json};
 use std::{fs, io::Write, path::Path, process::{Child, Command, Stdio}, sync::Arc, thread, time::{Duration, Instant}};
 use kaleido_agents::{AgentServer, Integration};
@@ -173,7 +172,8 @@ fn codex_is_trusted_only_after_every_hook_is_reviewed() {
     codex.install(Path::new("/tmp/kaleido-hook")).unwrap();
     assert!(!codex.is_trusted());
     let trust = |events: &[&str]| {
-        let entry = |event| format!("[hooks.state.\"{}/.codex/hooks.json:{event}:0:0\"]\ntrusted_hash = \"sha256:1\"\n", home.display());
+        let file = home.join(".codex").join("hooks.json");
+        let entry = |event| format!("[hooks.state.'{}:{event}:0:0']\ntrusted_hash = \"sha256:1\"\n", file.display());
         fs::write(home.join(".codex/config.toml"), events.iter().map(entry).collect::<String>()).unwrap();
     };
     let mut events = vec!["session_start", "user_prompt_submit", "pre_tool_use", "permission_request", "stop", "interrupt"];
@@ -312,4 +312,26 @@ fn other_agents_keep_their_own_hooks() {
     assert!(opencode.install(hook).is_err());
     opencode.uninstall().unwrap();
     assert!(plugin.exists());
+}
+
+#[test]
+fn many_hooks_are_served_at_once_by_one_server() {
+    let folder = tempfile::tempdir().unwrap();
+    let socket = folder.path().join("a.sock");
+    let server = AgentServer::start(&socket, Arc::new(|| {})).unwrap();
+    assert!(AgentServer::start(&socket, Arc::new(|| {})).is_err());
+    let children: Vec<_> = (0..12)
+        .map(|number| {
+            let mut payload = bash("ls");
+            payload["session_id"] = format!("s{number}").into();
+            hook(&socket, "claude", &payload)
+        })
+        .collect();
+    until(|| server.asks().len() == children.len());
+    for ask in server.asks() {
+        server.decide(ask.id, AgentDecision::Allow);
+    }
+    for child in children {
+        assert_eq!(output(child)["hookSpecificOutput"]["decision"]["behavior"], "allow");
+    }
 }

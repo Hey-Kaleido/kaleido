@@ -1,20 +1,13 @@
-//! Local socket that hook processes talk to. One thread per connection.
-use crate::{dialect::translate, protocol::{Incoming, parse, render}, titles::title};
+//! Local server that hook processes talk to. One task per connection.
+use crate::{dialect::translate, protocol::{Incoming, parse, render}, titles::title, transport::{Listener, Stream, greet}};
 use jiff::Timestamp;
-use std::{
-    collections::HashMap,
-    fs,
-    io::{self, BufRead, BufReader, ErrorKind, Read, Write},
-    os::unix::{fs::PermissionsExt, net::{UnixListener, UnixStream}},
-    path::Path,
-    sync::{Arc, Mutex, MutexGuard, PoisonError, mpsc::{Receiver, RecvTimeoutError, Sender, channel}},
-    thread,
-    time::{Duration, Instant},
-};
+use std::{collections::HashMap, io::{self, ErrorKind}, path::Path, sync::{Arc, Mutex, MutexGuard, PoisonError}, time::Duration};
+use tokio::{io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader}, runtime::{Builder, Runtime}, sync::oneshot, time::{sleep, timeout}};
 use kaleido_application::{AgentDesk, Closing};
 use kaleido_domain::{AgentAsk, AgentDecision, AgentKind, AgentSession};
 
 const MAX_PAYLOAD: usize = 8 * 1024 * 1024;
+const READ_TIMEOUT: Duration = Duration::from_secs(5);
 const ANSWER_TIMEOUT: Duration = Duration::from_secs(280);
 
 /// Called from any thread after sessions or requests change.
@@ -23,39 +16,38 @@ pub type Observer = Arc<dyn Fn() + Send + Sync>;
 #[derive(Default)]
 struct Shared {
     desk: AgentDesk,
-    waiting: HashMap<u64, Sender<AgentDecision>>,
+    waiting: HashMap<u64, oneshot::Sender<AgentDecision>>,
 }
 
-/// Receives hook connections for as long as the process lives.
+/// Receives hook connections until it is dropped.
 pub struct AgentServer {
     shared: Arc<Mutex<Shared>>,
+    _runtime: Runtime,
 }
 
 impl AgentServer {
-    /// Listens on `socket`, readable only by this user. Fails if another instance already does.
+    /// Listens on `socket`, reachable only by this user. Fails if another instance already does.
     pub fn start(socket: &Path, observer: Observer) -> io::Result<Self> {
-        if let Some(folder) = socket.parent() {
-            fs::create_dir_all(folder)?;
-            fs::set_permissions(folder, fs::Permissions::from_mode(0o700))?;
-        }
-        if UnixStream::connect(socket).is_ok() {
-            return Err(io::Error::new(ErrorKind::AddrInUse, "another Kaleido is already listening"));
-        }
-        match fs::remove_file(socket) {
-            Err(error) if error.kind() != ErrorKind::NotFound => return Err(error),
-            _ => {}
-        }
-        let listener = UnixListener::bind(socket)?;
-        fs::set_permissions(socket, fs::Permissions::from_mode(0o600))?;
+        let runtime = Builder::new_multi_thread().worker_threads(2).thread_name("agents").enable_all().build()?;
+        let mut listener = {
+            let _context = runtime.enter();
+            Listener::open(socket)?
+        };
         let shared = Arc::new(Mutex::new(Shared::default()));
         let state = shared.clone();
-        thread::spawn(move || {
-            for stream in listener.incoming().flatten() {
-                let (state, observer) = (state.clone(), observer.clone());
-                thread::spawn(move || drop(serve(stream, &state, &observer)));
+        runtime.spawn(async move {
+            let key = listener.key();
+            loop {
+                let Ok(stream) = listener.accept().await else {
+                    // Out of resources for now: hooks fall back to their own prompt meanwhile.
+                    sleep(Duration::from_millis(100)).await;
+                    continue;
+                };
+                let (state, observer, key) = (state.clone(), observer.clone(), key.clone());
+                tokio::spawn(async move { drop(serve(stream, &key, &state, &observer).await) });
             }
         });
-        Ok(Self { shared })
+        Ok(Self { shared, _runtime: runtime })
     }
 
     /// Known sessions, most urgent first.
@@ -91,11 +83,9 @@ fn lock(shared: &Mutex<Shared>) -> MutexGuard<'_, Shared> {
 }
 
 /// Wire format: "<agent> <length>\n" and that many bytes of JSON.
-fn serve(stream: UnixStream, shared: &Mutex<Shared>, observer: &Observer) -> io::Result<()> {
-    stream.set_read_timeout(Some(Duration::from_secs(5)))?;
-    let mut reader = BufReader::new(stream);
+async fn receive(reader: &mut BufReader<Stream>) -> io::Result<(AgentKind, Vec<u8>)> {
     let mut header = String::new();
-    reader.by_ref().take(64).read_line(&mut header)?;
+    (&mut *reader).take(64).read_line(&mut header).await?;
     let (name, length) = header.trim().split_once(' ').ok_or(ErrorKind::InvalidData)?;
     let kind = match name {
         "claude" => AgentKind::ClaudeCode,
@@ -107,7 +97,14 @@ fn serve(stream: UnixStream, shared: &Mutex<Shared>, observer: &Observer) -> io:
     };
     let length = length.parse().ok().filter(|n| *n <= MAX_PAYLOAD).ok_or(ErrorKind::InvalidData)?;
     let mut bytes = vec![0; length];
-    reader.read_exact(&mut bytes)?;
+    reader.read_exact(&mut bytes).await?;
+    Ok((kind, bytes))
+}
+
+async fn serve(mut stream: Stream, key: &str, shared: &Mutex<Shared>, observer: &Observer) -> io::Result<()> {
+    timeout(READ_TIMEOUT, greet(&mut stream, key)).await??;
+    let mut reader = BufReader::new(stream);
+    let (kind, bytes) = timeout(READ_TIMEOUT, receive(&mut reader)).await??;
     let payload = translate(kind, serde_json::from_slice(&bytes)?);
 
     match parse(kind, &payload, title(kind, &payload)) {
@@ -118,7 +115,7 @@ fn serve(stream: UnixStream, shared: &Mutex<Shared>, observer: &Observer) -> io:
             Ok(())
         }
         Some(Incoming::Ask(ask)) => {
-            let (sender, receiver) = channel();
+            let (sender, receiver) = oneshot::channel();
             let id = {
                 let mut shared = lock(shared);
                 let id = shared.desk.open(ask, Timestamp::now());
@@ -127,10 +124,11 @@ fn serve(stream: UnixStream, shared: &Mutex<Shared>, observer: &Observer) -> io:
             };
             observer();
             let mut stream = reader.into_inner();
-            let (decision, closing) = match wait(&mut stream, &receiver) {
-                Ok(Waited::Decided(decision)) => (Some(decision), Closing::Settled),
-                Ok(Waited::Gone) | Err(_) => (None, Closing::Settled),
-                Ok(Waited::Expired) => (None, Closing::LeftToTerminal),
+            let (decision, closing) = tokio::select! {
+                decision = receiver => (decision.ok(), Closing::Settled),
+                // The hook process disappeared, for example after an answer in the terminal.
+                _ = stream.read_u8() => (None, Closing::Settled),
+                () = sleep(ANSWER_TIMEOUT) => (None, Closing::LeftToTerminal),
             };
             {
                 let mut shared = lock(shared);
@@ -139,40 +137,9 @@ fn serve(stream: UnixStream, shared: &Mutex<Shared>, observer: &Observer) -> io:
             }
             observer();
             match decision.and_then(|decision| render(kind, &payload, &decision)) {
-                Some(answer) => stream.write_all(answer.to_string().as_bytes()),
+                Some(answer) => stream.write_all(answer.to_string().as_bytes()).await,
                 None => Ok(()),
             }
         }
     }
-}
-
-enum Waited {
-    Decided(AgentDecision),
-    Gone,
-    Expired,
-}
-
-/// Ends early when the hook process disappears, for example after a terminal answer.
-fn wait(stream: &mut UnixStream, receiver: &Receiver<AgentDecision>) -> io::Result<Waited> {
-    stream.set_nonblocking(true)?;
-    let deadline = Instant::now() + ANSWER_TIMEOUT;
-    let outcome = loop {
-        match receiver.recv_timeout(Duration::from_millis(200)) {
-            Ok(decision) => break Waited::Decided(decision),
-            Err(RecvTimeoutError::Disconnected) => break Waited::Gone,
-            Err(RecvTimeoutError::Timeout) => {}
-        }
-        let gone = match stream.read(&mut [0; 1]) {
-            Ok(_) => true,
-            Err(error) => error.kind() != ErrorKind::WouldBlock,
-        };
-        if gone {
-            break Waited::Gone;
-        }
-        if Instant::now() >= deadline {
-            break Waited::Expired;
-        }
-    };
-    stream.set_nonblocking(false)?;
-    Ok(outcome)
 }

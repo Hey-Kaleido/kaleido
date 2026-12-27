@@ -1,5 +1,4 @@
 //! Bridge between the Rust core and the native apps.
-#[cfg(unix)]
 mod agents;
 mod brain;
 mod call;

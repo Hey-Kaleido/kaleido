@@ -12,9 +12,13 @@ kaleido-application = { version = "0.1.0", path = "../kaleido-application" }
 kaleido-domain = { version = "0.1.0", path = "../kaleido-domain" }
 thiserror = "2.0.24"
 toml = "1.2.3"
+tokio = { version = "1.55.0", features = ["net", "io-util", "sync", "time", "rt-multi-thread", "macros"] }
 
 [dev-dependencies]
 tempfile = "3.27.0"
 
 [lints]
 workspace = true
+
+[target."cfg(windows)".dependencies]
+getrandom = "0.4.4"
