@@ -31,6 +31,7 @@ Two patterns stand out. Most of them are panels to look at and click, with one t
 | Music, focus timer, keep awake | Yes | |
 | Discord calls: who talks, mute, deafen, leave | Next, limited | See below |
 | File shelf | Next | Appears only while you drag or keep files |
+| Progress of browser downloads | Next | From what Chrome, Safari and others publish to macOS for the Downloads folder. No extension. Tried with Chrome |
 | Clipboard history | Next | Off until you turn it on. In memory, never on disk |
 | Microphone mute | Next | By asking, with a button, or with ⌃⌥⌘M from any app |
 | Processor, graphics and memory | Next | By asking, or in a widget |
@@ -64,7 +65,6 @@ Mostly from [De-Bland](https://debland.app/), the most complete of them.
 | --- | --- |
 | Frames per second and temperatures | macOS has no public way to read either for other apps, so this suits Windows better |
 | A dock with your own icons, and Steam games | macOS has a Dock. A candidate for the Windows version |
-| Progress of browser downloads | A browser extension |
 | 13 interface languages | Four today, two of them drafts. See [languages.md](languages.md) |
 
 ## Quiet during a Focus

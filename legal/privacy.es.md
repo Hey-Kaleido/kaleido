@@ -37,6 +37,7 @@ Tu calendario, recordatorios, archivos, nombre, audio del micrófono y pantalla 
 - El sonido de una app, solo mientras le das otro volumen o mientras Kaleido comprueba que puede hacerlo. Se reproduce de nuevo al instante y no se graba nada.
 - El texto, los códigos y los colores que pides de la pantalla. macOS los lee en esta Mac, Kaleido copia el resultado y no guarda la imagen.
 - El espejo de la cámara, que nunca se graba.
+- El nombre y el avance de lo que tu navegador guarda en Descargas, que macOS comparte mientras dura. Kaleido no abre ni enlista tus archivos, y no guarda nada. Puedes apagarlo.
 - La actividad de tus agentes de programación y el nombre de sus sesiones, que llega a Kaleido por una conexión privada dentro de tu Mac.
 - La conversación con un modelo, que vive en memoria y se olvida tras diez minutos sin preguntas o al salir.
 

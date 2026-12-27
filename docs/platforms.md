@@ -43,6 +43,7 @@ The core defines what it needs and each system provides it.
 | Text and codes in an image | Vision | `Windows.Media.Ocr`; codes to decide | To decide |
 | Color from the screen | `NSColorSampler` | To decide | Screenshot portal, `PickColor` |
 | Files to a nearby device | AirDrop | Nearby Sharing, through the share sheet | To decide |
+| Progress of downloads | Published `Progress` of a folder | To decide: `.crdownload` and `.part` files give a size, not a total | To decide |
 | New versions: find and download | `kaleido-updates` | The same crate, unchanged | The same crate, unchanged |
 | New versions: check the signature and replace the app | Disk image, code signature | To decide with the installer | To decide with the package |
 | Lyrics, OBS, stream chat | `kaleido-lyrics`, `kaleido-studio`, `kaleido-chat` | The same crates, unchanged | The same crates, unchanged |

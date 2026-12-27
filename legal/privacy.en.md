@@ -36,6 +36,7 @@ Your calendar, reminders, files, name, microphone audio and screen are never sen
 - Screen recordings, which are saved in the folder "Kaleido" inside Movies. You pick what to record each time. They have the sound of your Mac, not your microphone.
 - The sound of an app, only while you give it another volume or while Kaleido checks that it can. It is played again at once and nothing is recorded.
 - Text, codes and colors you ask for from the screen. macOS reads them on this Mac, Kaleido copies the result and does not keep the image.
+- The name and progress of what your browser saves in Downloads, which macOS shares while it lasts. Kaleido does not open or list your files, and keeps nothing. You can turn it off.
 - The camera mirror, which is never recorded.
 - The activity of your coding agents and the names of their sessions, which reaches Kaleido through a private connection inside your Mac.
 - The conversation with a model, which lives in memory and is forgotten after ten minutes without questions or when you quit.
