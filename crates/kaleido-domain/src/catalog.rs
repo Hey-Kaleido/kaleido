@@ -1,5 +1,5 @@
 //! The one list of tools. The model's instructions are written from it, and its answers are checked against it.
-use crate::{Appearance, AwakeSpan, CallAction, Command, MusicAction, SearchPlace, SystemTool, When, parser::apps, parser::tools::{is_site, open}};
+use crate::{Appearance, AwakeSpan, CallAction, Command, MusicAction, SearchPlace, StudioAction, SystemTool, When, parser::apps, parser::tools::{is_site, open}};
 use jiff::{Timestamp, ToSpan, ZonedDateTime, civil::DateTime};
 
 const LONGEST_MINUTES: u32 = 24 * 60;
@@ -85,6 +85,15 @@ pub const TOOLS: &[Tool] = &[
     tool("LOOK", "switch windows to light or dark", &[param("look", ParamKind::OneOf(&["light", "dark"]))]),
     tool("SCREEN_OFF", "turn the screen off", &[]),
     tool("SCREENSHOT", "take a screenshot", &[]),
+    tool("READ_SCREEN", "copy the text or the QR code in a window", &[]),
+    tool("PICK_COLOR", "copy the color of a point on the screen", &[]),
+    tool("RECORD_SCREEN", "start or finish a recording of the screen", &[param("state", ParamKind::OneOf(&["start", "stop"]))]),
+    tool(
+        "OBS",
+        "use OBS, only when the user names it or wants to stream live",
+        &[param("action", ParamKind::OneOf(&["record", "stop-recording", "go-live", "end-stream"]))],
+    ),
+    tool("LYRICS", "see the words of the song that is playing", &[]),
     tool("SHORTCUT", "run an automation the user made", &[param("name", ParamKind::Text)]),
     tool("MAIL", "write a mail draft", &[param("text", ParamKind::Text)]),
     tool("CLIPS", "see what was copied lately", &[]),
@@ -212,6 +221,20 @@ fn command(id: &str, values: Vec<Value>) -> Option<Command> {
         }
         ("SCREEN_OFF", ..) => system(SystemTool::SleepDisplay),
         ("SCREENSHOT", ..) => system(SystemTool::Screenshot),
+        ("READ_SCREEN", ..) => system(SystemTool::ReadScreen),
+        ("PICK_COLOR", ..) => system(SystemTool::PickColor),
+        ("RECORD_SCREEN", Some(Value::Text(state)), ..) => system(SystemTool::RecordScreen { on: state == "start" }),
+        ("OBS", Some(Value::Text(action)), ..) => {
+            let action = match action.as_str() {
+                "record" => StudioAction::StartRecording,
+                "stop-recording" => StudioAction::StopRecording,
+                "go-live" => StudioAction::StartStream,
+                "end-stream" => StudioAction::StopStream,
+                _ => return None,
+            };
+            Some(Command::Studio { action })
+        }
+        ("LYRICS", ..) => Some(Command::ShowLyrics),
         ("SHORTCUT", Some(Value::Text(name)), ..) => system(SystemTool::RunShortcut { name }),
         ("MAIL", Some(Value::Text(text)), ..) => system(SystemTool::DraftMail { text }),
         ("CLIPS", ..) => Some(Command::ShowClips),

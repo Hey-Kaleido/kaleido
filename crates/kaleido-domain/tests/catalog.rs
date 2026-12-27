@@ -42,7 +42,7 @@ fn nothing_outside_the_list_is_accepted() {
 
 #[test]
 fn tools_that_change_things_still_wait_for_a_yes() {
-    for answer in ["QUIT|Slack", "SHORTCUT|Home", "NOTE|x", "REMINDER|-|x", "EVENT|2026-12-28T16:00|30|Ana"] {
+    for answer in ["OBS|go-live", "QUIT|Slack", "SHORTCUT|Home", "NOTE|x", "REMINDER|-|x", "EVENT|2026-12-28T16:00|30|Ana"] {
         assert!(read(answer, &now()).unwrap().needs_confirmation(), "{answer}");
     }
 }

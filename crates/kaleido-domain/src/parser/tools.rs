@@ -1,6 +1,6 @@
 //! Requests for the operating system, in both languages. Phrases must start the sentence.
 use super::{Token, apps, calculator, contains_phrase, fold, title_from, tokenize};
-use crate::{AppRole, Appearance, CallAction, Command, SearchPlace, SystemTool};
+use crate::{AppRole, Appearance, CallAction, Command, SearchPlace, StudioAction, SystemTool};
 
 const VOLUME_STEP: i8 = 12;
 const POLITE: &[&str] = &["oye", "hey", "kaleido", "please", "por", "favor", "puedes", "podrias", "can", "could", "you"];
@@ -32,6 +32,34 @@ const DISPLAY_OFF: &[&str] = &["apaga la pantalla", "apagar la pantalla", "turn 
 const SCREENSHOT: &[&str] = &["captura de pantalla", "toma una captura", "haz una captura", "screenshot"];
 const UNMUTE: &[&str] = &["quita el silencio", "activa el sonido", "unmute", "sound on"];
 const MUTE: &[&str] = &["silencia", "silencio", "quita el sonido", "sin sonido", "mute"];
+const RECORD: &[&str] = &[
+    "graba", "grabar", "grabame", "empieza a grabar", "comienza a grabar", "inicia la grabacion", "record", "start recording", "start a recording",
+];
+const STOP_RECORDING: &[&str] = &[
+    "deja de grabar", "para de grabar", "para la grabacion", "deten la grabacion", "termina la grabacion", "stop recording", "stop the recording",
+    "end the recording", "finish the recording",
+];
+const SCREEN: &[&str] = &["pantalla", "screen", "display"];
+const READ_SCREEN: &[&str] = &[
+    "copia el texto de la pantalla", "copia el texto de una ventana", "copia el texto de la ventana", "lee la pantalla", "lee el qr", "lee el codigo qr",
+    "escanea el qr", "copy the text on my screen", "copy the text on the screen", "copy the text from the screen", "copy the text in a window",
+    "read the screen", "read my screen", "read the qr", "read the qr code", "scan the qr", "scan the qr code",
+];
+const PICK_COLOR: &[&str] = &[
+    "elige un color", "copia un color", "toma un color", "que color es ese", "cuentagotas", "pick a color", "copy a color", "color picker",
+    "what color is that",
+];
+const GO_LIVE: &[&str] = &[
+    "empieza a transmitir", "comienza a transmitir", "inicia la transmision", "empieza el directo", "inicia el directo", "ponme en vivo", "go live",
+    "start streaming", "start the stream", "start the live stream",
+];
+const END_STREAM: &[&str] = &[
+    "deja de transmitir", "para de transmitir", "termina la transmision", "para la transmision", "deten la transmision", "termina el directo",
+    "para el directo", "stop streaming", "stop the stream", "end the stream",
+];
+const LYRICS: &[&str] = &[
+    "letra de la cancion", "letra de esta cancion", "la letra", "que dice la cancion", "que dice esta cancion", "lyrics", "the words of this song",
+];
 const VOLUME: &[&str] = &["volumen", "volume"];
 const UP: &[&str] = &["sube", "subir", "subele", "aumenta", "up", "raise", "louder", "increase"];
 const DOWN: &[&str] = &["baja", "bajar", "bajale", "reduce", "down", "lower", "quieter", "decrease"];
@@ -89,7 +117,22 @@ pub(super) fn interpret(input: &str) -> Option<Command> {
     if let Some(action) = call(&has, &says) {
         return Some(Command::Call { action });
     }
-    let tool = if says(MICROPHONE) && says(TURN_OFF) {
+    if let Some(action) = studio(&tokens, &has, &says) {
+        return Some(Command::Studio { action });
+    }
+    // A search or an app named "lyrics" was read earlier; what is left is about the song.
+    if has(LYRICS) {
+        return Some(Command::ShowLyrics);
+    }
+    let tool = if has(STOP_RECORDING) {
+        SystemTool::RecordScreen { on: false }
+    } else if after(&tokens, RECORD).is_some_and(|rest| rest.is_empty()) || after(&tokens, RECORD).is_some() && says(SCREEN) {
+        SystemTool::RecordScreen { on: true }
+    } else if has(READ_SCREEN) {
+        SystemTool::ReadScreen
+    } else if has(PICK_COLOR) {
+        SystemTool::PickColor
+    } else if says(MICROPHONE) && says(TURN_OFF) {
         SystemTool::MuteMicrophone { on: true }
     } else if says(MICROPHONE) && says(TURN_ON) {
         SystemTool::MuteMicrophone { on: false }
@@ -187,6 +230,19 @@ fn call(has: &dyn Fn(&[&str]) -> bool, says: &dyn Fn(&[&str]) -> bool) -> Option
     }
     // "On Discord" also says "on", so turning off is read first.
     if says(TURN_OFF) { Some(CallAction::Mute) } else { says(TURN_ON).then_some(CallAction::Unmute) }
+}
+
+fn studio(tokens: &[Token], has: &dyn Fn(&[&str]) -> bool, says: &dyn Fn(&[&str]) -> bool) -> Option<StudioAction> {
+    if has(END_STREAM) {
+        return Some(StudioAction::StopStream);
+    }
+    if has(GO_LIVE) {
+        return Some(StudioAction::StartStream);
+    }
+    if !says(&["obs"]) {
+        return None;
+    }
+    if has(STOP_RECORDING) { Some(StudioAction::StopRecording) } else { after(tokens, RECORD).map(|_| StudioAction::StartRecording) }
 }
 
 /// What follows the first phrase that starts the sentence.

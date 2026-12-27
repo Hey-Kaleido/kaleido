@@ -21,6 +21,8 @@ pub mod command;
 pub mod focus;
 /// What got done each day.
 pub mod journal;
+/// Words of the song that plays.
+pub mod lyrics;
 /// What is playing.
 pub mod media;
 /// News kept until dismissed.
@@ -30,6 +32,8 @@ mod parser;
 pub mod settings;
 /// When answers are said out loud.
 pub mod speech;
+/// Recording and live streaming.
+pub mod studio;
 /// Countdown.
 pub mod timer;
 /// What the operating system can do on request.
@@ -45,10 +49,12 @@ pub use clips::{Clip, Clips};
 pub use command::{Command, MissingDetail, MusicAction, When};
 pub use focus::{PillFocus, PillInputs, pill_focus};
 pub use journal::{DayMosaic, Journal, PieceKind};
+pub use lyrics::{LyricLine, Lyrics, SongQuery};
 pub use media::{MediaKind, MediaReading, NowPlaying};
 pub use notice::{Inbox, Notice, NoticeKind};
 pub use parser::interpret;
 pub use settings::{AppRule, AwakeSpan, Module, Settings, WorkHours};
 pub use speech::{SpeechMoment, SpeechSettings, spoken};
+pub use studio::{Studio, StudioAction};
 pub use timer::TimerState;
 pub use tools::{Appearance, SearchPlace, SystemTool};

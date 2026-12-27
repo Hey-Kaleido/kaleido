@@ -80,6 +80,15 @@ pub enum SystemTool {
     SleepDisplay,
     /// Open the screenshot tool.
     Screenshot,
+    /// Record the screen to a file, or finish.
+    RecordScreen {
+        /// True to start.
+        on: bool,
+    },
+    /// Copy the text and codes in a window or screen the user points at.
+    ReadScreen,
+    /// Copy the color of a point the user picks.
+    PickColor,
     /// Run an automation the user made.
     RunShortcut {
         /// Name as the user said it.

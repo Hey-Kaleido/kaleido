@@ -1,4 +1,4 @@
-use crate::{AwakeSpan, CallAction, SystemTool};
+use crate::{AwakeSpan, CallAction, StudioAction, SystemTool};
 use jiff::Timestamp;
 
 /// A moment the user named.
@@ -75,6 +75,13 @@ pub enum Command {
         /// What to do.
         action: CallAction,
     },
+    /// Use the studio app.
+    Studio {
+        /// What to do.
+        action: StudioAction,
+    },
+    /// Show the words of the song that plays.
+    ShowLyrics,
     /// Show what was copied lately.
     ShowClips,
     /// Show today's agenda.
@@ -107,6 +114,7 @@ impl Command {
     pub fn needs_confirmation(&self) -> bool {
         match self {
             Self::CreateReminder { .. } | Self::CreateEvent { .. } => true,
+            Self::Studio { action } => action.needs_confirmation(),
             Self::System { tool } => tool.needs_confirmation(),
             _ => false,
         }

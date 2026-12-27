@@ -137,6 +137,12 @@ pub struct Settings {
     pub keeps_clips: bool,
     /// Discord application that connects to the user's Discord; empty when not connected.
     pub discord_app_id: String,
+    /// Whether the words of each song are looked up on the internet.
+    pub shows_lyrics: bool,
+    /// Whether to follow the studio app on this computer.
+    pub follows_studio: bool,
+    /// Local port on which the studio app listens.
+    pub studio_port: u16,
 }
 
 impl Default for Settings {
@@ -164,6 +170,9 @@ impl Default for Settings {
             speech: SpeechSettings::default(),
             keeps_clips: false,
             discord_app_id: String::new(),
+            shows_lyrics: false,
+            follows_studio: false,
+            studio_port: 4455,
         }
     }
 }
