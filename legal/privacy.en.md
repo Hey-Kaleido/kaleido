@@ -46,6 +46,7 @@ Your calendar, reminders, files, name, microphone audio and screen are never sen
 - Lyrics, only if you turn them on: when you open them, Kaleido sends the title, artist and length of that song to lrclib.net, a community collection. That site also sees your internet address, as any site does. Lyrics are kept in memory and forgotten when you quit.
 - If you connect OBS, Kaleido starts and stops its recording or stream and reads their state, inside your Mac. The password is stored in your Keychain. Going live waits for your yes.
 - The natural voice, only if you press Download: Kaleido takes its files from huggingface.co, which sees your internet address, as any site does. After that it works without the internet, and what it says never leaves your Mac.
+- New versions, only when you press Check for Updates or turn on the daily check, which is off at first: Kaleido asks github.com which version is the newest and, if you press Update, downloads it from there. GitHub sees your internet address, as any site does. Kaleido does not say which version you have, and installs only a file with its own signature.
 - The chat of the Twitch channel you write in Settings, only while it is on screen. Kaleido joins without an account, so Twitch receives the name of the channel and your internet address. It cannot write. Messages are kept in memory and forgotten when you close it.
 - AirDrop sends the files on the shelf only when you press it and choose who receives them.
 - macOS may download Apple's speech models for the languages in your Mac's settings.
