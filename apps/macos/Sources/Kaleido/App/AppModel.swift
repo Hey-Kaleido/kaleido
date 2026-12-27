@@ -19,7 +19,7 @@ final class AppModel {
     /// Focus timer.
     let timer: TimerModel
     /// Coding agents.
-    let agents = AgentsModel()
+    let agents: AgentsModel
     /// The model that answers questions.
     let brain: BrainModel
     /// Answers said out loud.
@@ -74,6 +74,7 @@ final class AppModel {
         let adapters = Adapters.current
         core = KaleidoCore(host: MacHost(defaults: adapters.storage))
         notices = NoticesModel(core: core)
+        agents = AgentsModel(core: core)
         presence = PresenceModel(core: core)
         week = WeekModel(core: core)
         day = DayModel(core: core, store: adapters.agenda)
@@ -88,7 +89,7 @@ final class AppModel {
         mixer = MixerModel(mixer: adapters.mixer)
         controls = ControlsModel(controls: adapters.controls, tools: adapters.tools)
         desktop = DesktopModel(presence: presence, tools: adapters.tools)
-        chat = ChatModel(presence: presence, read: adapters.chat)
+        chat = ChatModel(core: core, presence: presence, read: adapters.chat)
         downloads = DownloadsModel(core: core, presence: presence, source: adapters.downloads)
         updates = UpdatesModel(presence: presence, updater: adapters.updater)
         clips = ClipsModel(core: core, presence: presence, source: adapters.clipboard)
@@ -111,35 +112,25 @@ final class AppModel {
 
     /// Expression that sums up the app's state.
     var mood: MarkMood {
-        if assistant.isWorking || assistant.isListening || speech.isSpeaking { return .thinking }
-        if !agents.asks.isEmpty || assistant.pending != nil || assistant.feedback?.isProblem == true { return .needsYou }
-        if assistant.feedback != nil || notices.flash?.kind == .agentFinished || notices.flash?.kind == .timerFinished { return .happy }
-        return presence.isAwake || music.isPlaying || agents.isWorking || island.isExpanded ? .awake : .asleep
+        pickMood(
+            signs: MoodSigns(
+                isBusy: assistant.isWorking || assistant.isListening || speech.isSpeaking,
+                waitsForUser: !agents.asks.isEmpty || assistant.pending != nil || assistant.feedback?.isProblem == true,
+                hasResult: assistant.feedback != nil, news: notices.flash?.kind,
+                isActive: presence.isAwake || music.isPlaying || agents.isWorking || island.isExpanded))
     }
 
-    /// Pages on the navigation bar: the ones the user keeps, plus agents while one waits.
-    var tabs: [IslandTab] {
-        let kept = Set(presence.settings.modules.map(\.tab))
-        return IslandTab.allCases.filter { $0 == .assistant || kept.contains($0) || ($0 == .agents && !agents.asks.isEmpty) }
-    }
+    /// Pages on the navigation bar.
+    var tabs: [IslandTab] { pagesShown(kept: presence.settings.modules, agentWaits: !agents.asks.isEmpty) }
 
-    /// Chooses the page before the island opens: a request first, otherwise where the user left off.
+    /// Chooses the page before the island opens.
     func prepareToOpen() {
-        if !agents.asks.isEmpty { island.show(.agents) } else if let news = notices.flash { island.show(news.tab) }
-        if !tabs.contains(island.tab) { island.show(.assistant) }
+        let kept = presence.settings.modules
+        island.show(pageToOpen(last: island.tab, kept: kept, agentWaits: !agents.asks.isEmpty, news: notices.flash?.kind))
     }
 
     /// Goes to the page about what the closed island shows.
-    func showFocus() {
-        switch focus {
-        case .meeting: island.show(.day)
-        case .music: island.show(.music)
-        case .timer: island.show(.timer)
-        case .agentNeedsYou, .agentsWorking: island.show(.agents)
-        case .onAir, .call, .downloading: island.show(.assistant)
-        case .awake, .idle: break
-        }
-    }
+    func showFocus() { if let page = focusPage(focus: focus) { island.show(page) } }
 
     private func connect() {
         assistant.onShow = { [weak self] in self?.show($0) }
@@ -156,7 +147,7 @@ final class AppModel {
         shelf.onDrag = { [weak self] in self?.onAttention() }
         timer.onFinish = { [weak self] in
             self?.play("Glass")
-            self?.notices.post(.timerFinished, source: "timer")
+            self?.notices.refresh()
         }
         agents.onAsk = { [weak self] in
             guard let self else { return }
@@ -166,16 +157,9 @@ final class AppModel {
             onAttention()
         }
         agents.onClear = { [weak self] in self?.onRelax() }
-        agents.onStatus = { [weak self] session in
-            guard let self else { return }
-            switch session.status {
-            case .finished:
-                week.record(.agent)
-                notices.post(.agentFinished, source: session.id, subject: session.name, detail: session.detail)
-            case .failed: notices.post(.agentFailed, source: session.id, subject: session.name)
-            case .inTerminal: notices.post(.agentWaitsInTerminal, source: session.id, subject: session.name, detail: session.detail)
-            case .idle, .working, .needsYou: notices.resolve(source: session.id)
-            }
+        agents.onChange = { [notices, week] in
+            notices.refresh()
+            week.refresh()
         }
         agents.start()
     }
@@ -231,12 +215,12 @@ final class AppModel {
 
     private func tick() {
         agents.refresh()
-        core.setAgentsWorking(working: agents.isWorking)
         assistant.tick()
         presence.tick()
         timer.tick()
         day.tick()
         week.refresh()
+        notices.refresh()
         clips.tick()
         updates.tick()
         downloads.tick()
@@ -253,7 +237,7 @@ final class AppModel {
         greet()
         listenForAwakeKey()
         listenForMicrophoneKey()
-        let next = core.focus(agentNeedsYou: !agents.asks.isEmpty)
+        let next = core.focus()
         if next != focus { focus = next }
     }
 }

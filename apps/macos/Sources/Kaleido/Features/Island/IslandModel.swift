@@ -1,3 +1,4 @@
+import KaleidoCore
 import SwiftUI
 
 /// Shape and page of the island.
@@ -28,7 +29,7 @@ final class IslandModel {
 
     /// Goes to a page and remembers the direction for its transition.
     func show(_ next: IslandTab) {
-        let order = IslandTab.allCases
+        let order = allPages()
         movesForward = (order.firstIndex(of: next) ?? 0) >= (order.firstIndex(of: tab) ?? 0)
         tab = next
     }

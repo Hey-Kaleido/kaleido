@@ -1,4 +1,5 @@
 import Foundation
+import KaleidoCore
 import KaleidoPorts
 import Observation
 
@@ -21,7 +22,6 @@ final class UpdatesModel {
     private(set) var stage = Stage.idle
     /// Why the last step failed.
     private(set) var problem: String?
-    private static let day: TimeInterval = 24 * 60 * 60
 
     /// `updater` finds and installs versions.
     init(presence: PresenceModel, updater: any AppUpdater) {
@@ -49,7 +49,7 @@ final class UpdatesModel {
     /// Looks in silence when a day has passed and the user wants it. Call often.
     func tick(now: Date = .now) {
         guard checksDaily, waiting == nil, work == nil else { return }
-        if let lastLook, now.timeIntervalSince(lastLook) < Self.day { return }
+        guard isLookDue(last: lastLook.map { Int64($0.timeIntervalSince1970) }, now: Int64(now.timeIntervalSince1970)) else { return }
         look(isSilent: true, now: now)
     }
 

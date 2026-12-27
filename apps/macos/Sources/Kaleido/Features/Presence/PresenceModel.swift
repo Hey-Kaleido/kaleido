@@ -77,16 +77,19 @@ final class PresenceModel {
     func extend() { state = core.extend() }
 
     /// Lengths offered on the island.
-    var spans: [AwakeSpan] { [.indefinite] + settings.spanMinutes.sorted().map(AwakeSpan.minutes) + [.untilMinute(settings.untilMinute)] }
+    var spans: [AwakeSpan] { awakeSpans(settings: settings) }
 
     /// Changes the clock time offered as "until", and the session that uses it.
     func setUntil(_ minute: UInt16) {
-        settings.untilMinute = minute
-        if isManual, case .untilMinute = settings.lastSpan { start(.untilMinute(minute)) }
+        core.setUntil(minute: minute)
+        refresh()
     }
 
     /// Ends the manual session, or repeats the last one.
-    func toggle() { isManual ? stop() : start(settings.lastSpan) }
+    func toggle() {
+        state = core.toggle()
+        settings = core.settings()
+    }
 
     /// Turns presence on or off, asking for access when it is missing.
     func setPresence(_ enabled: Bool) {

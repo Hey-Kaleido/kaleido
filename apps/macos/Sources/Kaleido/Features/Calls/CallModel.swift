@@ -6,32 +6,18 @@ import Observation
 /// The user's Discord call and the connection that follows it.
 @Observable
 final class CallModel {
-    /// State of the connection.
-    enum Link: Equatable {
-        /// Not connected.
-        case off
-        /// Waiting for Discord, or for the user to allow it there.
-        case connecting
-        /// Following calls.
-        case on
-        /// What went wrong.
-        case failed(String)
-    }
-
     @ObservationIgnored private let core: KaleidoCore
     @ObservationIgnored private let presence: PresenceModel
     @ObservationIgnored private let secrets: any SecretStore
     @ObservationIgnored private var discord: DiscordCall?
-    @ObservationIgnored private var nextTry = Date.distantPast
-    @ObservationIgnored private var generation = 0
+    @ObservationIgnored private let connection = Connection(pause: 20)
     /// The call the user is in.
     private(set) var call: Call?
     /// State of the connection.
-    private(set) var link = Link.off
+    var link: Connection.State { connection.state }
     /// Whether the user allowed the connection before.
     private(set) var isAllowed = false
     private static let secret = "discord.com"
-    private static let pause: TimeInterval = 20
 
     /// Looks for an earlier permission without reading it.
     init(core: KaleidoCore, presence: PresenceModel, secrets: any SecretStore) {
@@ -49,48 +35,29 @@ final class CallModel {
 
     /// Reconnects by itself once Discord opens. Call about once per second.
     func tick() {
-        guard isAllowed, !appID.isEmpty, link == .off, .now >= nextTry else { return }
+        guard isAllowed, !appID.isEmpty, connection.isDue else { return }
         Task { await connect(asking: false) }
     }
 
     /// Connects. Only when `asking` may Discord show its question.
     func connect(asking: Bool) async {
-        guard link != .connecting, discord == nil else { return }
-        nextTry = .now + Self.pause
-        generation += 1
-        let current = generation
-        link = .connecting
+        guard let attempt = connection.begin() else { return }
         do {
             let permit = asking ? nil : try secrets.read(Self.secret)
-            guard asking || permit != nil else {
-                link = .off
-                return
-            }
-            let made = try await connectDiscord(appId: appID, permit: permit, listener: Relay(model: self, generation: current))
-            guard current == generation else { return }
-            discord = made
-            link = .on
+            guard asking || permit != nil else { return connection.failed(attempt) }
+            let made = try await connectDiscord(appId: appID, permit: permit, listener: Relay(model: self, attempt: attempt))
+            if connection.opened(attempt) { discord = made }
         } catch {
-            guard current == generation else { return }
-            // A closed Discord is normal; anything else needs the user.
-            if case CallFailure.NotRunning = error, !asking {
-                link = .off
-                return
-            }
-            if case CallFailure.Unreachable = error, !asking {
-                link = .off
-                return
-            }
+            guard connection.takes(attempt) else { return }
             if case CallFailure.NotAllowed = error { forgetPermit() }
-            link = .failed(Self.explain(error))
+            connection.failed(attempt, !asking && Self.isPassing(error) ? nil : Self.explain(error))
         }
     }
 
     /// Closes the connection and erases the permission.
     func disconnect() {
-        generation += 1
+        connection.leave()
         discord = nil
-        link = .off
         forgetPermit()
         update(nil)
     }
@@ -105,21 +72,17 @@ final class CallModel {
         } catch { return Self.explain(error) }
     }
 
-    fileprivate func received(_ next: Call?, from generation: Int) { if generation == self.generation { update(next) } }
+    fileprivate func received(_ next: Call?, from attempt: UInt64) { if connection.takes(attempt) { update(next) } }
 
-    fileprivate func renewed(_ permit: String, from generation: Int) {
-        guard generation == self.generation else { return }
+    fileprivate func renewed(_ permit: String, from attempt: UInt64) {
+        guard connection.takes(attempt) else { return }
         try? secrets.save(permit, for: Self.secret)
         isAllowed = secrets.contains(Self.secret)
     }
 
-    fileprivate func closed(_ generation: Int) {
-        guard generation == self.generation else { return }
-        // It may close before `connect` learns that it opened.
-        self.generation += 1
+    fileprivate func closed(_ attempt: UInt64) {
+        guard connection.closed(attempt) else { return }
         discord = nil
-        link = .off
-        nextTry = .now + Self.pause
         update(nil)
     }
 
@@ -136,6 +99,14 @@ final class CallModel {
     private func forgetPermit() {
         try? secrets.delete(Self.secret)
         isAllowed = secrets.contains(Self.secret)
+    }
+
+    /// A closed Discord is normal; anything else needs the user.
+    private static func isPassing(_ error: any Error) -> Bool {
+        switch error as? CallFailure {
+        case .NotRunning, .Unreachable: true
+        default: false
+        }
     }
 
     private static func explain(_ error: any Error) -> String {
@@ -160,15 +131,15 @@ private final class Relay: CallListener {
 
     private let news: AsyncStream<News>.Continuation
 
-    @MainActor init(model: CallModel, generation: Int) {
+    @MainActor init(model: CallModel, attempt: UInt64) {
         let (stream, news) = AsyncStream.makeStream(of: News.self)
         self.news = news
         Task { @MainActor [weak model] in
             for await item in stream {
                 switch item {
-                case .call(let call): model?.received(call, from: generation)
-                case .permit(let permit): model?.renewed(permit, from: generation)
-                case .closed: model?.closed(generation)
+                case .call(let call): model?.received(call, from: attempt)
+                case .permit(let permit): model?.renewed(permit, from: attempt)
+                case .closed: model?.closed(attempt)
                 }
             }
         }

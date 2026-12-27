@@ -173,7 +173,7 @@ private func assistant(
         speech: SpeechModel(core: core, presence: presence, music: music, output: output ?? QuietVoice(), library: output ?? QuietVoice()),
         calls: CallModel(core: core, presence: presence, secrets: MemorySecrets()), recording: RecordingModel(recorder: recorder),
         studio: StudioModel(presence: presence, secrets: MemorySecrets()), mixer: MixerModel(mixer: mixer),
-        desktop: DesktopModel(presence: presence, tools: tools), chat: ChatModel(presence: presence) { _, _ in NSObject() })
+        desktop: DesktopModel(presence: presence, tools: tools), chat: ChatModel(core: core, presence: presence) { _, _ in NSObject() })
 }
 
 @Test func nothingIsWrittenBeforeConfirming() async {
@@ -503,10 +503,10 @@ private func assistant(
 }
 
 @Test func theChatIsReadOnlyWhileItIsOnScreen() async throws {
-    let presence = PresenceModel(core: KaleidoCore(host: QuietHost()))
+    let core = KaleidoCore(host: QuietHost()), presence = PresenceModel(core: core)
     let line = ChatMessage(id: "1", login: "ana", author: "Ana", color: 0, text: "hi")
     var asked: [String] = []
-    let chat = ChatModel(presence: presence) { channel, listener in
+    let chat = ChatModel(core: core, presence: presence) { channel, listener in
         asked.append(channel)
         listener.chatChanged(messages: [line])
         return NSObject()

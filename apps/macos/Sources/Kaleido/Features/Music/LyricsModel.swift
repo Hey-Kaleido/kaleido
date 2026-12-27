@@ -8,33 +8,15 @@ final class LyricsModel {
     /// Finds the words of a song on the internet.
     typealias Search = @Sendable (NowPlaying) async throws -> Lyrics?
 
-    /// What is known about the current song.
-    enum State: Equatable {
-        /// Not looked up yet.
-        case idle
-        /// Asking.
-        case searching
-        /// Here they are.
-        case found(Lyrics)
-        /// Nobody has written them down.
-        case missing
-        /// The service did not answer.
-        case failed
-    }
-
     @ObservationIgnored private let presence: PresenceModel
     @ObservationIgnored private let search: Search
-    @ObservationIgnored private var media: NowPlaying?
-    @ObservationIgnored private var known: [String: State] = [:]
-    @ObservationIgnored private var waitUntil = Date.distantPast
+    @ObservationIgnored private let keeper = LyricsKeeper()
     /// What is known about the current song.
-    private(set) var state = State.idle
+    private(set) var state = LyricsState.idle
     /// Whether what plays is a song, not a web page.
     private(set) var canSearch = false
     /// Whether the words are on screen.
     var isOpen = false
-    private static let mostKnown = 40
-    private static let pause: TimeInterval = 30
 
     /// Uses `search` only while the setting is on.
     init(presence: PresenceModel, search: @escaping Search) {
@@ -47,25 +29,25 @@ final class LyricsModel {
         get { presence.settings.showsLyrics }
         set {
             presence.settings.showsLyrics = newValue
-            if !newValue { (state, known) = (.idle, [:]) }
+            if !newValue { keeper.forget() }
+            sync()
         }
     }
 
     /// Follows the player. A song is looked up only while its words are on screen.
     func follow(_ next: NowPlaying?) {
-        if key(next) != key(media) {
-            state = key(next).flatMap { known[$0] } ?? .idle
-        }
         let isSong = next.map(hasLyricsQuery(media:)) ?? false
         if isSong != canSearch { canSearch = isSong }
-        media = next
-        guard isOpen, isAllowed, canSearch, state == .idle, .now >= waitUntil, let next else { return }
-        state = .searching
-        Task { await look(up: next) }
+        let isDue = keeper.follow(media: next, isWanted: isOpen && isAllowed)
+        sync()
+        if isDue, let next { Task { await look(up: next) } }
     }
 
     /// Asks again after a failure, once the service has had some rest.
-    func retry() { if state == .failed { state = .idle } }
+    func retry() {
+        keeper.retry()
+        sync()
+    }
 
     /// Line being sung.
     func line(at position: TimeInterval) -> Int? {
@@ -74,19 +56,16 @@ final class LyricsModel {
     }
 
     private func look(up song: NowPlaying) async {
-        let result: State
-        do { result = try await search(song).map(State.found) ?? .missing } catch {
-            waitUntil = .now + Self.pause
-            result = .failed
-        }
+        let result: LyricsState
+        do { result = try await search(song).map(LyricsState.found) ?? .missing } catch { result = .failed }
         // The user may have said no meanwhile.
         guard isAllowed else { return }
-        if result != .failed, let key = key(song) {
-            if known.count >= Self.mostKnown { known = [:] }
-            known[key] = result
-        }
-        if key(song) == key(media) { state = result }
+        keeper.found(media: song, state: result)
+        sync()
     }
 
-    private func key(_ media: NowPlaying?) -> String? { media.map { "\($0.reading.artist)\n\($0.reading.title)" } }
+    private func sync() {
+        let next = keeper.state()
+        if next != state { state = next }
+    }
 }

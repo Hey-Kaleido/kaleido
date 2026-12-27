@@ -1,18 +1,8 @@
+import KaleidoCore
 import SwiftUI
 
 /// What the mark expresses.
-enum MarkMood: Equatable {
-    /// Dimmed, with the leaves drawn in.
-    case asleep
-    /// The whole letter.
-    case awake
-    /// The leaves turn like a kaleidoscope.
-    case thinking
-    /// The upper leaf beats until the user answers.
-    case needsYou
-    /// The leaves pop open once.
-    case happy
-}
+typealias MarkMood = Mood
 
 /// The letter K built from three pieces: a stem and two mirrored leaves.
 struct KaleidoMark: View {

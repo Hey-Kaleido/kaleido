@@ -36,6 +36,8 @@ final class DayModel {
         let left = core.remainingMeetings(), upcoming = core.nextMeeting()
         if left != meetings { meetings = left }
         if upcoming != next { next = upcoming }
+        let undoable = core.undoableTodo()
+        if undoable != lastCompleted { lastCompleted = undoable }
     }
 
     /// Loads the day and keeps it current until cancelled.
@@ -91,19 +93,15 @@ final class DayModel {
         defer { completing.remove(todo.id) }
         guard await mark(todo, done: true) else { return }
         try? await Task.sleep(for: .seconds(0.45))
+        core.completeTodo(todo: todo)
         await reload()
-        lastCompleted = todo
-        core.recordPiece(kind: .todo)
-        try? await Task.sleep(for: .seconds(8))
-        if lastCompleted?.id == todo.id { lastCompleted = nil }
     }
 
     /// Brings back the reminder completed last.
     func undo() async {
         guard let todo = lastCompleted else { return }
-        lastCompleted = nil
         if await mark(todo, done: false) {
-            core.undoPiece(kind: .todo)
+            core.undoTodo()
             await reload()
         }
     }

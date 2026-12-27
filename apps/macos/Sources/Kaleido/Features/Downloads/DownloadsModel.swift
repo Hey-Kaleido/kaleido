@@ -17,10 +17,7 @@ final class DownloadsModel {
     }
 
     /// How much of everything is done, from 0 to 1. Nil when no size is known.
-    var fraction: Double? {
-        let known = items.compactMap(\.fraction)
-        return known.isEmpty ? nil : known.reduce(0, +) / Double(known.count)
-    }
+    var fraction: Double? { overallProgress(fractions: items.map(\.fraction)) }
 
     /// Looks again. Call about once per second.
     func tick() {
