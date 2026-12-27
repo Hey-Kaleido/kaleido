@@ -64,6 +64,7 @@ pub use media::{MediaKind, MediaReading, NowPlaying};
 pub use mixer::VolumeChange;
 pub use notice::{Inbox, Notice, NoticeKind};
 pub use parser::interpret;
+pub use parser::lexicon::{Language, languages};
 pub use settings::{AppRule, AwakeSpan, Module, Settings, WorkHours};
 pub use speech::{SpeechMoment, SpeechSettings, spoken};
 pub use studio::{Studio, StudioAction};

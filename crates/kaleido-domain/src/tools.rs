@@ -1,7 +1,9 @@
 use crate::AppRole;
+use serde::Deserialize;
 
 /// Where a search happens.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum SearchPlace {
     /// The default browser.
     Web,

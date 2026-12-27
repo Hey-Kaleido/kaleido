@@ -1,4 +1,5 @@
 //! Which app the user means.
+use serde::Deserialize;
 
 const MOST_CHOICES: usize = 5;
 const SHORTEST_BEGINNING: usize = 2;
@@ -7,7 +8,8 @@ const SHORTEST_FRAGMENT: usize = 3;
 type Test<'a> = &'a dyn Fn(&[String]) -> bool;
 
 /// A kind of app the user can name instead of the app itself.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum AppRole {
     /// Where events are.
     Calendar,

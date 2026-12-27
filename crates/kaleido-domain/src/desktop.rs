@@ -5,7 +5,7 @@ const GAP: i32 = 16;
 const UNIT: i32 = 160;
 
 /// A small view that stays on the desktop.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum WidgetKind {
     /// Time and date.
