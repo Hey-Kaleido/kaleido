@@ -156,6 +156,7 @@ func theSpokenLanguageWins(english: (String, Double), spanish: (String, Double),
 
 @Test func aChosenLanguageGoesFirstAndKeepsTheOthers() {
     #expect(AppLanguagePreference.order(["es-MX", "en-MX"], first: "en") == ["en-MX", "es-MX"])
+    #expect(AppLanguagePreference.order(["zh-Hans-MX", "en-MX"], first: "zh-Hans") == ["zh-Hans-MX", "en-MX"])
     #expect(AppLanguagePreference.order(["es-MX", "en-MX"], first: "pt") == ["pt", "es-MX", "en-MX"])
 }
 

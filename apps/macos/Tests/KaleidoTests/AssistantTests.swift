@@ -334,10 +334,10 @@ private func assistant(
     #expect(await agenda.habits == ["Tomar agua": .daily])
 }
 
-/// The welcome writes its greeting by hand in every language.
+/// The welcome writes its greeting by hand in every language with commands. The others may show it in type.
 @Test func everyGreetingCanBeHandwritten() throws {
     let folder = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../../../locale/languages").standardized
-    for language in appLanguages() {
+    for language in appLanguages() where language.hasCommands {
         let file = folder.appending(path: "\(language.code)/interface.json")
         let texts = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any])
         let greeting = try #require(texts["Hello"] as? String, "\(language.code)")

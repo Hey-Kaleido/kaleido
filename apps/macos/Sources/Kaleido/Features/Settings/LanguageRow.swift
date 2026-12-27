@@ -9,8 +9,10 @@ struct LanguageRow: View {
     private static let languages = appLanguages()
     private static let help = URL(string: "https://github.com/Hey-Kaleido/kaleido/issues")
 
-    /// Names of every language, in the current one.
-    static var names: String { languages.compactMap { Locale.current.localizedString(forLanguageCode: $0.code) }.formatted(.list(type: .and)) }
+    /// Names of the languages a request can be written in, in the current one.
+    static var names: String {
+        languages.filter(\.hasCommands).compactMap { Locale.current.localizedString(forIdentifier: $0.code) }.formatted(.list(type: .and))
+    }
 
     var body: some View {
         Picker("Language", selection: $choice) {
@@ -21,13 +23,16 @@ struct LanguageRow: View {
         if choice != opened {
             LabeledContent("The change shows when Kaleido opens again.") { Button("Reopen", action: AppLanguagePreference.reopen) }
         }
-        if isDraft, let help = Self.help {
+        if shown?.hasCommands == false {
+            Text("Only the interface is translated. Write your requests in \(Self.names).").foregroundStyle(.secondary)
+        }
+        if shown?.isDraft == true, let help = Self.help {
             LabeledContent("Nobody who speaks this language has reviewed it yet.") { Link("Suggest a correction", destination: help) }
         }
     }
 
-    private var isDraft: Bool {
+    private var shown: AppLanguage? {
         let code = choice.isEmpty ? AppLanguagePreference.shown : choice
-        return Self.languages.contains { $0.code == code && $0.isDraft }
+        return Self.languages.first { $0.code == code }
     }
 }
