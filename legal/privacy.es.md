@@ -33,6 +33,7 @@ Tu calendario, recordatorios, archivos, nombre, audio del micrófono y pantalla 
 - Tu historial del portapapeles, solo si lo activas: hasta 30 textos, en memoria, que se borran al salir. Los textos que un gestor de contraseñas marca como secretos no se leen.
 - Los archivos de la repisa: Kaleido recuerda dónde están hasta que sales, y no los copia ni los lee.
 - Las grabaciones de pantalla, que se guardan en la carpeta "Kaleido" dentro de Películas. Tú eliges qué grabar cada vez. Llevan el sonido de tu Mac, no tu micrófono.
+- El sonido de una app, solo mientras le das otro volumen o mientras Kaleido comprueba que puede hacerlo. Se reproduce de nuevo al instante y no se graba nada.
 - El texto, los códigos y los colores que pides de la pantalla. macOS los lee en esta Mac, Kaleido copia el resultado y no guarda la imagen.
 - El espejo de la cámara, que nunca se graba.
 - La actividad de tus agentes de programación y el nombre de sus sesiones, que llega a Kaleido por una conexión privada dentro de tu Mac.
@@ -43,6 +44,7 @@ Tu calendario, recordatorios, archivos, nombre, audio del micrófono y pantalla 
 - La portada de una canción de Spotify se descarga de la dirección que da Spotify.
 - Las letras, solo si las activas: al abrirlas, Kaleido envía el título, el artista y la duración de esa canción a lrclib.net, una colección comunitaria. Ese sitio también ve tu dirección de internet, como cualquier sitio. Las letras se quedan en memoria y se olvidan al salir.
 - Si conectas OBS, Kaleido inicia y detiene su grabación o transmisión y lee su estado, dentro de tu Mac. La contraseña se guarda en tu Llavero. Salir en vivo espera tu sí.
+- El chat del canal de Twitch que escribes en Ajustes, solo mientras está en pantalla. Kaleido entra sin cuenta, así que Twitch recibe el nombre del canal y tu dirección de internet. No puede escribir. Los mensajes se quedan en memoria y se olvidan al cerrarlo.
 - AirDrop envía los archivos de la repisa solo cuando lo presionas y eliges quién los recibe.
 - macOS puede descargar los modelos de voz de Apple para los idiomas de los ajustes de tu Mac.
 - Una búsqueda web abre Google en tu navegador, una de video abre YouTube y un lugar abre Mapas de Apple. Esos servicios reciben tu búsqueda.
@@ -51,7 +53,7 @@ Tu calendario, recordatorios, archivos, nombre, audio del micrófono y pantalla 
 
 ## Permisos
 
-Kaleido pide cada permiso cuando usas su función: calendario, recordatorios, micrófono, cámara, automatización de otras apps y Accesibilidad. Accesibilidad sirve para mover el puntero un pixel, de modo que las apps de chat te vean activo, y, si lo activas, para notar que mantienes la tecla Opción derecha. Las teclas que escribes nunca se guardan ni se envían. Puedes retirar cualquier permiso en Ajustes del Sistema.
+Kaleido pide cada permiso cuando usas su función: calendario, recordatorios, micrófono, cámara, el sonido de otras apps, automatización de otras apps y Accesibilidad. Accesibilidad sirve para mover el puntero un pixel, de modo que las apps de chat te vean activo, y, si lo activas, para notar que mantienes la tecla Opción derecha. Las teclas que escribes nunca se guardan ni se envían. Puedes retirar cualquier permiso en Ajustes del Sistema.
 
 ## Borrar todo
 

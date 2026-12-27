@@ -20,7 +20,7 @@ Hexagonal with Clean Architecture. Dependencies point inward only.
 | --- | --- | --- | --- |
 | Domain | `crates/kaleido-domain` | Shared from Rust through `KaleidoCore` | Nothing in this repo |
 | Application | `crates/kaleido-application` | `KaleidoPorts`, feature models | Domain |
-| Infrastructure | `crates/kaleido-agents`, `crates/kaleido-brain`, `crates/kaleido-discord`, `crates/kaleido-lyrics`, `crates/kaleido-studio` | `KaleidoInfrastructure` | Domain, application ports |
+| Infrastructure | `crates/kaleido-agents`, `crates/kaleido-brain`, `crates/kaleido-chat`, `crates/kaleido-discord`, `crates/kaleido-lyrics`, `crates/kaleido-studio` | `KaleidoInfrastructure` | Domain, application ports |
 | Entry points | `crates/kaleido-ffi` | `Kaleido/App` | Everything |
 
 - Rules and entities shared by all platforms live in Rust, never twice. Native apps hold UI, operating system ports and their adapters.
@@ -69,7 +69,7 @@ Never edit generated output: `apps/macos/Generated`, `brand/out`, `dist`, lockfi
 
 - Follow the Human Interface Guidelines. Use system fonts, colors, controls and SF Symbols.
 - Each piece owns one brand color (`design/tokens.json`): ember today, blush music, sun focus, sky presence, mint agents.
-- The island is pure black. The settings window is one sheet of Liquid Glass (`GlassSheet`); elsewhere glass is only for floating navigation.
+- The closed island and the top edge are always pure black. A theme tints only the bottom of the open island, and black is the default. The settings window is one sheet of Liquid Glass (`GlassSheet`); elsewhere glass is only for floating navigation.
 - Animate with native SwiftUI APIs, use the values in `design/tokens.json`, and respect Reduce Motion.
 - Ask for a permission when its feature is used, and say why.
 

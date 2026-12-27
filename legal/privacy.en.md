@@ -33,6 +33,7 @@ Your calendar, reminders, files, name, microphone audio and screen are never sen
 - Your clipboard history, only if you turn it on: up to 30 texts, in memory, erased when you quit. Texts marked as secret by a password manager are not read.
 - The files on the shelf: Kaleido remembers where they are until you quit and does not copy or read them.
 - Screen recordings, which are saved in the folder "Kaleido" inside Movies. You pick what to record each time. They have the sound of your Mac, not your microphone.
+- The sound of an app, only while you give it another volume or while Kaleido checks that it can. It is played again at once and nothing is recorded.
 - Text, codes and colors you ask for from the screen. macOS reads them on this Mac, Kaleido copies the result and does not keep the image.
 - The camera mirror, which is never recorded.
 - The activity of your coding agents and the names of their sessions, which reaches Kaleido through a private connection inside your Mac.
@@ -43,6 +44,7 @@ Your calendar, reminders, files, name, microphone audio and screen are never sen
 - The cover of a Spotify song is downloaded from the address Spotify gives.
 - Lyrics, only if you turn them on: when you open them, Kaleido sends the title, artist and length of that song to lrclib.net, a community collection. That site also sees your internet address, as any site does. Lyrics are kept in memory and forgotten when you quit.
 - If you connect OBS, Kaleido starts and stops its recording or stream and reads their state, inside your Mac. The password is stored in your Keychain. Going live waits for your yes.
+- The chat of the Twitch channel you write in Settings, only while it is on screen. Kaleido joins without an account, so Twitch receives the name of the channel and your internet address. It cannot write. Messages are kept in memory and forgotten when you close it.
 - AirDrop sends the files on the shelf only when you press it and choose who receives them.
 - macOS may download Apple's speech models for the languages in your Mac's settings.
 - A web search opens Google in your browser, a video search opens YouTube, and a place opens Apple Maps. Those services receive your search.
@@ -51,7 +53,7 @@ Your calendar, reminders, files, name, microphone audio and screen are never sen
 
 ## Permissions
 
-Kaleido asks for each permission when you use its feature: calendar, reminders, microphone, camera, automation of other apps, and Accessibility. Accessibility is used to move the pointer one pixel so chat apps see you as active and, if you turn it on, to notice when you hold the right Option key. Keys you type are never stored or sent. You can withdraw any permission in System Settings.
+Kaleido asks for each permission when you use its feature: calendar, reminders, microphone, camera, the sound of other apps, automation of other apps, and Accessibility. Accessibility is used to move the pointer one pixel so chat apps see you as active and, if you turn it on, to notice when you hold the right Option key. Keys you type are never stored or sent. You can withdraw any permission in System Settings.
 
 ## Erasing everything
 

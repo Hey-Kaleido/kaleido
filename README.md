@@ -7,7 +7,8 @@ All your little tools in one piece, at the top of your screen. Ask in English or
 - **Ask** by voice or keyboard. Say what you want, not its exact name: "open the calendar". Events, reminders and notes wait for your yes.
 - **Your day**, your music, a focus timer and a mosaic of your week.
 - **What you need now**: spoken answers, a shelf for files, an optional clipboard history, lyrics and your Discord call. Built, not in a release yet.
-- **Your screen**: record it, copy its text or a QR code, pick a color, or run OBS. Also for the next release.
+- **Your screen**: record it, copy its text or a QR code, pick a color, or run OBS with your Twitch chat in view. Also for the next release.
+- **Your sound**: a volume for each app, and where it plays. Also for the next release.
 - **Your coding agents** report here: Claude Code, Codex, Cursor, Antigravity and OpenCode.
 - **No account, no servers, no analytics.** Keys stay in your Keychain.
 
@@ -28,6 +29,7 @@ Download the early preview for [Apple silicon](https://github.com/Hey-Kaleido/ka
 | `crates/kaleido-discord` | Your Discord call, through the Discord app on the same computer |
 | `crates/kaleido-lyrics` | Optional lyrics from LRCLIB |
 | `crates/kaleido-studio` | OBS on the same computer: record, go live and their state |
+| `crates/kaleido-chat` | The chat of a Twitch channel, to read without an account |
 | `crates/kaleido-ffi` | UniFFI bridge for the native apps |
 | `apps/macos` | SwiftUI app (macOS 26+, Apple silicon and Intel) |
 | `design/tokens.json` | Shared colors, sizes and motion |

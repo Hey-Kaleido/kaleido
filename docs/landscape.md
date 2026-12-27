@@ -35,6 +35,9 @@ Two patterns stand out. Most of them are panels to look at and click, with one t
 | Lyrics that follow the song | Next | Off until you turn it on. From [LRCLIB](https://lrclib.net), a community collection; not saved |
 | Screen recording | Next | You pick a window, an app or a screen in the picker of macOS, so it needs no standing permission |
 | OBS: record, go live, see that you are live | Next | Going live waits for a yes |
+| Chat of your Twitch stream | Next | Appears with the stream. To read only, without an account |
+| Volume of each app, and where sound comes out | Next | macOS asks you to allow the sound of other apps. Volumes return to normal when Kaleido quits |
+| Themes | Next | Six colors for the open island. Closed it is always black |
 | Text and QR codes from the screen, color picker | Next | Read on the computer. The result is copied |
 | Files to a phone or another Mac | Next | From the shelf, with AirDrop |
 | Windows and Linux | Planned | See [platforms.md](platforms.md) |
@@ -51,15 +54,15 @@ Reading Discord's window or its memory would avoid that gate. Kaleido does not d
 
 | Feature | Why |
 | --- | --- |
-| Themes, wallpapers, widgets, characters | Decoration. It is not what an assistant is for |
-| Stream chat | It is a page to read for hours, not something to ask for. It also needs an account with each streaming site |
-| Volume per app | macOS has no simple public way. Windows does, so it is a candidate for that version |
+| Wallpapers, desktop widgets, characters | Decoration. It is not what an assistant is for |
+| Switches for Wi-Fi and Bluetooth | Control Center has them, and changing Bluetooth needs private parts of macOS |
+| Writing in a stream chat | It needs an account with each streaming site |
 | Volume and brightness overlay | The system already shows one. You can ask Kaleido to change the volume |
-| Copies of every notification | macOS has no public way to read those of other apps |
+| Copies of every notification | macOS has no public way to read those of other apps. Windows does, so it is a candidate for that version |
 | An unauthenticated local web server | Any page or program on the computer could reach it |
 
 An issue with a real use can change any of these.
 
 ## Not tried with the real thing yet
 
-These pieces pass their tests against simulated services, and nobody has used them against the real ones: Discord calls and OBS. Reports are welcome.
+These pieces pass their tests against simulated services, and nobody has used them against the real ones: Discord calls and OBS. The volume of each app was tried with a real sound, not yet with many apps and headsets. Reports are welcome.
