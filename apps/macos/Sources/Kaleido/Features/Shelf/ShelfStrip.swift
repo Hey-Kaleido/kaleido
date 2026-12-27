@@ -13,8 +13,12 @@ struct ShelfStrip: View {
                     .frame(maxWidth: .infinity, minHeight: 64)
             } else {
                 ScrollView(.horizontal) { HStack(spacing: 6) { ForEach(model.files, id: \.self, content: tile) } }.scrollIndicators(.never)
-                Button("Clear", action: model.clear).buttonStyle(.plain).font(.callout).foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .trailing)
+                HStack {
+                    Button("AirDrop", systemImage: "dot.radiowaves.up.forward", action: airDrop)
+                    Spacer()
+                    Button("Clear", action: model.clear)
+                }
+                .buttonStyle(.plain).font(.callout).foregroundStyle(.secondary)
             }
         }
         .padding(10)
@@ -26,6 +30,9 @@ struct ShelfStrip: View {
         .animation(Motion.content, value: model.files)
         .animation(Motion.content, value: model.isTargeted)
     }
+
+    /// Reaches a phone or another Mac without an app of ours on it.
+    private func airDrop() { NSSharingService(named: .sendViaAirDrop)?.perform(withItems: model.files) }
 
     private func tile(_ file: URL) -> some View {
         VStack(spacing: 4) {

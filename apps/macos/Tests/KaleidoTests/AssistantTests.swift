@@ -1,6 +1,7 @@
 import Foundation
 import KaleidoCore
 import KaleidoPorts
+import Synchronization
 import Testing
 
 @testable import Kaleido
@@ -87,6 +88,20 @@ private final class ScriptedVoice: VoiceInput {
     func stop() {}
 }
 
+private final class FakeRecorder: ScreenRecorder {
+    var onEnd: ((Result<URL, any Error>) -> Void)?
+    var accepts = true
+    private(set) var isRecording = false
+    func start() async throws -> Bool {
+        isRecording = accepts
+        return accepts
+    }
+    func stop() async {
+        isRecording = false
+        onEnd?(.success(URL(filePath: "/tmp/a.mp4")))
+    }
+}
+
 private final class MemorySecrets: SecretStore, @unchecked Sendable {
     var items: [String: String] = [:]
     func contains(_ name: String) -> Bool { items[name] != nil }
@@ -97,7 +112,10 @@ private final class MemorySecrets: SecretStore, @unchecked Sendable {
 
 private func assistant(_ agenda: MemoryAgenda, hearing words: [String] = []) -> AssistantModel { assistant(agenda, voice: ScriptedVoice(words)) }
 
-private func assistant(_ agenda: MemoryAgenda, voice: ScriptedVoice, tools: FakeTools = FakeTools(), speech output: QuietVoice? = nil)
+private func assistant(
+    _ agenda: MemoryAgenda, voice: ScriptedVoice, tools: FakeTools = FakeTools(), speech output: QuietVoice? = nil,
+    recorder: FakeRecorder = FakeRecorder()
+)
     -> AssistantModel
 {
     let core = KaleidoCore(host: QuietHost())
@@ -108,7 +126,8 @@ private func assistant(_ agenda: MemoryAgenda, voice: ScriptedVoice, tools: Fake
         music: music,
         timer: TimerModel(core: core), brain: BrainModel(core: core, presence: presence, secrets: MemorySecrets()), tools: tools, copied: { nil },
         voice: voice, speech: SpeechModel(core: core, presence: presence, music: music, output: output ?? QuietVoice()),
-        calls: CallModel(core: core, presence: presence, secrets: MemorySecrets()))
+        calls: CallModel(core: core, presence: presence, secrets: MemorySecrets()), recording: RecordingModel(recorder: recorder),
+        studio: StudioModel(presence: presence, secrets: MemorySecrets()))
 }
 
 @Test func nothingIsWrittenBeforeConfirming() async {
@@ -338,4 +357,64 @@ private func assistant(_ agenda: MemoryAgenda, voice: ScriptedVoice, tools: Fake
     #expect(shelf.files == [hosts, gone])
     shelf.refresh()
     #expect(shelf.files == [hosts])
+}
+
+@Test func recordingStartsAndEndsByAsking() async {
+    let recorder = FakeRecorder()
+    let model = assistant(MemoryAgenda(), voice: ScriptedVoice(), recorder: recorder)
+    model.input = "deja de grabar"
+    await model.submit()
+    #expect(model.feedback?.isProblem == true)
+    model.input = "graba la pantalla"
+    await model.submit()
+    #expect(recorder.isRecording && model.feedback == nil)
+    model.input = "stop recording"
+    await model.submit()
+    #expect(!recorder.isRecording)
+}
+
+@Test func goingLiveWaitsForAYes() async {
+    let model = assistant(MemoryAgenda())
+    model.input = "go live"
+    await model.submit()
+    #expect(model.pending == .studio(action: .startStream))
+    await model.confirm()
+    #expect(model.feedback?.isProblem == true)
+}
+
+@Test func aFinishedRecordingIsHandedOver() async {
+    let recorder = FakeRecorder(), model = RecordingModel(recorder: recorder)
+    var files: [URL] = []
+    model.onFile = { files.append($0) }
+    recorder.accepts = false
+    #expect(await model.start() == nil && model.startedAt == nil)
+    recorder.accepts = true
+    #expect(await model.start() == nil && model.startedAt != nil)
+    await model.stop()
+    #expect(files.count == 1 && model.startedAt == nil)
+}
+
+@Test func songsAreLookedUpOnlyAfterAYesAndOnce() async throws {
+    let presence = PresenceModel(core: KaleidoCore(host: QuietHost()))
+    let asked = Mutex(0)
+    let model = LyricsModel(presence: presence) { _ in
+        asked.withLock { $0 += 1 }
+        return Lyrics(lines: [LyricLine(at: 1, text: "one"), LyricLine(at: 5, text: "two")], isTimed: true)
+    }
+    func song(_ title: String, app: String = "com.spotify.client", kind: MediaKind = .player) -> NowPlaying {
+        let reading = MediaReading(appId: app, title: title, artist: "Nobody", isPlaying: true, duration: 100, position: 0, measuredAt: 0)
+        return NowPlaying(kind: kind, reading: reading)
+    }
+    model.isOpen = true
+    model.follow(song("A"))
+    #expect(model.canSearch && model.state == .idle)
+    model.isAllowed = true
+    model.follow(song("Video", app: "com.apple.Safari", kind: .browser))
+    #expect(!model.canSearch && model.state == .idle)
+    for title in ["A", "B", "A"] {
+        model.follow(song(title))
+        for _ in 0..<100 where model.line(at: 6) == nil { try await Task.sleep(for: .milliseconds(10)) }
+        #expect(model.line(at: 6) == 1 && model.line(at: 0) == nil)
+    }
+    #expect(asked.withLock { $0 } == 2)
 }

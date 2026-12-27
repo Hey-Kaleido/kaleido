@@ -1,4 +1,5 @@
 import Foundation
+import KaleidoCore
 import KaleidoInfrastructure
 import KaleidoPorts
 
@@ -16,6 +17,10 @@ struct Adapters {
     let speech: any VoiceOutput
     /// What the user copies.
     let clipboard: any ClipboardSource
+    /// Films the screen.
+    let recorder: any ScreenRecorder
+    /// Finds the words of what plays.
+    let lyrics: LyricsModel.Search
     /// Keys and permissions.
     let secrets: any SecretStore
 
@@ -26,6 +31,6 @@ struct Adapters {
         #endif
         return Adapters(
             storage: .standard, agenda: EventKitAgenda(), player: SystemMusicPlayer(), voice: LocalVoiceInput(), speech: SystemVoiceOutput(),
-            clipboard: PasteboardWatcher(), secrets: KeychainStore())
+            clipboard: PasteboardWatcher(), recorder: SystemScreenRecorder(), lyrics: findLyrics(media:), secrets: KeychainStore())
     }
 }

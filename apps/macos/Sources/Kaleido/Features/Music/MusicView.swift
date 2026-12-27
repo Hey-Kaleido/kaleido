@@ -7,6 +7,8 @@ import SwiftUI
 struct MusicView: View {
     /// Feature state.
     let model: MusicModel
+    /// Words of what plays.
+    let lyrics: LyricsModel
     @State private var scrub: Double?
 
     var body: some View {
@@ -46,6 +48,9 @@ struct MusicView: View {
                     transport("Next", "forward.fill", size: 20, .next)
                 }
             }
+            .frame(maxWidth: .infinity)
+            .overlay(alignment: .trailing) { if lyrics.canSearch { lyricsButton.transition(.blurReplace) } }
+            if lyrics.isOpen, lyrics.canSearch { LyricsPanel(model: lyrics, music: model).transition(.blurReplace) }
             if let problem = model.problem {
                 Text(problem).font(.callout).foregroundStyle(Palette.ember).multilineTextAlignment(.center).transition(.blurReplace)
             }
@@ -54,6 +59,8 @@ struct MusicView: View {
         .animation(Motion.content, value: model.media?.reading.title)
         .animation(Motion.content, value: model.isPlaying)
         .animation(Motion.content, value: model.problem)
+        .animation(Motion.expand, value: lyrics.isOpen)
+        .animation(Motion.content, value: lyrics.canSearch)
     }
 
     /// Web videos rarely have a next one, but skipping within them is common.
@@ -72,6 +79,19 @@ struct MusicView: View {
                 .accessibilityHidden(true)
                 .transition(.opacity)
         }
+    }
+
+    private var lyricsButton: some View {
+        Button {
+            lyrics.isOpen.toggle()
+        } label: {
+            Image(systemName: lyrics.isOpen ? "quote.bubble.fill" : "quote.bubble").font(.system(size: 17))
+                .foregroundStyle(lyrics.isOpen ? Palette.blush : .secondary).contentTransition(.symbolEffect(.replace)).frame(width: 40, height: 40)
+                .contentShape(.rect)
+        }
+        .buttonStyle(PressStyle())
+        .accessibilityLabel("Lyrics")
+        .help("Lyrics")
     }
 
     private func transport(_ title: LocalizedStringKey, _ symbol: String, size: CGFloat, _ command: @autoclosure @escaping () -> PlayerCommand)

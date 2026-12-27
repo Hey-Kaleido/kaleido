@@ -98,6 +98,7 @@
             save(controller.contentView, folder, "49-call-closed")
             controller.isPinned = true
             model.calls.pretend(nil)
+            await captureOnAir(model, controller, folder)
             guard let server = ProcessInfo.processInfo.environment["KALEIDO_SAMPLE_SERVER"] else { return }
             let provider = server == "claude-code" ? BrainProvider.claudeCode : .compatible
             model.brain.settings = BrainSettings(
@@ -120,6 +121,31 @@
             try? await Task.sleep(for: .seconds(1))
             save(controller.contentView, folder, "48-answer")
             assistant.cancel()
+        }
+
+        /// Recordings, live streams and the words of a song.
+        private static func captureOnAir(_ model: AppModel, _ controller: IslandController, _ folder: URL) async {
+            _ = await model.recording.start()
+            model.studio.pretend(Studio(isRecording: false, isLive: true))
+            controller.expand(takingFocus: false)
+            model.island.show(.assistant)
+            try? await Task.sleep(for: .seconds(2))
+            save(controller.contentView, folder, "49-on-air")
+            controller.isPinned = false
+            controller.collapse()
+            try? await Task.sleep(for: .seconds(1.2))
+            save(controller.contentView, folder, "49-on-air-closed")
+            controller.isPinned = true
+            model.studio.pretend(Studio(isRecording: false, isLive: false))
+            await model.recording.stop()
+            model.shelf.clear()
+            model.lyrics.isOpen = true
+            Sandbox.player.set(playing: true)
+            controller.expand(takingFocus: false)
+            model.island.show(.music)
+            try? await Task.sleep(for: .seconds(3))
+            save(controller.contentView, folder, "49-lyrics")
+            Sandbox.player.set(playing: false)
         }
 
         private static func captureSettings(_ model: AppModel, _ folder: URL) async {

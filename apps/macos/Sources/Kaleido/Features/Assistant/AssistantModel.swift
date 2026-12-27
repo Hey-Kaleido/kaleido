@@ -46,6 +46,8 @@ final class AssistantModel {
     private(set) var levels = [Float](repeating: 0, count: 24)
     /// Called when the user asks for today's agenda.
     @ObservationIgnored var onShowDay: () -> Void = {}
+    /// Called when the user asks for the words of the song.
+    @ObservationIgnored var onShowLyrics: () -> Void = {}
     /// Called with the words once the user has finished talking.
     @ObservationIgnored var onHeard: () -> Void = {}
 
@@ -60,6 +62,8 @@ final class AssistantModel {
     @ObservationIgnored private let voice: any VoiceInput
     @ObservationIgnored private let speech: SpeechModel
     @ObservationIgnored private let calls: CallModel
+    @ObservationIgnored private let recording: RecordingModel
+    @ObservationIgnored private let studio: StudioModel
     @ObservationIgnored private var isSpoken = false
     @ObservationIgnored private var thought = 0
     @ObservationIgnored private var submitted: String?
@@ -74,7 +78,7 @@ final class AssistantModel {
     /// Connects the features the assistant can act on.
     init(
         core: KaleidoCore, presence: PresenceModel, day: DayModel, music: MusicModel, timer: TimerModel, brain: BrainModel, tools: any SystemTools,
-        copied: @escaping () -> String?, voice: any VoiceInput, speech: SpeechModel, calls: CallModel
+        copied: @escaping () -> String?, voice: any VoiceInput, speech: SpeechModel, calls: CallModel, recording: RecordingModel, studio: StudioModel
     ) {
         self.core = core
         self.presence = presence
@@ -87,6 +91,8 @@ final class AssistantModel {
         self.voice = voice
         self.speech = speech
         self.calls = calls
+        self.recording = recording
+        self.studio = studio
     }
 
     /// True when the result does not fit in the closed island.
@@ -97,6 +103,9 @@ final class AssistantModel {
 
     /// True while an answer is being said out loud.
     var isSpeaking: Bool { speech.isSpeaking }
+
+    /// Tells the user about something that went wrong later.
+    func report(problem: String) { feedback = Feedback(text: problem, isProblem: true) }
 
     /// Stops the voice and keeps the text.
     func hush() { speech.stop() }
@@ -383,6 +392,13 @@ final class AssistantModel {
         case .call(let action):
             if let problem = await calls.act(action) { return Feedback(text: problem, isProblem: true) }
             return Feedback(text: String(localized: "Done."))
+        case .studio(let action):
+            if let problem = await studio.act(action) { return Feedback(text: problem, isProblem: true) }
+            return Feedback(text: String(localized: "Done."))
+        case .showLyrics:
+            guard music.media != nil else { return Feedback(text: String(localized: "Nothing playing"), isProblem: true) }
+            onShowLyrics()
+            return Feedback(text: "")
         case .showClips:
             showsClips = true
             return Feedback(text: "")
@@ -394,6 +410,7 @@ final class AssistantModel {
             return Feedback(text: String(localized: "At what time? Add it and press Return again."), isProblem: true)
         case .incomplete(.title):
             return Feedback(text: String(localized: "What is it about? Add it and press Return again."), isProblem: true)
+        case .system(.recordScreen(let on)): return await record(on)
         case .system(let tool): return try await use(tool)
         case .show(let text):
             answer = text
@@ -404,6 +421,21 @@ final class AssistantModel {
         case .unknown, .askAboutClipboard:
             return Feedback(text: String(localized: "I did not get that. Try one of the examples."), isProblem: true)
         }
+    }
+
+    private func record(_ on: Bool) async -> Feedback {
+        if on {
+            guard let problem = await recording.start() else { return Feedback(text: "") }
+            return Feedback(text: problem, isProblem: true)
+        }
+        if recording.startedAt != nil {
+            await recording.stop()
+            return Feedback(text: "")
+        }
+        // "Stop recording" is about whoever records.
+        guard studio.state.isRecording else { return Feedback(text: String(localized: "Nothing is being recorded."), isProblem: true) }
+        if let problem = await studio.act(.stopRecording) { return Feedback(text: problem, isProblem: true) }
+        return Feedback(text: String(localized: "Done."))
     }
 
     private func use(_ tool: SystemTool) async throws -> Feedback {
@@ -417,6 +449,12 @@ final class AssistantModel {
         case .files(let found):
             files = found
             return found.isEmpty ? Feedback(text: String(localized: "No file has that name."), isProblem: true) : Feedback(text: "")
+        case .copied(let text):
+            guard !text.isEmpty else { return Feedback(text: String(localized: "There is no text there."), isProblem: true) }
+            guard case .readScreen = tool else { return Feedback(text: String(localized: "\(text) copied.")) }
+            answer = text
+            return Feedback(text: String(localized: "Copied."))
+        case .cancelled: return Feedback(text: "")
         case .choices(let apps):
             choices = apps
             return Feedback(text: "")

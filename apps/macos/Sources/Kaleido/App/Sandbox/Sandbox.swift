@@ -21,7 +21,19 @@
         static var adapters: Adapters {
             Adapters(
                 storage: storage(), agenda: SampleAgenda(), player: player, voice: SampleVoice(), speech: SampleSpeech(),
-                clipboard: SampleClipboard(), secrets: SampleSecrets())
+                clipboard: SampleClipboard(), recorder: SampleRecorder(), lyrics: { _ in sampleLyrics }, secrets: SampleSecrets())
+        }
+
+        /// Invented words that fit the invented song.
+        nonisolated private static var sampleLyrics: Lyrics {
+            let lines = [
+                (52.0, say("Morning leans against the window", "La mañana se apoya en la ventana")),
+                (60, say("Every leaf is made of light", "Cada hoja está hecha de luz")),
+                (68, say("Walk with me through the glass garden", "Camina conmigo por el jardín de vidrio")),
+                (90, say("Nothing here will break tonight", "Nada aquí se rompe esta noche")),
+                (100, say("Only colors, only rain", "Solo colores, solo lluvia")),
+            ]
+            return Lyrics(lines: lines.map { LyricLine(at: $0.0, text: $0.1) }, isTimed: true)
         }
 
         private static func storage() -> UserDefaults {
@@ -29,7 +41,7 @@
             guard let samples = UserDefaults(suiteName: suite) else { return .standard }
             samples.removePersistentDomain(forName: suite)
             samples.set(
-                #"{"name":"\#(say("Sofia", "Sofía"))","sounds":false,"daily_brief":false,"awake_shortcut":false,"keeps_clips":true}"#,
+                #"{"name":"\#(say("Sofia", "Sofía"))","sounds":false,"daily_brief":false,"awake_shortcut":false,"keeps_clips":true,"shows_lyrics":true}"#,
                 forKey: "settings.v1")
             samples.set(journal, forKey: "journal.v1")
             return samples
@@ -194,6 +206,13 @@
         func next() -> CopiedText? { texts.popLast().map { CopiedText(text: $0, isSecret: false) } }
         func skip() {}
         func copy(_ text: String) {}
+    }
+
+    /// Never films anything.
+    final class SampleRecorder: ScreenRecorder {
+        var onEnd: ((Result<URL, any Error>) -> Void)?
+        func start() async throws -> Bool { true }
+        func stop() async { onEnd?(.success(URL(filePath: "/etc/hosts"))) }
     }
 
     /// Never touches the user's Keychain.

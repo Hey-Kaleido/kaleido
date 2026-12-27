@@ -147,6 +147,15 @@ struct Ability {
             symbol: "circle.lefthalf.filled", color: .white, name: String(localized: "Dark mode, screen and screenshots"),
             example: String(localized: "Turn on dark mode")),
         Ability(
+            symbol: "record.circle", color: Palette.ember, name: String(localized: "Record the screen, or use OBS"),
+            example: String(localized: "Record the screen")),
+        Ability(
+            symbol: "text.viewfinder", color: Palette.sky, name: String(localized: "Copy text, QR codes and colors from the screen"),
+            example: String(localized: "Copy the text on my screen")),
+        Ability(
+            symbol: "quote.bubble", color: Palette.blush, name: String(localized: "Words of the song"),
+            example: String(localized: "Show the lyrics")),
+        Ability(
             symbol: "envelope", color: Palette.sky, name: String(localized: "Mail drafts"),
             example: String(localized: "Write an email saying I am running late")),
         Ability(

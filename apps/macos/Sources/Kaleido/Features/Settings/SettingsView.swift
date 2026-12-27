@@ -5,7 +5,7 @@ import SwiftUI
 
 /// Areas of the settings window. Other screens can open one directly.
 enum SettingsPage: String, CaseIterable {
-    case general, assistant, presence, calls, agents, privacy
+    case general, assistant, presence, calls, recording, agents, privacy
     /// Where the open page is remembered.
     static let key = "settings.page"
 
@@ -15,6 +15,7 @@ enum SettingsPage: String, CaseIterable {
         case .assistant: ("sparkles", Palette.ember, "Assistant", "Who answers, and how")
         case .presence: ("sun.max.fill", Palette.sun, "Presence", "Work hours and awake Mac")
         case .calls: ("headphones", Palette.sky, "Calls", "Discord and your microphone")
+        case .recording: ("record.circle", Palette.ember, "Recording", "Your screen and OBS")
         case .agents: ("terminal.fill", Palette.mint, "Agents", "Claude Code, Cursor and more")
         case .privacy: ("hand.raised.fill", Palette.sky, "Privacy", "Your data, your keys, terms")
         }
@@ -76,6 +77,7 @@ struct SettingsView: View {
         case .presence: PresenceSettings(model: presence)
         case .agents: Form { AgentSettings(agents: model.agents, presence: presence) }
         case .calls: Form { CallSettingsView(model: model.calls) }
+        case .recording: Form { StudioSettingsView(model: model.studio) }
         case .privacy: LegalView()
         }
     }

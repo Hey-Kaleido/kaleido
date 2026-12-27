@@ -14,6 +14,8 @@ final class AppModel {
     let day: DayModel
     /// Now playing.
     let music: MusicModel
+    /// Words of what plays.
+    let lyrics: LyricsModel
     /// Focus timer.
     let timer: TimerModel
     /// Coding agents.
@@ -24,6 +26,10 @@ final class AppModel {
     let speech: SpeechModel
     /// Discord calls.
     let calls: CallModel
+    /// Recordings of the screen.
+    let recording: RecordingModel
+    /// OBS on this Mac.
+    let studio: StudioModel
     /// Texts copied lately.
     let clips: ClipsModel
     /// Files left on the island.
@@ -56,15 +62,18 @@ final class AppModel {
         week = WeekModel(core: core)
         day = DayModel(core: core, store: adapters.agenda)
         music = MusicModel(core: core, player: adapters.player)
+        lyrics = LyricsModel(presence: presence, search: adapters.lyrics)
         timer = TimerModel(core: core)
         brain = BrainModel(core: core, presence: presence, secrets: adapters.secrets)
         speech = SpeechModel(core: core, presence: presence, music: music, output: adapters.speech)
         calls = CallModel(core: core, presence: presence, secrets: adapters.secrets)
+        recording = RecordingModel(recorder: adapters.recorder)
+        studio = StudioModel(presence: presence, secrets: adapters.secrets)
         clips = ClipsModel(core: core, presence: presence, source: adapters.clipboard)
         assistant = AssistantModel(
             core: core, presence: presence, day: day, music: music, timer: timer, brain: brain, tools: MacTools(),
             copied: { NSPasteboard.general.string(forType: .string) }, voice: adapters.voice, speech: speech,
-            calls: calls)
+            calls: calls, recording: recording, studio: studio)
         connect()
         tasks = [
             Task { [weak self] in
@@ -105,7 +114,7 @@ final class AppModel {
         case .music: island.show(.music)
         case .timer: island.show(.timer)
         case .agentNeedsYou, .agentsWorking: island.show(.agents)
-        case .call: island.show(.assistant)
+        case .onAir, .call: island.show(.assistant)
         case .awake, .idle: break
         }
     }
@@ -114,6 +123,20 @@ final class AppModel {
         assistant.onShowDay = { [weak self] in
             self?.isDayRequested = true
             self?.island.show(.day)
+        }
+        assistant.onShowLyrics = { [weak self] in
+            self?.lyrics.isOpen = true
+            self?.island.show(.music)
+        }
+        // A finished recording waits on the island, ready to be dragged somewhere.
+        recording.onFile = { [weak self] file in
+            self?.shelf.add([file])
+            self?.onAttention()
+        }
+        recording.onProblem = { [weak self] reason in
+            self?.assistant.report(problem: reason)
+            self?.island.show(.assistant)
+            self?.onAttention()
         }
         shelf.onDrag = { [weak self] in self?.onAttention() }
         timer.onFinish = { [weak self] in
@@ -168,6 +191,9 @@ final class AppModel {
         clips.tick()
         shelf.refresh()
         calls.tick()
+        studio.tick()
+        lyrics.follow(music.media)
+        core.setOnAir(onAir: recording.startedAt != nil || studio.state.isRecording || studio.state.isLive)
         greet()
         listenForAwakeKey()
         let next = core.focus(agentNeedsYou: !agents.asks.isEmpty)

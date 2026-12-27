@@ -4,6 +4,16 @@
     "": {
       "shouldTranslate": false
     },
+    "%@ copied.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ copiado."
+          }
+        }
+      }
+    },
     "%@ finished": {
       "localizations": {
         "es": {
@@ -332,6 +342,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Agentes"
+          }
+        }
+      }
+    },
+    "AirDrop": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AirDrop"
           }
         }
       }
@@ -946,6 +966,16 @@
         }
       }
     },
+    "Copied.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copiado."
+          }
+        }
+      }
+    },
     "Copies /hooks and opens Codex in your terminal": {
       "localizations": {
         "es": {
@@ -986,6 +1016,26 @@
         }
       }
     },
+    "Copy text, QR codes and colors from the screen": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copiar texto, códigos QR y colores de la pantalla"
+          }
+        }
+      }
+    },
+    "Copy the text on my screen": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copia el texto de la pantalla"
+          }
+        }
+      }
+    },
     "Could not listen. %@": {
       "localizations": {
         "es": {
@@ -1002,6 +1052,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "No se pudo contactar al proveedor. Revisa tu conexión."
+          }
+        }
+      }
+    },
+    "Could not record. %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo grabar. %@"
           }
         }
       }
@@ -1416,6 +1476,16 @@
         }
       }
     },
+    "From OBS": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La de OBS"
+          }
+        }
+      }
+    },
     "General": {
       "localizations": {
         "es": {
@@ -1606,6 +1676,16 @@
         }
       }
     },
+    "In OBS open Tools, WebSocket Server Settings, turn it on and copy the password from there. Going live always waits for your yes.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En OBS abre Herramientas, Configuración del servidor WebSocket, actívalo y copia la contraseña de ahí. Salir en vivo siempre espera tu sí."
+          }
+        }
+      }
+    },
     "In a call": {
       "localizations": {
         "es": {
@@ -1672,6 +1752,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kaleido"
+          }
+        }
+      }
+    },
+    "Kaleido asks lrclib.net, a free database. It sends the title, the artist and the length of the songs whose words you open, and nothing else.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kaleido pregunta a lrclib.net, una base de datos libre. Envía el título, el artista y la duración de las canciones cuya letra abres, y nada más."
           }
         }
       }
@@ -1822,6 +1912,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Escuchar una muestra"
+          }
+        }
+      }
+    },
+    "Live": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En vivo"
+          }
+        }
+      }
+    },
+    "Look them up": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buscarlas"
+          }
+        }
+      }
+    },
+    "Looking for OBS…": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buscando OBS…"
+          }
+        }
+      }
+    },
+    "Lyrics": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Letra"
           }
         }
       }
@@ -2056,6 +2186,16 @@
         }
       }
     },
+    "Nobody has written these words down yet.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nadie ha escrito esta letra todavía."
+          }
+        }
+      }
+    },
     "Nobody hears you": {
       "localizations": {
         "es": {
@@ -2126,6 +2266,16 @@
         }
       }
     },
+    "Nothing is being recorded.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se está grabando nada."
+          }
+        }
+      }
+    },
     "Nothing playing": {
       "localizations": {
         "es": {
@@ -2152,6 +2302,56 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ahora"
+          }
+        }
+      }
+    },
+    "OBS answered: %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OBS respondió: %@"
+          }
+        }
+      }
+    },
+    "OBS did not accept that password.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OBS no aceptó esa contraseña."
+          }
+        }
+      }
+    },
+    "OBS did not answer in time.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OBS no respondió a tiempo."
+          }
+        }
+      }
+    },
+    "OBS is not connected. Set it up in Settings, Recording.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OBS no está conectado. Configúralo en Ajustes, Grabación."
+          }
+        }
+      }
+    },
+    "OBS is recording": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OBS está grabando"
           }
         }
       }
@@ -2236,6 +2436,16 @@
         }
       }
     },
+    "Open OBS and turn on its WebSocket server.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abre OBS y activa su servidor WebSocket."
+          }
+        }
+      }
+    },
     "Open Settings": {
       "localizations": {
         "es": {
@@ -2302,6 +2512,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Se abre en tu terminal con esta pregunta."
+          }
+        }
+      }
+    },
+    "Password": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Contraseña"
           }
         }
       }
@@ -2382,6 +2602,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Reproducir sonidos"
+          }
+        }
+      }
+    },
+    "Port": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puerto"
           }
         }
       }
@@ -2478,6 +2708,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Listo"
+          }
+        }
+      }
+    },
+    "Record the screen": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Graba la pantalla"
+          }
+        }
+      }
+    },
+    "Record the screen, or use OBS": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grabar la pantalla, o usar OBS"
+          }
+        }
+      }
+    },
+    "Recording": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grabación"
+          }
+        }
+      }
+    },
+    "Recording your screen": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grabando tu pantalla"
           }
         }
       }
@@ -2662,6 +2932,16 @@
         }
       }
     },
+    "Say “record the screen”": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Di “graba la pantalla”"
+          }
+        }
+      }
+    },
     "Schedule a meeting with Ana on Monday at 4": {
       "localizations": {
         "es": {
@@ -2718,6 +2998,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ver todo lo que puedo hacer"
+          }
+        }
+      }
+    },
+    "See the words of your songs?": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Ver la letra de tus canciones?"
           }
         }
       }
@@ -2858,6 +3148,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mostrar menos"
+          }
+        }
+      }
+    },
+    "Show the lyrics": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muéstrame la letra"
           }
         }
       }
@@ -3052,6 +3352,16 @@
         }
       }
     },
+    "The lyrics did not arrive.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La letra no llegó."
+          }
+        }
+      }
+    },
     "The model did not answer that.": {
       "localizations": {
         "es": {
@@ -3108,6 +3418,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "No hay texto copiado."
+          }
+        }
+      }
+    },
+    "There is no text there.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ahí no hay texto."
           }
         }
       }
@@ -3293,6 +3613,16 @@
       }
     },
     "Try Again": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reintentar"
+          }
+        }
+      }
+    },
+    "Try again": {
       "localizations": {
         "es": {
           "stringUnit": {
@@ -3612,6 +3942,16 @@
         }
       }
     },
+    "Words of the song": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Letra de la canción"
+          }
+        }
+      }
+    },
     "Work hours and awake Mac": {
       "localizations": {
         "es": {
@@ -3678,6 +4018,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Apareces disponible"
+          }
+        }
+      }
+    },
+    "You are live": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estás en vivo"
           }
         }
       }
@@ -3822,12 +4172,42 @@
         }
       }
     },
+    "Your screen": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu pantalla"
+          }
+        }
+      }
+    },
+    "Your screen and OBS": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu pantalla y OBS"
+          }
+        }
+      }
+    },
     "Your week starts here": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
             "value": "Tu semana empieza aquí"
+          }
+        }
+      }
+    },
+    "macOS asks what to record each time: a window, an app or a whole screen. The file has the sound of the Mac, not your microphone, and stays in Movies, Kaleido.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS pregunta cada vez qué grabar: una ventana, una app o toda la pantalla. El archivo lleva el sonido de la Mac, no tu micrófono, y se queda en Películas, Kaleido."
           }
         }
       }

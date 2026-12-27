@@ -169,6 +169,18 @@ private struct CollapsedIsland: View {
     @ViewBuilder private var status: some View {
         switch model.focus {
         case .agentNeedsYou: Text("An agent needs you").foregroundStyle(Palette.ember)
+        case .onAir:
+            Label {
+                if let start = model.recording.startedAt {
+                    Text(timerInterval: start...Date.distantFuture, countsDown: false)
+                } else if !hasHousing {
+                    Text(verbatim: "OBS")
+                }
+            } icon: {
+                Image(systemName: model.studio.state.isLive ? "dot.radiowaves.left.and.right" : "record.circle.fill").symbolEffect(.pulse)
+            }
+            .foregroundStyle(Palette.ember)
+            .accessibilityLabel(model.studio.state.isLive ? "Live" : "Recording")
         case .meeting: meeting
         case .call:
             if let call = model.calls.call {
@@ -240,6 +252,7 @@ private struct ExpandedIsland: View {
             if hasStrip {
                 NoticeStrip(model: model.notices, ask: hiddenAsk, open: model.island.show).transition(.blurReplace)
             }
+            if isOnAir { RecordingStrip(recording: model.recording, studio: model.studio).transition(.blurReplace) }
             if let call = model.calls.call { CallStrip(model: model.calls, call: call).transition(.blurReplace) }
             if hasShelf { ShelfStrip(model: model.shelf).transition(.blurReplace) }
             page
@@ -247,6 +260,7 @@ private struct ExpandedIsland: View {
                 .transition(PageTransition(forward: model.island.movesForward))
         }
         .animation(Motion.expand, value: hasStrip)
+        .animation(Motion.expand, value: isOnAir)
         .animation(Motion.expand, value: model.calls.call == nil)
         .animation(Motion.expand, value: hasShelf)
         .foregroundStyle(.white)
@@ -256,6 +270,7 @@ private struct ExpandedIsland: View {
     }
 
     private var hiddenAsk: AgentAsk? { model.island.tab == .agents ? nil : model.agents.asks.first }
+    private var isOnAir: Bool { model.recording.startedAt != nil || model.studio.isOnAir }
     private var hasShelf: Bool { model.shelf.isTargeted || !model.shelf.files.isEmpty }
     private var hasStrip: Bool { hiddenAsk != nil || !model.notices.all.isEmpty }
 
@@ -265,7 +280,7 @@ private struct ExpandedIsland: View {
             AssistantView(
                 model: model.assistant, agents: model.agents, clips: model.clips, mood: model.mood, gaze: model.island.gaze, namespace: namespace)
         case .day: DayView(model: model.day, week: model.week, name: model.presence.settings.name)
-        case .music: MusicView(model: model.music)
+        case .music: MusicView(model: model.music, lyrics: model.lyrics)
         case .timer: TimerView(model: model.timer)
         case .presence: PresenceView(model: model.presence)
         case .agents: AgentsView(model: model.agents)
