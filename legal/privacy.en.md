@@ -46,6 +46,7 @@ Your calendar, reminders, files, name, microphone audio and screen are never sen
 - The cover of a Spotify song is downloaded from the address Spotify gives.
 - A Spotify link, only when you paste it: Kaleido asks open.spotify.com for its title and its picture, and shows the picture from there. Spotify sees that address and your internet address, as any site does. The link, its title and the address of the picture are kept in your settings until you remove them.
 - Your Apple Music playlists and songs, only if you allow it: Kaleido asks the Music app inside your Mac, and keeps nothing.
+- The titles and addresses of your open tabs, only when you ask for a tab or a link, and only if you allow it: Kaleido compares them inside your Mac and keeps nothing. A link you ask for goes to your clipboard.
 - The picture of a YouTube video is downloaded from YouTube. To find it, Kaleido asks the browser for the address of the tab with that video, only if you allowed it, and keeps nothing.
 - Lyrics, only if you turn them on: when you open them, Kaleido sends the title, artist and length of that song to lrclib.net, a community collection. That site also sees your internet address, as any site does. Lyrics are kept in memory and forgotten when you quit.
 - If you connect OBS, Kaleido starts and stops its recording or stream and reads their state, inside your Mac. The password is stored in your Keychain. Going live waits for your yes.
