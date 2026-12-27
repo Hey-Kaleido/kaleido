@@ -1,6 +1,6 @@
 # Privacy
 
-Last updated: December 26, 2026.
+Last updated: December 27, 2026.
 
 Kaleido has no accounts, no servers and no analytics. We cannot see what you do with it, because nothing is sent to us.
 
@@ -29,6 +29,9 @@ Your calendar, reminders, files, name, microphone audio and screen are never sen
 - A weekly journal that stores what kind of thing you finished and when, never its content.
 - Your calendar and reminders, which Kaleido reads through macOS and does not copy anywhere else.
 - Your voice, which macOS transcribes on this Mac. No audio is saved.
+- Spoken answers, which the voices of your Mac read. Nothing is recorded.
+- Your clipboard history, only if you turn it on: up to 30 texts, in memory, erased when you quit. Texts marked as secret by a password manager are not read.
+- The files on the shelf: Kaleido remembers where they are until you quit and does not copy or read them.
 - The camera mirror, which is never recorded.
 - The activity of your coding agents and the names of their sessions, which reaches Kaleido through a private connection inside your Mac.
 - The conversation with a model, which lives in memory and is forgotten after ten minutes without questions or when you quit.
@@ -38,6 +41,7 @@ Your calendar, reminders, files, name, microphone audio and screen are never sen
 - The cover of a Spotify song is downloaded from the address Spotify gives.
 - macOS may download Apple's speech models for the languages in your Mac's settings.
 - A web search opens Google in your browser, a video search opens YouTube, and a place opens Apple Maps. Those services receive your search.
+- If you connect Discord, Kaleido reads who is in your current call and who is talking, and can mute you, deafen you or leave the call, through the Discord app on your Mac. To get that permission it exchanges a code with discord.com, using the application ID you entered. The permission is stored in your Keychain. Names of people in the call are shown and not saved.
 - Asking a coding agent opens it in your terminal with your question. From there its own terms apply.
 
 ## Permissions
@@ -46,7 +50,7 @@ Kaleido asks for each permission when you use its feature: calendar, reminders, 
 
 ## Erasing everything
 
-- Remove your keys in Settings, Assistant, and disconnect your agents in Settings, Agents.
+- Remove your keys in Settings, Assistant, disconnect your agents in Settings, Agents, and disconnect Discord in Settings, Calls.
 - Quit Kaleido and delete the folder "Kaleido" inside Library, Application Support.
 - Run "defaults delete com.heykaleido.mac" in Terminal to erase settings and journal.
 
