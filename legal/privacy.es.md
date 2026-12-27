@@ -44,6 +44,8 @@ Tu calendario, recordatorios, archivos, nombre, audio del micrófono y pantalla 
 ## Otras conexiones
 
 - La portada de una canción de Spotify se descarga de la dirección que da Spotify.
+- Un enlace de Spotify, solo cuando lo pegas: Kaleido le pide a open.spotify.com su título y su imagen, y muestra la imagen desde ahí. Spotify ve esa dirección y tu dirección de internet, como cualquier sitio. El enlace, su título y la dirección de la imagen se quedan en tus ajustes hasta que los quites.
+- Tus playlists y canciones de Apple Music, solo si lo permites: Kaleido se las pide a la app Música dentro de tu Mac, y no guarda nada.
 - La imagen de un video de YouTube se descarga de YouTube. Para encontrarla, Kaleido le pide al navegador la dirección de la pestaña con ese video, solo si lo permitiste, y no guarda nada.
 - Las letras, solo si las activas: al abrirlas, Kaleido envía el título, el artista y la duración de esa canción a lrclib.net, una colección comunitaria. Ese sitio también ve tu dirección de internet, como cualquier sitio. Las letras se quedan en memoria y se olvidan al salir.
 - Si conectas OBS, Kaleido inicia y detiene su grabación o transmisión y lee su estado, dentro de tu Mac. La contraseña se guarda en tu Llavero. Salir en vivo espera tu sí.
@@ -52,7 +54,7 @@ Tu calendario, recordatorios, archivos, nombre, audio del micrófono y pantalla 
 - El chat del canal de Twitch que escribes en Ajustes, solo mientras está en pantalla. Kaleido entra sin cuenta, así que Twitch recibe el nombre del canal y tu dirección de internet. No puede escribir. Los mensajes se quedan en memoria y se olvidan al cerrarlo.
 - AirDrop envía los archivos de la repisa solo cuando lo presionas y eliges quién los recibe.
 - macOS puede descargar los modelos de voz de Apple para los idiomas de los ajustes de tu Mac.
-- Una búsqueda web abre Google en tu navegador, una de video abre YouTube y un lugar abre Mapas de Apple. Esos servicios reciben tu búsqueda.
+- Una búsqueda web abre Google en tu navegador, una de video abre YouTube, un lugar abre Mapas de Apple y una de música abre Spotify o Apple Music. Esos servicios reciben tu búsqueda.
 - Si conectas Discord, Kaleido lee quién está en tu llamada actual y quién habla, y puede silenciarte, ensordecerte o salir de la llamada, a través de la app de Discord en tu Mac. Para obtener ese permiso intercambia un código con discord.com, con el ID de aplicación que escribiste. El permiso se guarda en tu Llavero. Los nombres de quienes están en la llamada se muestran y no se guardan.
 - Preguntar a un agente de programación lo abre en tu terminal con tu pregunta. Desde ahí aplican sus propios términos.
 

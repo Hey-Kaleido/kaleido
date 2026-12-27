@@ -29,6 +29,7 @@ Download the early preview for [Apple silicon](https://github.com/Hey-Kaleido/ka
 | `crates/kaleido-brain` | Optional answers: the user's Claude Code, the Claude API or any compatible server |
 | `crates/kaleido-discord` | Your Discord call, through the Discord app on the same computer |
 | `crates/kaleido-lyrics` | Optional lyrics from LRCLIB |
+| `crates/kaleido-music` | Titles and covers of public Spotify links |
 | `crates/kaleido-studio` | OBS on the same computer: record, go live and their state |
 | `crates/kaleido-chat` | The chat of a Twitch channel, to read without an account |
 | `crates/kaleido-voice` | The optional natural voice, on the computer |
