@@ -117,7 +117,7 @@ pub enum SystemTool {
     Battery,
     /// Say how much disk space is left.
     Storage,
-    /// Say how busy the processor and the memory are.
+    /// Say how busy the processor, the graphics and the memory are.
     Load,
 }
 

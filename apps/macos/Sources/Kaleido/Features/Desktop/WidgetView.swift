@@ -177,8 +177,9 @@ private struct LoadWidget: View {
 
     var body: some View {
         let memory = load.map { Double($0.used) / Double(max(1, $0.total)) }
-        VStack(spacing: 14) {
+        VStack(spacing: 10) {
             meter("Processor", load?.processor, Palette.mint)
+            if let graphics = load?.graphics { meter("Graphics", graphics, Palette.sun) }
             meter("Memory", memory, Palette.sky)
         }
         .animation(Motion.content, value: load)
@@ -186,9 +187,12 @@ private struct LoadWidget: View {
 
     private func meter(_ name: LocalizedStringKey, _ fraction: Double?, _ color: Color) -> some View {
         VStack(alignment: .leading, spacing: 5) {
-            Text(name).font(.callout.weight(.semibold)).foregroundStyle(color)
-            Text((fraction ?? 0).formatted(.percent.precision(.fractionLength(0)))).font(.title2.weight(.semibold)).monospacedDigit()
-                .contentTransition(.numericText()).opacity(fraction == nil ? 0.3 : 1)
+            HStack(alignment: .firstTextBaseline) {
+                Text(name).font(.callout.weight(.semibold)).foregroundStyle(color).lineLimit(1)
+                Spacer(minLength: 4)
+                Text((fraction ?? 0).formatted(.percent.precision(.fractionLength(0)))).font(.title3.weight(.semibold)).monospacedDigit()
+                    .contentTransition(.numericText()).opacity(fraction == nil ? 0.3 : 1)
+            }
             GeometryReader { space in
                 Capsule().fill(.white.opacity(0.15))
                     .overlay(alignment: .leading) { Capsule().fill(color).frame(width: space.size.width * min(1, fraction ?? 0)) }

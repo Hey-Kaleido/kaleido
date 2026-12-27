@@ -65,8 +65,8 @@ import Testing
 }
 
 @Test func theLoadIsMeasured() async throws {
-    guard case .load(let processor, let used, let total) = try await MacTools().run(.load) else { return #expect(Bool(false)) }
-    #expect((0...1).contains(processor) && used > 0 && used < total)
+    guard case .load(let processor, let graphics, let used, let total) = try await MacTools().run(.load) else { return #expect(Bool(false)) }
+    #expect((0...1).contains(processor) && (0...1).contains(graphics ?? 0) && used > 0 && used < total)
 }
 
 @Test func aVoiceExistsForTheUsersLanguage() { #expect(!SystemVoiceOutput().voices.isEmpty) }

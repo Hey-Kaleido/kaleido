@@ -91,7 +91,7 @@ fn microphone_calls_and_clips() {
     for phrase in ["¿qué copié?", "historial del portapapeles", "what did I copy?", "show my clipboard history"] {
         assert_eq!(interpret(phrase, &now()), Command::ShowClips, "{phrase}");
     }
-    for phrase in ["¿cómo va el procesador?", "how much memory am I using"] {
+    for phrase in ["¿cómo va el procesador?", "how much memory am I using", "¿cómo va la gpu?", "how is the graphics card doing?"] {
         assert_eq!(interpret(phrase, &now()), Command::System { tool: SystemTool::Load }, "{phrase}");
     }
     assert_eq!(interpret("silencia la mac", &now()), Command::System { tool: SystemTool::Mute { on: true } });

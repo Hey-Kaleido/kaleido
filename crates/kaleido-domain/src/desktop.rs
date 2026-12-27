@@ -16,7 +16,7 @@ pub enum WidgetKind {
     Music,
     /// The focus timer.
     Focus,
-    /// Processor and memory.
+    /// Processor, graphics and memory.
     Load,
     /// What got done this week.
     Week,

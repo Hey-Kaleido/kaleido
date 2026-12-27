@@ -490,9 +490,12 @@ final class AssistantModel {
         case .choices(let apps):
             choices = apps
             return Feedback(text: "")
-        case .load(let processor, let used, let total):
-            let share = processor.formatted(.percent.precision(.fractionLength(0))), style = ByteCountFormatStyle(style: .memory)
-            return Feedback(text: String(localized: "Processor at \(share). Memory: \(used.formatted(style)) of \(total.formatted(style))."))
+        case .load(let processor, let graphics, let used, let total):
+            let percent = FloatingPointFormatStyle<Double>.Percent().precision(.fractionLength(0)), style = ByteCountFormatStyle(style: .memory)
+            let share = processor.formatted(percent)
+            let text = String(localized: "Processor at \(share). Memory: \(used.formatted(style)) of \(total.formatted(style)).")
+            guard let graphics else { return Feedback(text: text) }
+            return Feedback(text: text + " " + String(localized: "Graphics at \(graphics.formatted(percent))."))
         case .battery(let percent, let isCharging):
             return Feedback(text: isCharging ? String(localized: "Battery at \(percent)%, charging.") : String(localized: "Battery at \(percent)%."))
         case .noBattery: return Feedback(text: String(localized: "This Mac has no battery."))

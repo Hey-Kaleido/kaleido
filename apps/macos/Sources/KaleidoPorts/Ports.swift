@@ -192,8 +192,8 @@ public enum ToolOutcome: Sendable, Equatable {
     case noBattery
     /// Free and total disk space in bytes.
     case storage(free: Int64, total: Int64)
-    /// Processor use from 0 to 1, and memory in bytes.
-    case load(processor: Double, usedMemory: Int64, totalMemory: Int64)
+    /// Processor and graphics use from 0 to 1, and memory in bytes. Graphics are nil when the system does not tell.
+    case load(processor: Double, graphics: Double?, usedMemory: Int64, totalMemory: Int64)
     /// This text was copied.
     case copied(String)
     /// The user changed their mind.

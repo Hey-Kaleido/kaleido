@@ -116,7 +116,7 @@ pub const TOOLS: &[Tool] = &[
     tool("CLIPS", "see what was copied lately", &[]),
     tool("BATTERY", "know how much battery is left", &[]),
     tool("STORAGE", "know how much disk space is left", &[]),
-    tool("LOAD", "know how busy the processor and memory are", &[]),
+    tool("LOAD", "know how busy the processor, graphics and memory are", &[]),
     tool("AWAKE", "keep the computer awake", &[param("minutes", ParamKind::Minutes)]),
     tool("LET_SLEEP", "let the computer sleep again", &[]),
 ];

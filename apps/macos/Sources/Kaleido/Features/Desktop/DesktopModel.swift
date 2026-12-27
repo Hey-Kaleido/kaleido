@@ -6,10 +6,12 @@ import Observation
 /// Widgets and wallpaper. The choices live in the settings; the rules, in the core.
 @Observable
 final class DesktopModel {
-    /// Processor from 0 to 1, and memory in bytes.
+    /// Processor and graphics from 0 to 1, and memory in bytes.
     struct Load: Equatable {
         /// Processor use from 0 to 1.
         var processor: Double
+        /// Graphics use from 0 to 1; nil when the system does not tell.
+        var graphics: Double?
         /// Memory in use.
         var used: Int64
         /// Memory of this Mac.
@@ -67,8 +69,8 @@ final class DesktopModel {
         defer { ticks += 1 }
         guard ticks % Self.loadSeconds == 0 else { return }
         Task {
-            guard case .load(let processor, let used, let total) = try? await tools.run(.load) else { return }
-            load = Load(processor: processor, used: used, total: total)
+            guard case .load(let processor, let graphics, let used, let total) = try? await tools.run(.load) else { return }
+            load = Load(processor: processor, graphics: graphics, used: used, total: total)
         }
     }
 
