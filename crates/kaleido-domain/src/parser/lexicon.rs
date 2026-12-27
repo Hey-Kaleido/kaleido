@@ -216,15 +216,17 @@ struct About {
     draft: bool,
 }
 
-/// A language Kaleido understands and speaks.
+/// A language of the interface.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Language {
-    /// Two letters, such as "es".
+    /// Its code, such as "es" or "zh-Hans".
     pub code: String,
     /// Its own name for itself.
     pub name: String,
     /// Whether nobody who speaks it has read it yet.
     pub is_draft: bool,
+    /// Whether requests can be written in it.
+    pub has_commands: bool,
 }
 
 /// Names of things, longest first so that "app store" wins over "store".
@@ -259,7 +261,7 @@ impl<T: Copy> Named<T> {
 /// Every language together. A request for the computer is understood in any of them.
 pub(crate) struct Lexicon {
     /// In the order they are tried.
-    pub(super) languages: Vec<(Language, Grammar)>,
+    pub(super) grammars: Vec<Grammar>,
     pub(super) requests: Requests,
     pub(super) math: Math,
     pub(super) units: Units,
@@ -276,16 +278,18 @@ static ELISIONS: LazyLock<Vec<String>> = LazyLock::new(|| {
     struct Only {
         elisions: Vec<String>,
     }
-    let read = |(code, _, commands): &(&str, &str, &str)| toml::from_str::<Only>(commands).unwrap_or_else(|error| panic!("{code}: {error}")).elisions;
-    PACKS.iter().flat_map(read).collect()
+    let read = |(code, _, commands): &(&str, &str, Option<&str>)| {
+        commands.map(|commands| toml::from_str::<Only>(commands).unwrap_or_else(|error| panic!("{code}: {error}")).elisions)
+    };
+    PACKS.iter().filter_map(read).flatten().collect()
 });
 
 static LEXICON: LazyLock<Lexicon> = LazyLock::new(|| {
-    let mut languages: Vec<_> = PACKS.iter().map(|(code, about, commands)| read(code, about, commands)).collect();
-    languages.sort_by_key(|(rank, _, _)| *rank);
-    let languages: Vec<_> = languages.into_iter().map(|(_, language, grammar)| (language, grammar)).collect();
-    let grammars = || languages.iter().map(|(_, grammar)| grammar);
-    let (_, first) = &languages[0];
+    let mut ranked: Vec<_> = PACKS.iter().filter_map(|(code, about, commands)| Some((read_about(code, about).rank, read_commands(code, (*commands)?)))).collect();
+    ranked.sort_by_key(|(rank, _)| *rank);
+    let all: Vec<_> = ranked.into_iter().map(|(_, grammar)| grammar).collect();
+    let grammars = || all.iter();
+    let first = &all[0];
     let (mut requests, mut math, mut units, mut around_apps) =
         (first.requests.clone(), first.math.clone(), first.units.clone(), first.apps.around.clone());
     for grammar in grammars().skip(1) {
@@ -304,16 +308,19 @@ static LEXICON: LazyLock<Lexicon> = LazyLock::new(|| {
         widgets: Named::new(grammars().map(|grammar| &grammar.widgets)),
         places: Named::new(grammars().map(|grammar| &grammar.places)),
         roles: Named::new(grammars().map(|grammar| &grammar.apps.roles)),
-        languages,
+        grammars: all,
     }
 });
 
 /// The files are part of the program, so a mistake in them is a mistake in the program and the tests find it.
-fn read(code: &str, about: &str, commands: &str) -> (u32, Language, Grammar) {
-    let about: About = toml::from_str(about).unwrap_or_else(|error| panic!("{code}/language.toml: {error}"));
+fn read_about(code: &str, about: &str) -> About {
+    toml::from_str(about).unwrap_or_else(|error| panic!("{code}/language.toml: {error}"))
+}
+
+fn read_commands(code: &str, commands: &str) -> Grammar {
     let mut grammar: Grammar = toml::from_str(commands).unwrap_or_else(|error| panic!("{code}/commands.toml: {error}"));
     grammar.normalize();
-    (about.rank, Language { code: code.into(), name: about.name, is_draft: about.draft }, grammar)
+    grammar
 }
 
 impl Grammar {
@@ -350,7 +357,13 @@ pub(super) fn elided(word: &str) -> Option<(&str, &str)> {
     (tail.starts_with(char::is_alphanumeric) && ELISIONS.iter().any(|elision| head.eq_ignore_ascii_case(elision))).then(|| word.split_at(word.len() - tail.len()))
 }
 
-/// Languages Kaleido understands and speaks, in the order they are tried.
+/// Languages of the interface by rank, which is also the order in which their commands are tried.
 pub fn languages() -> Vec<Language> {
-    lexicon().languages.iter().map(|(language, _)| language.clone()).collect()
+    let read = |(code, about, commands): &(&str, &str, Option<&str>)| {
+        let about = read_about(code, about);
+        (about.rank, Language { code: (*code).into(), name: about.name, is_draft: about.draft, has_commands: commands.is_some() })
+    };
+    let mut all: Vec<_> = PACKS.iter().map(read).collect();
+    all.sort_by_key(|(rank, _)| *rank);
+    all.into_iter().map(|(_, language)| language).collect()
 }
