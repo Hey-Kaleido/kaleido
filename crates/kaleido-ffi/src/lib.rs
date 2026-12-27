@@ -271,6 +271,11 @@ impl KaleidoCore {
         self.lock().record_call(call);
     }
 
+    /// Tells whether a file is being downloaded.
+    pub fn set_downloading(&self, downloading: bool) {
+        self.lock().set_downloading(downloading);
+    }
+
     /// Stores whether the screen is being recorded or shown live.
     pub fn set_on_air(&self, on_air: bool) {
         self.lock().set_on_air(on_air);
@@ -335,4 +340,10 @@ pub fn find_call_link(fields: Vec<String>) -> Option<String> {
 #[uniffi::export]
 pub fn match_app(wanted: String, role: Option<AppRole>, apps: Vec<Vec<String>>) -> AppMatch {
     kaleido_domain::match_app(&wanted, role, &apps)
+}
+
+/// Name to show for a file a browser is still writing. None when it has none yet.
+#[uniffi::export]
+pub fn download_name(file: &str) -> Option<String> {
+    kaleido_domain::download_name(file).map(Into::into)
 }

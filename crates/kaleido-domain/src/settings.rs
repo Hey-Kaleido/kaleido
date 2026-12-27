@@ -129,6 +129,8 @@ pub struct Settings {
     pub awake_shortcut: bool,
     /// Whether the microphone shortcut works.
     pub microphone_shortcut: bool,
+    /// Show the progress of downloads.
+    pub shows_downloads: bool,
     /// Look for new versions once a day. Off until the user asks.
     pub checks_updates: bool,
     /// Whether holding the right option key listens too.
@@ -178,6 +180,7 @@ impl Default for Settings {
             extend_minutes: 15,
             awake_shortcut: true,
             microphone_shortcut: true,
+            shows_downloads: true,
             checks_updates: false,
             talk_with_right_option: false,
             brain: BrainSettings::default(),

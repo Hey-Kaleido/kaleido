@@ -19,6 +19,7 @@ pub struct Engine<P> {
     clips: Clips,
     call: Option<Call>,
     on_air: bool,
+    downloading: bool,
 }
 
 impl<P: Clock + SleepGuard + PresenceKeeper + RunningApps + SettingsStore + JournalStore> Engine<P> {
@@ -42,6 +43,7 @@ impl<P: Clock + SleepGuard + PresenceKeeper + RunningApps + SettingsStore + Jour
             clips: Clips::default(),
             call: None,
             on_air: false,
+            downloading: false,
         };
         engine.evaluate();
         engine
@@ -152,6 +154,11 @@ impl<P: Clock + SleepGuard + PresenceKeeper + RunningApps + SettingsStore + Jour
     /// Stores the call the user is in; none outside a call.
     pub fn record_call(&mut self, call: Option<Call>) {
         self.call = call;
+    }
+
+    /// Tells whether a file is being downloaded.
+    pub fn set_downloading(&mut self, downloading: bool) {
+        self.downloading = downloading;
     }
 
     /// Stores whether the screen is being recorded or shown live.
@@ -283,6 +290,7 @@ impl<P: Clock + SleepGuard + PresenceKeeper + RunningApps + SettingsStore + Jour
         let inputs = PillInputs {
             next_event_start: self.next_meeting().map(|meeting| meeting.start),
             on_air: self.on_air,
+            downloading: self.downloading,
             in_call: self.call.is_some(),
             music_playing: self.media.as_ref().is_some_and(|media| media.reading.is_playing),
             awake: self.state.is_awake(),

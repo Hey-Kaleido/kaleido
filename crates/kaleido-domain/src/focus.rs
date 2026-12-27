@@ -12,6 +12,8 @@ pub struct PillInputs {
     pub on_air: bool,
     /// Whether the user is in a voice call.
     pub in_call: bool,
+    /// Whether a file is being downloaded.
+    pub downloading: bool,
     /// Whether music is playing.
     pub music_playing: bool,
     /// Whether the computer is kept awake.
@@ -37,6 +39,8 @@ pub enum PillFocus {
     Call,
     /// A timer is on.
     Timer,
+    /// A file is being downloaded.
+    Downloading,
     /// Music is playing.
     Music,
     /// Agents are working.
@@ -60,6 +64,8 @@ pub fn pill_focus(inputs: PillInputs, now: Timestamp) -> PillFocus {
         _ if near => PillFocus::Meeting,
         PillInputs { in_call: true, .. } => PillFocus::Call,
         PillInputs { timer_on: true, .. } => PillFocus::Timer,
+        // It ends soon, and the music will still be there.
+        PillInputs { downloading: true, .. } => PillFocus::Downloading,
         PillInputs { music_playing: true, .. } => PillFocus::Music,
         PillInputs { agents_working: true, .. } => PillFocus::AgentsWorking,
         PillInputs { awake: true, .. } => PillFocus::Awake,

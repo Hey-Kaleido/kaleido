@@ -29,6 +29,8 @@ pub mod journal;
 pub mod lyrics;
 /// What is playing.
 pub mod media;
+/// Files a browser is still writing.
+pub mod downloads;
 /// Volume of each app.
 pub mod mixer;
 /// News kept until dismissed.
@@ -59,6 +61,7 @@ pub use chat::{ChatEvent, ChatLog, ChatMessage, chat_channel};
 pub use clips::{Clip, Clips};
 pub use command::{Command, MissingDetail, MusicAction, Repeat, When};
 pub use desktop::{Wallpaper, WallpaperMoment, Widget, WidgetKind, move_widget, wallpaper_moves, with_widget};
+pub use downloads::download_name;
 pub use focus::{PillFocus, PillInputs, pill_focus};
 pub use journal::{DayMosaic, Journal, PieceKind};
 pub use lyrics::{LyricLine, Lyrics, SongQuery};
