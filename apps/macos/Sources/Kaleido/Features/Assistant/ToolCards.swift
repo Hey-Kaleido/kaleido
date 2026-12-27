@@ -163,6 +163,12 @@ struct Ability {
             symbol: "bubble.left.and.text.bubble.right", color: Palette.ember, name: String(localized: "Chat of your Twitch stream"),
             example: String(localized: "Show the Twitch chat")),
         Ability(
+            symbol: "switch.2", color: Palette.sky, name: String(localized: "Quick controls and Wi-Fi"),
+            example: String(localized: "Turn off the Wi-Fi")),
+        Ability(
+            symbol: "macwindow.on.rectangle", color: Palette.blush, name: String(localized: "Widgets and wallpaper"),
+            example: String(localized: "Add the clock widget")),
+        Ability(
             symbol: "paintpalette", color: Palette.sky, name: String(localized: "Color of the island"),
             example: String(localized: "Use the ocean theme")),
         Ability(

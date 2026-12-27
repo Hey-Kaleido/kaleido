@@ -12,6 +12,8 @@ struct IslandView: View {
     let escape: () -> Void
     @Namespace private var namespace
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.openSettings) private var openSettings
+    @AppStorage(SettingsPage.key) private var settingsPage = SettingsPage.general
 
     private var island: IslandModel { model.island }
     private var talksHere: Bool { model.assistant.isListening && !model.assistant.isApart }
@@ -43,6 +45,13 @@ struct IslandView: View {
         .environment(\.colorScheme, .dark)
         .tick(on: island.isExpanded)
         .onExitCommand(perform: escape)
+        .onChange(of: island.requestedSettings) { _, page in
+            guard let page else { return }
+            settingsPage = page
+            island.requestedSettings = nil
+            NSApp.activate()
+            openSettings()
+        }
     }
 
     private var surface: some View {
@@ -284,7 +293,7 @@ private struct ExpandedIsland: View {
         case .day: DayView(model: model.day, week: model.week, name: model.presence.settings.name)
         case .music: MusicView(model: model.music, lyrics: model.lyrics, mixer: model.mixer)
         case .timer: TimerView(model: model.timer)
-        case .presence: PresenceView(model: model.presence)
+        case .presence: PresenceView(model: model.presence, controls: model.controls)
         case .agents: AgentsView(model: model.agents)
         }
     }

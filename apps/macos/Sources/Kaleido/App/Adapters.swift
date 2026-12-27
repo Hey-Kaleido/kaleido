@@ -15,6 +15,12 @@ struct Adapters {
     let voice: any VoiceInput
     /// The voice that answers.
     let speech: any VoiceOutput
+    /// The natural voice the user may download.
+    let voicePack: any VoicePack
+    /// Switches of this Mac.
+    let controls: any SystemControls
+    /// Requests for macOS.
+    let tools: any SystemTools
     /// What the user copies.
     let clipboard: any ClipboardSource
     /// Films the screen.
@@ -33,8 +39,10 @@ struct Adapters {
         #if DEBUG
             if Sandbox.isOn { return Sandbox.adapters }
         #endif
+        let speech = NaturalVoiceOutput(system: SystemVoiceOutput())
         return Adapters(
-            storage: .standard, agenda: EventKitAgenda(), player: SystemMusicPlayer(), voice: LocalVoiceInput(), speech: SystemVoiceOutput(),
+            storage: .standard, agenda: EventKitAgenda(), player: SystemMusicPlayer(), voice: LocalVoiceInput(), speech: speech,
+            voicePack: speech, controls: MacControls(), tools: MacTools(),
             clipboard: PasteboardWatcher(), recorder: SystemScreenRecorder(), lyrics: findLyrics(media:), mixer: SystemSoundMixer(),
             chat: { try await readTwitchChat(channel: $0, listener: $1) }, secrets: KeychainStore())
     }

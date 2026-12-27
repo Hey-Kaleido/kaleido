@@ -1,6 +1,7 @@
 #if DEBUG
     import AppKit
     import KaleidoCore
+    import KaleidoInfrastructure
     import KaleidoPorts
     import SwiftUI
     import Synchronization
@@ -19,8 +20,10 @@
 
         /// Invented calendar, music and voice, with storage that starts clean.
         static var adapters: Adapters {
-            Adapters(
-                storage: storage(), agenda: SampleAgenda(), player: player, voice: SampleVoice(), speech: SampleSpeech(),
+            let speech = SampleSpeech()
+            return Adapters(
+                storage: storage(), agenda: SampleAgenda(), player: player, voice: SampleVoice(), speech: speech,
+                voicePack: speech, controls: SampleControls(), tools: MacTools(),
                 clipboard: SampleClipboard(), recorder: SampleRecorder(), lyrics: { _ in sampleLyrics },
                 mixer: SampleMixer(), chat: { SampleChat(listener: $1) }, secrets: SampleSecrets())
         }
@@ -186,7 +189,9 @@
     }
 
     /// Pretends to talk, in silence.
-    final class SampleSpeech: VoiceOutput {
+    final class SampleSpeech: VoiceOutput, VoicePack {
+        private(set) var isInstalled = false
+        let size: Int64 = 268_000_000
         let voices = [VoiceChoice(id: "sample", name: "Paulina", language: "es-MX")]
         let isMuted = false
         private var wait: Task<Void, Never>?
@@ -196,6 +201,15 @@
             await wait?.value
         }
         func stop() { wait?.cancel() }
+        func install(progress: @escaping @MainActor (Double) -> Void) async throws { isInstalled = true }
+        func remove() throws { isInstalled = false }
+    }
+
+    /// Switches that move nothing.
+    final class SampleControls: SystemControls {
+        private var state = ControlState(volume: 0.6, isMicrophoneMuted: false, isWiFiOn: true, isDark: true)
+        func read() -> ControlState { state }
+        func set(volume: Double) { state.volume = volume }
     }
 
     /// Invented texts, one per second.

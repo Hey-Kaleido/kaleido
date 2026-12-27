@@ -19,6 +19,8 @@ final class IslandModel {
     var notchWidth: CGFloat = 0
     /// Height of the menu bar.
     var barHeight: CGFloat = 30
+    /// Settings page to open; the view clears it.
+    var requestedSettings: SettingsPage?
     /// Page on screen.
     private(set) var tab = IslandTab.assistant
     /// True when the last page change moved to a later page.

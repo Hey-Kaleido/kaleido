@@ -219,6 +219,16 @@
         }
       }
     },
+    "Add the clock widget": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pon el widget del reloj"
+          }
+        }
+      }
+    },
     "API key": {
       "localizations": {
         "es": {
@@ -689,6 +699,9 @@
         }
       }
     },
+    "Bluetooth": {
+      "shouldTranslate": false
+    },
     "Calculate and convert": {
       "localizations": {
         "es": {
@@ -909,6 +922,16 @@
         }
       }
     },
+    "Clock": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reloj"
+          }
+        }
+      }
+    },
     "Collapsed": {
       "localizations": {
         "es": {
@@ -1119,6 +1142,16 @@
         }
       }
     },
+    "Dark mode": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modo oscuro"
+          }
+        }
+      }
+    },
     "Dark mode, screen and screenshots": {
       "localizations": {
         "es": {
@@ -1149,12 +1182,32 @@
         }
       }
     },
+    "Delete": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eliminar"
+          }
+        }
+      }
+    },
     "Deny": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
             "value": "Rechazar"
+          }
+        }
+      }
+    },
+    "Desktop": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escritorio"
           }
         }
       }
@@ -1305,6 +1358,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Listo."
+          }
+        }
+      }
+    },
+    "Download (%@)": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Descargar (%@)"
+          }
+        }
+      }
+    },
+    "Drag them anywhere on the desktop. They use the color of the island.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arrástralos a cualquier parte del escritorio. Usan el color de la isla."
           }
         }
       }
@@ -1819,6 +1892,16 @@
         }
       }
     },
+    "Its license forbids some uses, such as imitating someone to deceive.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Su licencia prohíbe algunos usos, como imitar a alguien para engañar."
+          }
+        }
+      }
+    },
     "Join": {
       "localizations": {
         "es": {
@@ -1855,6 +1938,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kaleido no puede escuchar a tus agentes. Cierra cualquier otra copia de la app."
+          }
+        }
+      }
+    },
+    "Kaleido cannot show that file.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kaleido no puede mostrar ese archivo."
           }
         }
       }
@@ -1989,6 +2082,16 @@
         }
       }
     },
+    "Lights": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Luces"
+          }
+        }
+      }
+    },
     "Listen to a sample": {
       "localizations": {
         "es": {
@@ -2059,6 +2162,26 @@
         }
       }
     },
+    "Memory": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Memoria"
+          }
+        }
+      }
+    },
+    "Microphone": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Micrófono"
+          }
+        }
+      }
+    },
     "Microphone and Discord calls": {
       "localizations": {
         "es": {
@@ -2105,6 +2228,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mover el puntero después de"
+          }
+        }
+      }
+    },
+    "Movement stops when windows cover it, in Low Power Mode and with Reduce Motion. The wallpaper you have in macOS is not changed.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El movimiento se detiene cuando las ventanas lo tapan, en el modo de bajo consumo y con Reducir movimiento. El fondo que tienes en macOS no cambia."
           }
         }
       }
@@ -2185,6 +2318,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nombre, piezas y atajos"
+          }
+        }
+      }
+    },
+    "Natural %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Natural %@"
+          }
+        }
+      }
+    },
+    "Natural voice": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voz natural"
           }
         }
       }
@@ -2405,6 +2558,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "No se está grabando nada."
+          }
+        }
+      }
+    },
+    "Nothing left for today.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No queda nada para hoy."
           }
         }
       }
@@ -2729,6 +2892,16 @@
         }
       }
     },
+    "Picture or video": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Imagen o video"
+          }
+        }
+      }
+    },
     "Pieces on the island": {
       "localizations": {
         "es": {
@@ -2829,6 +3002,26 @@
         }
       }
     },
+    "Processor": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Procesador"
+          }
+        }
+      }
+    },
+    "Processor and memory": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Procesador y memoria"
+          }
+        }
+      }
+    },
     "Processor at %@. Memory: %@ of %@.": {
       "localizations": {
         "en": {
@@ -2851,6 +3044,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Public Client"
+          }
+        }
+      }
+    },
+    "Quick controls and Wi-Fi": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Controles rápidos y Wi-Fi"
           }
         }
       }
@@ -3035,6 +3238,16 @@
         }
       }
     },
+    "Remove from the Desktop": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quitar del escritorio"
+          }
+        }
+      }
+    },
     "Resume": {
       "localizations": {
         "es": {
@@ -3121,6 +3334,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Agenda junta con Ana el lunes a las 4"
+          }
+        }
+      }
+    },
+    "Screen off": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apagar pantalla"
+          }
+        }
+      }
+    },
+    "Screenshot": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Captura"
           }
         }
       }
@@ -3365,6 +3598,16 @@
         }
       }
     },
+    "Speaks on your Mac, without the internet. It stays silent in calls, during your events and when the sound is off.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Habla en tu Mac, sin internet. Guarda silencio en llamadas, durante tus eventos y cuando el sonido está apagado."
+          }
+        }
+      }
+    },
     "Speed": {
       "localizations": {
         "es": {
@@ -3435,6 +3678,16 @@
         }
       }
     },
+    "Supertonic 2, by Supertone. English, Spanish, French, Portuguese and Korean.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supertonic 2, de Supertone. Español, inglés, francés, portugués y coreano."
+          }
+        }
+      }
+    },
     "Support Kaleido": {
       "localizations": {
         "es": {
@@ -3491,6 +3744,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Eso no es un canal de Twitch."
+          }
+        }
+      }
+    },
+    "The download arrived damaged. Try again.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La descarga llegó dañada. Inténtalo otra vez."
           }
         }
       }
@@ -3575,6 +3838,16 @@
         }
       }
     },
+    "The one in macOS": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El de macOS"
+          }
+        }
+      }
+    },
     "The player did not respond.": {
       "localizations": {
         "es": {
@@ -3615,6 +3888,26 @@
         }
       }
     },
+    "The voice could not be downloaded. Check your connection and try again.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo descargar la voz. Revisa tu conexión e inténtalo otra vez."
+          }
+        }
+      }
+    },
+    "The voice could not be saved or erased. Check the free space.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo guardar o borrar la voz. Revisa el espacio libre."
+          }
+        }
+      }
+    },
     "There is no copied text.": {
       "localizations": {
         "es": {
@@ -3631,6 +3924,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ahí no hay texto."
+          }
+        }
+      }
+    },
+    "These speakers have their own volume control.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estas bocinas tienen su propio control de volumen."
           }
         }
       }
@@ -3835,6 +4138,16 @@
         }
       }
     },
+    "Turn off the Wi-Fi": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apaga el wifi"
+          }
+        }
+      }
+    },
     "Turn on and off with ⌃⌥⌘A": {
       "localizations": {
         "es": {
@@ -3965,16 +4278,6 @@
         }
       }
     },
-    "Uses the voices of your Mac, without the internet. It stays silent in calls, during your events and when the sound is off.": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Usa las voces de tu Mac, sin internet. Guarda silencio en llamadas, durante tus eventos y cuando el sonido está apagado."
-          }
-        }
-      }
-    },
     "Uses your plan and its limits. It also works with “claude setup-token”: save the token in your shell profile as CLAUDE_CODE_OAUTH_TOKEN. Kaleido never sees it.": {
       "localizations": {
         "es": {
@@ -4041,6 +4344,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Te espera en la terminal"
+          }
+        }
+      }
+    },
+    "Wallpaper": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fondo de pantalla"
           }
         }
       }
@@ -4191,6 +4504,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Quién responde, y cómo"
+          }
+        }
+      }
+    },
+    "Wi-Fi": {
+      "shouldTranslate": false
+    },
+    "Widgets": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Widgets"
+          }
+        }
+      }
+    },
+    "Widgets and wallpaper": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Widgets y fondo de pantalla"
           }
         }
       }
@@ -4461,6 +4797,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tu pantalla, OBS y Twitch"
+          }
+        }
+      }
+    },
+    "Your week": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu semana"
           }
         }
       }

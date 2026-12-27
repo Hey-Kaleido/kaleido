@@ -50,6 +50,10 @@ final class AssistantModel {
     @ObservationIgnored var onShowLyrics: () -> Void = {}
     /// Called when the user asks for the volume of each app.
     @ObservationIgnored var onShowMixer: () -> Void = {}
+    /// Called when the user asks for the quick controls.
+    @ObservationIgnored var onShowControls: () -> Void = {}
+    /// Called when the user asks to choose widgets or a wallpaper.
+    @ObservationIgnored var onShowDesktop: () -> Void = {}
     /// Called with the words once the user has finished talking.
     @ObservationIgnored var onHeard: () -> Void = {}
 
@@ -67,6 +71,7 @@ final class AssistantModel {
     @ObservationIgnored private let recording: RecordingModel
     @ObservationIgnored private let studio: StudioModel
     @ObservationIgnored private let mixer: MixerModel
+    @ObservationIgnored private let desktop: DesktopModel
     @ObservationIgnored private let chat: ChatModel
     @ObservationIgnored private var isSpoken = false
     @ObservationIgnored private var thought = 0
@@ -83,7 +88,7 @@ final class AssistantModel {
     init(
         core: KaleidoCore, presence: PresenceModel, day: DayModel, music: MusicModel, timer: TimerModel, brain: BrainModel, tools: any SystemTools,
         copied: @escaping () -> String?, voice: any VoiceInput, speech: SpeechModel, calls: CallModel, recording: RecordingModel, studio: StudioModel,
-        mixer: MixerModel, chat: ChatModel
+        mixer: MixerModel, desktop: DesktopModel, chat: ChatModel
     ) {
         self.core = core
         self.presence = presence
@@ -99,6 +104,7 @@ final class AssistantModel {
         self.recording = recording
         self.studio = studio
         self.mixer = mixer
+        self.desktop = desktop
         self.chat = chat
     }
 
@@ -411,6 +417,15 @@ final class AssistantModel {
             return Feedback(text: String(localized: "Done."))
         case .showMixer:
             onShowMixer()
+            return Feedback(text: "")
+        case .showControls:
+            onShowControls()
+            return Feedback(text: "")
+        case .setWidget(let kind, let on):
+            desktop.set(kind, on: on)
+            return Feedback(text: String(localized: "Done."))
+        case .showDesktop:
+            onShowDesktop()
             return Feedback(text: "")
         case .showChat(let on): return chat.show(on).map { Feedback(text: $0, isProblem: true) } ?? Feedback(text: "")
         case .setTheme(let theme):

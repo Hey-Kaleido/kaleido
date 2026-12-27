@@ -32,6 +32,10 @@ final class AppModel {
     let studio: StudioModel
     /// Volume of each app.
     let mixer: MixerModel
+    /// Volume, Wi-Fi and other switches.
+    let controls: ControlsModel
+    /// Widgets and wallpaper.
+    let desktop: DesktopModel
     /// Chat of the user's stream.
     let chat: ChatModel
     /// Texts copied lately.
@@ -54,6 +58,8 @@ final class AppModel {
     @ObservationIgnored var onAttention: () -> Void = {}
     /// Closes the island if the user is not using it.
     @ObservationIgnored var onRelax: () -> Void = {}
+    /// Called about once per second, after every feature is up to date.
+    @ObservationIgnored var onTick: () -> Void = {}
     @ObservationIgnored private var tasks: [Task<Void, Never>] = []
     @ObservationIgnored private var awakeKey: GlobalHotkey?
 
@@ -69,17 +75,19 @@ final class AppModel {
         lyrics = LyricsModel(presence: presence, search: adapters.lyrics)
         timer = TimerModel(core: core)
         brain = BrainModel(core: core, presence: presence, secrets: adapters.secrets)
-        speech = SpeechModel(core: core, presence: presence, music: music, output: adapters.speech)
+        speech = SpeechModel(core: core, presence: presence, music: music, output: adapters.speech, pack: adapters.voicePack)
         calls = CallModel(core: core, presence: presence, secrets: adapters.secrets)
         recording = RecordingModel(recorder: adapters.recorder)
         studio = StudioModel(presence: presence, secrets: adapters.secrets)
         mixer = MixerModel(mixer: adapters.mixer)
+        controls = ControlsModel(controls: adapters.controls, tools: adapters.tools)
+        desktop = DesktopModel(presence: presence, tools: adapters.tools)
         chat = ChatModel(presence: presence, read: adapters.chat)
         clips = ClipsModel(core: core, presence: presence, source: adapters.clipboard)
         assistant = AssistantModel(
-            core: core, presence: presence, day: day, music: music, timer: timer, brain: brain, tools: MacTools(),
+            core: core, presence: presence, day: day, music: music, timer: timer, brain: brain, tools: adapters.tools,
             copied: { NSPasteboard.general.string(forType: .string) }, voice: adapters.voice, speech: speech,
-            calls: calls, recording: recording, studio: studio, mixer: mixer, chat: chat)
+            calls: calls, recording: recording, studio: studio, mixer: mixer, desktop: desktop, chat: chat)
         connect()
         tasks = [
             Task { [weak self] in
@@ -140,6 +148,8 @@ final class AppModel {
             self?.mixer.isOpen = true
             self?.island.show(.music)
         }
+        assistant.onShowControls = { [weak self] in self?.island.show(.presence) }
+        assistant.onShowDesktop = { [weak self] in self?.island.requestedSettings = .desktop }
         // A finished recording waits on the island, ready to be dragged somewhere.
         recording.onFile = { [weak self] file in
             self?.shelf.add([file])
@@ -206,6 +216,9 @@ final class AppModel {
         studio.tick()
         chat.tick(isLive: studio.state.isLive)
         mixer.tick()
+        controls.tick()
+        desktop.tick()
+        onTick()
         lyrics.follow(music.media)
         core.setOnAir(onAir: recording.startedAt != nil || studio.state.isRecording || studio.state.isLive)
         greet()

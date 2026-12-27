@@ -50,7 +50,10 @@ private actor FakeTools: SystemTools {
     }
 }
 
-private final class QuietVoice: VoiceOutput {
+private final class QuietVoice: VoiceOutput, VoicePack {
+    private(set) var isInstalled = false
+    let size: Int64 = 1
+    var failure: VoicePackError?
     let voices: [VoiceChoice] = []
     var isMuted = false
     private(set) var said: [String] = []
@@ -63,6 +66,12 @@ private final class QuietVoice: VoiceOutput {
         wait?.resume()
         wait = nil
     }
+    func install(progress: @escaping @MainActor (Double) -> Void) async throws {
+        progress(0.5)
+        if let failure { throw failure }
+        isInstalled = true
+    }
+    func remove() throws { isInstalled = false }
 }
 
 private final class FakeClipboard: ClipboardSource {
@@ -116,6 +125,16 @@ private final class FakeMixer: SoundMixer {
     func refresh() {}
 }
 
+private final class FakeControls: SystemControls {
+    var state = ControlState(volume: 0.5, isMuted: true, isWiFiOn: true)
+    private(set) var reads = 0
+    func read() -> ControlState {
+        reads += 1
+        return state
+    }
+    func set(volume: Double) { state.volume = volume }
+}
+
 private final class MemorySecrets: SecretStore, @unchecked Sendable {
     var items: [String: String] = [:]
     func contains(_ name: String) -> Bool { items[name] != nil }
@@ -139,10 +158,10 @@ private func assistant(
         core: core, presence: presence, day: DayModel(core: core, store: agenda),
         music: music,
         timer: TimerModel(core: core), brain: BrainModel(core: core, presence: presence, secrets: MemorySecrets()), tools: tools, copied: { nil },
-        voice: voice, speech: SpeechModel(core: core, presence: presence, music: music, output: output ?? QuietVoice()),
+        voice: voice, speech: SpeechModel(core: core, presence: presence, music: music, output: output ?? QuietVoice(), pack: output ?? QuietVoice()),
         calls: CallModel(core: core, presence: presence, secrets: MemorySecrets()), recording: RecordingModel(recorder: recorder),
         studio: StudioModel(presence: presence, secrets: MemorySecrets()), mixer: MixerModel(mixer: mixer),
-        chat: ChatModel(presence: presence) { _, _ in NSObject() })
+        desktop: DesktopModel(presence: presence, tools: tools), chat: ChatModel(presence: presence) { _, _ in NSObject() })
 }
 
 @Test func nothingIsWrittenBeforeConfirming() async {
@@ -478,4 +497,48 @@ private func assistant(
     model.input = "pon el tema océano"
     await model.submit()
     #expect(model.feedback?.isProblem == false)
+}
+
+@Test func controlsAreReadOnlyWhileVisible() async {
+    let controls = FakeControls(), tools = FakeTools(), model = ControlsModel(controls: controls, tools: tools)
+    model.tick()
+    #expect(controls.reads == 0)
+    model.isVisible = true
+    #expect(model.state.isWiFiOn == true)
+    await model.run(.setWifi(on: false))
+    await model.set(volume: 0.8)
+    #expect(await tools.ran == [.setWifi(on: false), .mute(on: false)])
+    model.isVisible = false
+    let reads = controls.reads
+    model.tick()
+    #expect(controls.reads == reads)
+}
+
+@Test func aWidgetIsAddedByAskingAndMoved() async {
+    let presence = PresenceModel(core: KaleidoCore(host: QuietHost())), desktop = DesktopModel(presence: presence, tools: FakeTools())
+    #expect(desktop.widgets.isEmpty)
+    desktop.set(.clock, on: true)
+    #expect(desktop.has(.clock))
+    desktop.move(.clock, to: CGPoint(x: 203, y: 100))
+    #expect(desktop.widgets.first?.x == 208)
+    desktop.set(.clock, on: false)
+    #expect(desktop.widgets.isEmpty)
+    #expect(!desktop.use(file: URL(filePath: "/tmp/notes.txt")) && desktop.wallpaper == .system)
+    #expect(desktop.use(file: URL(filePath: "/tmp/Rain.MP4")) && desktop.wallpaper == .movie("/tmp/Rain.MP4"))
+}
+
+@Test func aFailedVoiceDownloadIsExplained() async {
+    let core = KaleidoCore(host: QuietHost()), voice = QuietVoice(), presence = PresenceModel(core: core)
+    let model = SpeechModel(core: core, presence: presence, music: MusicModel(core: core, player: SilentPlayer()), output: voice, pack: voice)
+    func finish() async { while model.progress != nil { await Task.yield() } }
+    voice.failure = .damaged
+    model.install()
+    await finish()
+    #expect(model.problem != nil && !model.hasNaturalVoice)
+    voice.failure = nil
+    model.install()
+    await finish()
+    #expect(model.problem == nil && model.hasNaturalVoice)
+    model.uninstall()
+    #expect(!model.hasNaturalVoice)
 }

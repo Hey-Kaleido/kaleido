@@ -44,6 +44,7 @@
                 save(controller.contentView, folder, "21-confirm")
                 model.assistant.cancel()
                 await captureAssistant(model, controller, folder)
+                await captureDesktop(model, folder)
                 await captureSettings(model, folder)
                 await captureAsk(model, controller, folder)
                 for page in OnboardingPage.allCases {
@@ -173,6 +174,19 @@
                 window.level = .floating
                 await shoot(window, folder, "5-settings-\(page)")
             }
+        }
+
+        /// Every widget, and the moving wallpaper.
+        private static func captureDesktop(_ model: AppModel, _ folder: URL) async {
+            let desktop = DesktopController(model: model)
+            for kind in allWidgets() { model.desktop.set(kind, on: true) }
+            model.desktop.wallpaper = .lights
+            desktop.sync()
+            try? await Task.sleep(for: .seconds(4))
+            for (name, view) in desktop.contentViews { save(view, folder, "40-\(name)") }
+            for kind in allWidgets() { model.desktop.set(kind, on: false) }
+            model.desktop.wallpaper = .system
+            desktop.sync()
         }
 
         /// Opens the real settings window and visits each page.
