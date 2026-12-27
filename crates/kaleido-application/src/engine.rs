@@ -18,6 +18,7 @@ pub struct Engine<P> {
     conversation: Conversation,
     clips: Clips,
     call: Option<Call>,
+    on_air: bool,
 }
 
 impl<P: Clock + SleepGuard + PresenceKeeper + RunningApps + SettingsStore + JournalStore> Engine<P> {
@@ -40,6 +41,7 @@ impl<P: Clock + SleepGuard + PresenceKeeper + RunningApps + SettingsStore + Jour
             conversation: Conversation::default(),
             clips: Clips::default(),
             call: None,
+            on_air: false,
         };
         engine.evaluate();
         engine
@@ -150,6 +152,11 @@ impl<P: Clock + SleepGuard + PresenceKeeper + RunningApps + SettingsStore + Jour
     /// Stores the call the user is in; none outside a call.
     pub fn record_call(&mut self, call: Option<Call>) {
         self.call = call;
+    }
+
+    /// Stores whether the screen is being recorded or shown live.
+    pub fn set_on_air(&mut self, on_air: bool) {
+        self.on_air = on_air;
     }
 
     /// Current countdown.
@@ -275,6 +282,7 @@ impl<P: Clock + SleepGuard + PresenceKeeper + RunningApps + SettingsStore + Jour
     pub fn focus(&self, agent_needs_you: bool) -> PillFocus {
         let inputs = PillInputs {
             next_event_start: self.next_meeting().map(|meeting| meeting.start),
+            on_air: self.on_air,
             in_call: self.call.is_some(),
             music_playing: self.media.as_ref().is_some_and(|media| media.reading.is_playing),
             awake: self.state.is_awake(),

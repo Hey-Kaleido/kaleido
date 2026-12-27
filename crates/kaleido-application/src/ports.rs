@@ -1,6 +1,6 @@
 use jiff::ZonedDateTime;
 use std::collections::HashSet;
-use kaleido_domain::{BrainSettings, Call, CallAction, Journal, Prompt, Settings};
+use kaleido_domain::{BrainSettings, Call, CallAction, Journal, Lyrics, Prompt, Settings, SongQuery, Studio, StudioAction};
 
 /// Tells the time in the user's time zone.
 pub trait Clock {
@@ -108,4 +108,46 @@ pub trait CallObserver: Send + Sync {
 pub trait CallLink {
     /// Asks the chat app to do it.
     fn act(&self, action: CallAction) -> impl Future<Output = Result<(), CallError>> + Send;
+}
+
+/// Why the words of a song could not be looked up.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LyricsError {
+    /// Too many questions in a short time; wait before asking again.
+    Busy,
+    /// The service could not be reached or did not make sense.
+    Unreachable,
+}
+
+/// Finds the words of a song.
+pub trait LyricsSource {
+    /// Sends only what the query holds. None when nobody has written them down, or the song has no words.
+    fn find(&self, song: &SongQuery) -> impl Future<Output = Result<Option<Lyrics>, LyricsError>> + Send;
+}
+
+/// Why the studio app could not be reached or did not obey.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum StudioError {
+    /// It is not open, or does not accept connections.
+    NotRunning,
+    /// The password is missing or wrong.
+    WrongPassword,
+    /// It did not answer in time.
+    Unreachable,
+    /// Anything else, in its own words.
+    Failed(String),
+}
+
+/// Learns what the studio app is doing. Called from any thread.
+pub trait StudioObserver: Send + Sync {
+    /// A recording or a stream started or ended.
+    fn studio_changed(&self, studio: Studio);
+    /// The connection ended.
+    fn studio_link_closed(&self);
+}
+
+/// Acts on the studio app.
+pub trait StudioLink {
+    /// Asks the studio app to do it.
+    fn act(&self, action: StudioAction) -> impl Future<Output = Result<(), StudioError>> + Send;
 }

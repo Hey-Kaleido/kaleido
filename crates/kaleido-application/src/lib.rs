@@ -5,4 +5,7 @@ mod ports;
 
 pub use desk::{AgentDesk, Closing};
 pub use engine::Engine;
-pub use ports::{Brain, BrainError, CallError, CallLink, CallObserver, Clock, JournalStore, PresenceKeeper, RunningApps, SettingsStore, SleepGuard};
+pub use ports::{
+    Brain, BrainError, CallError, CallLink, CallObserver, Clock, JournalStore, LyricsError, LyricsSource, PresenceKeeper, RunningApps, SettingsStore,
+    SleepGuard, StudioError, StudioLink, StudioObserver,
+};
