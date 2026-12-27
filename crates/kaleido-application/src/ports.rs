@@ -1,6 +1,6 @@
 use jiff::ZonedDateTime;
 use std::collections::HashSet;
-use kaleido_domain::{BrainSettings, Journal, Prompt, Settings};
+use kaleido_domain::{BrainSettings, Call, CallAction, Journal, Prompt, Settings};
 
 /// Tells the time in the user's time zone.
 pub trait Clock {
@@ -77,4 +77,35 @@ pub trait Brain {
     fn complete(&self, prompt: &Prompt, key: &str) -> impl Future<Output = Result<String, BrainError>> + Send;
     /// Lists the models the key can use, which also proves that it works.
     fn models(&self, settings: &BrainSettings, key: &str) -> impl Future<Output = Result<Vec<String>, BrainError>> + Send;
+}
+
+/// Why a chat app could not be reached or did not obey.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum CallError {
+    /// The chat app is not open.
+    NotRunning,
+    /// The user has not allowed the connection, or withdrew it.
+    NotAllowed,
+    /// The chat app does not know this application.
+    UnknownApp,
+    /// It did not answer in time.
+    Unreachable,
+    /// Anything else, in its own words.
+    Failed(String),
+}
+
+/// Learns what happens in the user's calls. Called from any thread.
+pub trait CallObserver: Send + Sync {
+    /// The user joined, left or changed something; none outside a call.
+    fn call_changed(&self, call: Option<Call>);
+    /// The permission to reconnect was renewed; keep it as a secret and forget the previous one.
+    fn permit_changed(&self, permit: String);
+    /// The connection ended.
+    fn call_link_closed(&self);
+}
+
+/// Acts on the call the user is in.
+pub trait CallLink {
+    /// Asks the chat app to do it.
+    fn act(&self, action: CallAction) -> impl Future<Output = Result<(), CallError>> + Send;
 }
