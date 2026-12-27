@@ -3,7 +3,7 @@ name: Check
 on:
   push:
     branches: [main]
-    paths: &code [".github/workflows/check.yml", "apps/**", "crates/**", "parser/**", "design/**", "scripts/**", "Cargo.*", "rust-toolchain*"]
+    paths: &code [".github/workflows/check.yml", "apps/**", "crates/**", "locale/**", "design/**", "scripts/**", "Cargo.*", "rust-toolchain*"]
   pull_request:
     paths: *code
 
