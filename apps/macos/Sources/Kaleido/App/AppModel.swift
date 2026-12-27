@@ -142,22 +142,7 @@ final class AppModel {
     }
 
     private func connect() {
-        assistant.onShowDay = { [weak self] in
-            self?.isDayRequested = true
-            self?.island.show(.day)
-        }
-        assistant.onShowLyrics = { [weak self] in
-            self?.mixer.isOpen = false
-            self?.lyrics.isOpen = true
-            self?.island.show(.music)
-        }
-        assistant.onShowMixer = { [weak self] in
-            self?.lyrics.isOpen = false
-            self?.mixer.isOpen = true
-            self?.island.show(.music)
-        }
-        assistant.onShowControls = { [weak self] in self?.island.show(.presence) }
-        assistant.onShowDesktop = { [weak self] in self?.island.requestedSettings = .desktop }
+        assistant.onShow = { [weak self] in self?.show($0) }
         // A finished recording waits on the island, ready to be dragged somewhere.
         recording.onFile = { [weak self] file in
             self?.shelf.add([file])
@@ -193,6 +178,22 @@ final class AppModel {
             }
         }
         agents.start()
+    }
+
+    /// Goes to the part of the app a request asked for.
+    private func show(_ command: Command) {
+        switch command {
+        case .showDay:
+            isDayRequested = true
+            island.show(.day)
+        case .showLyrics, .showMixer:
+            lyrics.isOpen = command == .showLyrics
+            mixer.isOpen = command == .showMixer
+            island.show(.music)
+        case .showControls: island.show(.presence)
+        case .showDesktop: island.requestedSettings = .desktop
+        default: break
+        }
     }
 
     private func play(_ sound: String) {
@@ -231,6 +232,7 @@ final class AppModel {
     private func tick() {
         agents.refresh()
         core.setAgentsWorking(working: agents.isWorking)
+        assistant.tick()
         presence.tick()
         timer.tick()
         day.tick()

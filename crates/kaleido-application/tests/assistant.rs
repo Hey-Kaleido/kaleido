@@ -1,0 +1,115 @@
+//! One request from the first word to the result, without a screen.
+use jiff::{ToSpan, ZonedDateTime, civil::date, tz::TimeZone};
+use kaleido_application::{Assistant, AssistantEffect as Effect, AssistantEvent as Event, Outcome};
+use kaleido_domain::{Command, Reply, SystemTool};
+
+fn now() -> ZonedDateTime {
+    date(2026, 12, 25).at(15, 0, 0, 0).to_zoned_datetime(TimeZone::UTC).unwrap()
+}
+
+fn later(milliseconds: i64) -> ZonedDateTime {
+    now().checked_add(milliseconds.milliseconds()).unwrap()
+}
+
+fn typed(text: &str) -> Event {
+    Event::Submitted { text: text.into(), by_voice: false, can_ask: true }
+}
+
+fn asked(text: &str) -> (Assistant, u64) {
+    let mut assistant = Assistant::default();
+    let effects = assistant.handle(typed(text), &now());
+    let Some(Effect::Ask { attempt, .. }) = effects.last() else { panic!("not a question: {effects:?}") };
+    (assistant, *attempt)
+}
+
+fn say(text: &str) -> Reply {
+    Reply::Say { text: text.into(), aloud: false }
+}
+
+#[test]
+fn a_double_return_does_not_accept_a_proposal() {
+    let mut assistant = Assistant::default();
+    let press = || Event::Returned { text: "remind me to buy milk".into(), can_ask: false };
+    assistant.handle(press(), &now());
+    assert!(assistant.view().pending.is_some() && assistant.view().needs_room());
+    assert!(assistant.handle(press(), &later(300)).is_empty());
+    let effects = assistant.handle(press(), &later(900));
+    assert!(matches!(effects[..], [Effect::Perform { command: Command::CreateReminder { .. }, .. }]), "{effects:?}");
+    // It is already being saved.
+    assert!(assistant.handle(Event::Confirmed, &later(950)).is_empty());
+}
+
+#[test]
+fn a_failure_keeps_the_proposal_and_a_success_removes_it() {
+    let mut assistant = Assistant::default();
+    assistant.handle(typed("remind me to buy milk"), &now());
+    assistant.handle(Event::Confirmed, &now());
+    assistant.handle(Event::Performed { outcome: Outcome::Problem { text: "no access".into() } }, &now());
+    assert!(assistant.view().pending.is_some() && !assistant.view().is_working);
+    assistant.handle(Event::Confirmed, &now());
+    let effects = assistant.handle(Event::Performed { outcome: Outcome::ReminderSaved }, &now());
+    assert_eq!(effects, [Effect::ClearInput]);
+    assert_eq!((assistant.view().pending.clone(), assistant.view().feedback.clone()), (None, Some(Outcome::ReminderSaved)));
+    assistant.handle(Event::Ticked, &later(3_000));
+    assert!(assistant.view().feedback.is_some());
+    assistant.handle(Event::Ticked, &later(4_000));
+    assert!(assistant.view().is_empty());
+}
+
+#[test]
+fn a_late_answer_is_dropped() {
+    let (mut assistant, attempt) = asked("why is the sky blue?");
+    assert!(assistant.view().is_thinking);
+    assistant.handle(Event::Cancelled, &now());
+    assert!(assistant.take_forgetting() && !assistant.take_forgetting());
+    assert!(assistant.handle(Event::Answered { attempt, reply: say("Light.") }, &now()).is_empty());
+    assert!(assistant.view().is_empty());
+}
+
+#[test]
+fn an_answer_is_shown_and_said() {
+    let (mut assistant, attempt) = asked("why is the sky blue?");
+    let effects = assistant.handle(Event::Answered { attempt, reply: Reply::Say { text: "Light.".into(), aloud: true } }, &now());
+    assert_eq!(effects, [Effect::ClearInput, Effect::Say { text: "Light.".into(), by_voice: false, is_whole: true }]);
+    assert_eq!(assistant.view().answer.as_deref(), Some("Light."));
+}
+
+#[test]
+fn an_unknown_app_is_asked_to_the_model_once() {
+    let mut assistant = Assistant::default();
+    assistant.handle(typed("open the drawing thing"), &now());
+    let effects = assistant.handle(Event::Performed { outcome: Outcome::NotFound { name: "drawing thing".into() } }, &now());
+    let [Effect::Ask { attempt, question, .. }] = &effects[..] else { panic!("{effects:?}") };
+    assert_eq!(question, "open the drawing thing");
+    let command = Command::System { tool: SystemTool::OpenApp { name: "Sketch".into(), role: None } };
+    assistant.handle(Event::Answered { attempt: *attempt, reply: Reply::Propose { command } }, &now());
+    assert!(assistant.handle(Event::Performed { outcome: Outcome::NotFound { name: "Sketch".into() } }, &now()).is_empty());
+    assert!(assistant.view().feedback.as_ref().is_some_and(Outcome::is_problem));
+}
+
+#[test]
+fn without_a_model_the_question_waits() {
+    let mut assistant = Assistant::default();
+    assistant.handle(Event::Submitted { text: "why is the sky blue?".into(), by_voice: false, can_ask: false }, &now());
+    assert_eq!(assistant.view().unanswered.as_deref(), Some("why is the sky blue?"));
+}
+
+#[test]
+fn copied_text_is_checked_before_it_is_sent() {
+    for (text, outcome) in [(None, Outcome::NothingCopied), (Some("x".repeat(20_001)), Outcome::CopiedTooLong)] {
+        let mut assistant = Assistant::default();
+        assert_eq!(assistant.handle(typed("summarize what I copied"), &now()).last(), Some(&Effect::ReadCopied { question: "summarize what I copied".into() }));
+        assistant.handle(Event::CopiedRead { question: "summarize what I copied".into(), text }, &now());
+        assert_eq!(assistant.view().feedback, Some(outcome));
+    }
+}
+
+#[test]
+fn only_typing_discards_a_proposal() {
+    let mut assistant = Assistant::default();
+    assistant.handle(typed("note buy bread"), &now());
+    assistant.handle(Event::Edited { text: "note buy bread".into() }, &now());
+    assert!(assistant.view().pending.is_some());
+    assistant.handle(Event::Edited { text: "note buy milk".into() }, &now());
+    assert!(assistant.view().is_empty());
+}

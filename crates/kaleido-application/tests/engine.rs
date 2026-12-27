@@ -1,7 +1,7 @@
 //! Awake engine against a simulated computer.
 use jiff::{ToSpan, ZonedDateTime, civil::date, tz::TimeZone};
 use std::{cell::{Cell, RefCell}, collections::HashSet, rc::Rc};
-use kaleido_application::{Clock, Engine, JournalStore, PresenceKeeper, RunningApps, SettingsStore, SleepGuard};
+use kaleido_application::{AssistantEffect, AssistantEvent, Clock, Engine, JournalStore, PresenceKeeper, RunningApps, SettingsStore, SleepGuard};
 use kaleido_domain::{Call, Meeting, PillFocus, SpeechSettings, AppRule, AwakeSpan, Journal, PieceKind, Settings};
 
 struct World {
@@ -213,4 +213,14 @@ fn copied_texts_are_kept_only_while_the_user_wants() {
     assert_eq!(engine.clips().len(), 1);
     engine.update_settings(Settings::default());
     assert!(engine.clips().is_empty());
+}
+
+#[test]
+fn the_engine_carries_out_what_it_owns() {
+    let mut engine = Engine::new(Fake::new(Settings::default()));
+    let mut ask = |text: &str| engine.assist(AssistantEvent::Submitted { text: text.into(), by_voice: true, can_ask: false });
+    assert_eq!(ask("set a timer for 5 minutes"), [AssistantEffect::Hush, AssistantEffect::Refresh, AssistantEffect::SayFeedback, AssistantEffect::ClearInput]);
+    assert!(matches!(ask("take a screenshot")[..], [AssistantEffect::Hush, AssistantEffect::Perform { .. }]));
+    assert_ne!(engine.timer(), kaleido_domain::TimerState::Off);
+    assert!(engine.assistant().is_working);
 }

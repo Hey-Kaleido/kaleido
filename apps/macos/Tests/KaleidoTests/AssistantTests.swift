@@ -547,11 +547,11 @@ private func assistant(
 
 @Test func theMicrophoneKeyFlipsItAndSaysHowItEnded() async {
     let controls = FakeControls(), tools = FakeTools(), model = ControlsModel(controls: controls, tools: tools)
-    #expect(await model.toggleMicrophone().isProblem)
+    #expect(isProblem(outcome: await model.toggleMicrophone()))
     controls.state.isMicrophoneMuted = false
-    #expect(await !model.toggleMicrophone().isProblem)
+    #expect(!isProblem(outcome: await model.toggleMicrophone()))
     controls.state.isMicrophoneMuted = true
-    #expect(await !model.toggleMicrophone().isProblem)
+    #expect(!isProblem(outcome: await model.toggleMicrophone()))
     #expect(await tools.ran == [.muteMicrophone(on: true), .muteMicrophone(on: false)])
 }
 

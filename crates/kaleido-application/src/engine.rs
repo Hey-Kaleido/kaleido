@@ -1,6 +1,7 @@
+use crate::assistant::{Assistant, AssistantEffect, AssistantEvent, AssistantState, Outcome};
 use crate::ports::{Clock, JournalStore, PresenceKeeper, RunningApps, SettingsStore, SleepGuard};
 use jiff::{Timestamp, ToSpan};
-use kaleido_domain::{Call, Clip, Clips, SpeechMoment, in_meeting, spoken, Conversation, Prompt, Reply, DayMosaic, Journal, PieceKind, Inbox, Notice, NoticeKind, AwakeReason, AwakeSpan, AwakeState, Command, MediaReading, Meeting, NowPlaying, PillFocus, PillInputs, Settings, TimerState, interpret, next_meeting, pill_focus, remaining_today};
+use kaleido_domain::{Call, Clip, Clips, SpeechMoment, in_meeting, spoken, Conversation, Prompt, Reply, DayMosaic, Journal, PieceKind, Inbox, Notice, NoticeKind, AwakeReason, AwakeSpan, AwakeState, Command, MediaReading, Meeting, MissingDetail, NowPlaying, PillFocus, PillInputs, Settings, TimerState, interpret, next_meeting, pill_focus, remaining_today};
 
 /// Owns the awake session and the user's settings.
 pub struct Engine<P> {
@@ -20,6 +21,7 @@ pub struct Engine<P> {
     call: Option<Call>,
     on_air: bool,
     downloading: bool,
+    assistant: Assistant,
 }
 
 impl<P: Clock + SleepGuard + PresenceKeeper + RunningApps + SettingsStore + JournalStore> Engine<P> {
@@ -44,6 +46,7 @@ impl<P: Clock + SleepGuard + PresenceKeeper + RunningApps + SettingsStore + Jour
             call: None,
             on_air: false,
             downloading: false,
+            assistant: Assistant::default(),
         };
         engine.evaluate();
         engine
@@ -100,6 +103,64 @@ impl<P: Clock + SleepGuard + PresenceKeeper + RunningApps + SettingsStore + Jour
         let idle_limit = f64::from(self.settings.presence_idle_seconds);
         if self.state.presence_active && self.ports.is_authorized() && self.ports.seconds_since_input() >= idle_limit {
             self.ports.nudge();
+        }
+    }
+
+    /// What the screen shows about the current request.
+    pub fn assistant(&self) -> &AssistantState {
+        self.assistant.view()
+    }
+
+    /// Takes an event about the current request and returns what is left for the native app.
+    pub fn assist(&mut self, event: AssistantEvent) -> Vec<AssistantEffect> {
+        let effects = self.assistant.handle(event, &self.ports.now());
+        if self.assistant.take_forgetting() {
+            self.conversation.clear();
+        }
+        let mut left = Vec::new();
+        for effect in effects {
+            let outcome = match &effect {
+                AssistantEffect::Perform { command, .. } => self.perform(command),
+                _ => None,
+            };
+            match outcome {
+                Some(outcome) => {
+                    left.push(AssistantEffect::Refresh);
+                    left.extend(self.assistant.handle(AssistantEvent::Performed { outcome }, &self.ports.now()));
+                }
+                None => left.push(effect),
+            }
+        }
+        left
+    }
+
+    /// Carries out what needs nothing from the operating system; none for the rest.
+    fn perform(&mut self, command: &Command) -> Option<Outcome> {
+        match command {
+            Command::StartAwake { span } => {
+                self.start(*span);
+                Some(Outcome::StaysAwake)
+            }
+            Command::StopAwake => {
+                self.stop();
+                Some(Outcome::AwakeEnded)
+            }
+            Command::StartTimer { minutes } => {
+                self.start_timer(*minutes);
+                Some(Outcome::TimerSet { minutes: *minutes })
+            }
+            Command::StopTimer => {
+                self.stop_timer();
+                Some(Outcome::TimerCancelled)
+            }
+            Command::SetTheme { theme } => {
+                self.update_settings(Settings { theme: *theme, ..self.settings.clone() });
+                Some(Outcome::Done)
+            }
+            Command::Show { .. } | Command::Help | Command::ShowClips => Some(Outcome::Quiet),
+            Command::Incomplete { missing: MissingDetail::Time } => Some(Outcome::NeedsTime),
+            Command::Incomplete { missing: MissingDetail::Title } => Some(Outcome::NeedsTitle),
+            _ => None,
         }
     }
 

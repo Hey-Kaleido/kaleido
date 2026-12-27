@@ -3,39 +3,12 @@ import KaleidoCore
 import KaleidoPorts
 import Observation
 
-/// Result of a request, shown under the text field.
-struct Feedback: Equatable {
-    /// Sentence for the user.
-    var text: String
-    /// True when something is missing or failed.
-    var isProblem = false
-}
-
-/// Understands requests and carries them out after confirmation.
+/// The current request as the core sees it, and what only macOS can do about it.
 @Observable
 final class AssistantModel {
     /// Text being typed or dictated.
     var input = ""
-    /// Request waiting for a yes.
-    private(set) var pending: Command?
-    /// Result of the last request.
-    private(set) var feedback: Feedback?
-    /// What the model answered, in Markdown.
-    private(set) var answer: String?
-    /// Files found by the last search.
-    private(set) var files: [URL] = []
-    /// Apps that fit a name; the user chooses one.
-    private(set) var choices: [AppChoice] = []
-    /// True while the texts copied lately are on screen.
-    private(set) var showsClips = false
-    /// True while the list of abilities is on screen.
-    private(set) var showsHelp = false
-    /// A request that no command covers and no model can answer yet.
-    private(set) var unanswered: String?
-    /// True while a request is being carried out.
-    private(set) var isWorking = false
-    /// True while the model writes its answer.
-    private(set) var isThinking = false
+    private var view: AssistantState
     /// True while the microphone is on.
     private(set) var isListening = false
     /// True while the user keeps a key or the button down to talk.
@@ -44,16 +17,8 @@ final class AssistantModel {
     private(set) var isApart = false
     /// Recent loudness, oldest first, from 0 to 1.
     private(set) var levels = [Float](repeating: 0, count: 24)
-    /// Called when the user asks for today's agenda.
-    @ObservationIgnored var onShowDay: () -> Void = {}
-    /// Called when the user asks for the words of the song.
-    @ObservationIgnored var onShowLyrics: () -> Void = {}
-    /// Called when the user asks for the volume of each app.
-    @ObservationIgnored var onShowMixer: () -> Void = {}
-    /// Called when the user asks for the quick controls.
-    @ObservationIgnored var onShowControls: () -> Void = {}
-    /// Called when the user asks to choose widgets or a wallpaper.
-    @ObservationIgnored var onShowDesktop: () -> Void = {}
+    /// Called when the user asks to see a part of the app.
+    @ObservationIgnored var onShow: (Command) -> Void = { _ in }
     /// Called with the words once the user has finished talking.
     @ObservationIgnored var onHeard: () -> Void = {}
 
@@ -73,16 +38,7 @@ final class AssistantModel {
     @ObservationIgnored private let mixer: MixerModel
     @ObservationIgnored private let desktop: DesktopModel
     @ObservationIgnored private let chat: ChatModel
-    @ObservationIgnored private var isSpoken = false
-    @ObservationIgnored private var thought = 0
-    @ObservationIgnored private var submitted: String?
-    @ObservationIgnored private var cleanup: Task<Void, Never>?
-    @ObservationIgnored private var proposedAt = ContinuousClock.now
     @ObservationIgnored private var discardsSpeech = false
-    private static let silence = Duration.seconds(1.6)
-    private static let patience = Duration.seconds(8)
-    private static let longestCopy = 20_000
-    private static let longestHold = Duration.seconds(60)
 
     /// Connects the features the assistant can act on.
     init(
@@ -91,6 +47,7 @@ final class AssistantModel {
         mixer: MixerModel, desktop: DesktopModel, chat: ChatModel
     ) {
         self.core = core
+        view = core.assistant()
         self.presence = presence
         self.day = day
         self.music = music
@@ -108,137 +65,67 @@ final class AssistantModel {
         self.chat = chat
     }
 
+    /// Request waiting for a yes.
+    var pending: Command? { view.pending }
+    /// Result of the last request, in words.
+    var feedback: Feedback? { view.feedback.map { Feedback(text: words(for: $0), isProblem: isProblem(outcome: $0)) } }
+    /// What the model answered, in Markdown.
+    var answer: String? { view.answer }
+    /// Files found by the last search.
+    var files: [URL] { view.files.map { URL(filePath: $0) } }
+    /// Apps that fit a name; the user chooses one.
+    var choices: [AppChoice] { view.choices.map { AppChoice(name: $0.name, url: URL(filePath: $0.path)) } }
+    /// True while the texts copied lately are on screen.
+    var showsClips: Bool { view.showsClips }
+    /// True while the list of abilities is on screen.
+    var showsHelp: Bool { view.showsHelp }
+    /// A request that no command covers and no model can answer yet.
+    var unanswered: String? { view.unanswered }
+    /// True while a request is being carried out.
+    var isWorking: Bool { view.isWorking }
+    /// True while the model writes its answer.
+    var isThinking: Bool { view.isThinking }
     /// True when the result does not fit in the closed island.
-    var needsRoom: Bool {
-        pending != nil || answer != nil || unanswered != nil || !files.isEmpty || !choices.isEmpty || showsHelp || showsClips
-            || feedback?.isProblem == true
-    }
-
+    var needsRoom: Bool { assistantNeedsRoom(view: view) }
     /// True while an answer is being said out loud.
     var isSpeaking: Bool { speech.isSpeaking }
 
     /// Tells the user about something that went wrong later.
-    func report(problem: String) { report(Feedback(text: problem, isProblem: true)) }
+    func report(problem: String) { report(.problem(text: problem)) }
 
     /// Tells how something started elsewhere ended.
-    func report(_ result: Feedback) { feedback = result }
+    func report(_ outcome: Outcome) { step(.reported(outcome: outcome)) }
 
     /// Stops the voice and keeps the text.
     func hush() { speech.stop() }
 
+    /// Lets old results go. Call about once per second.
+    func tick() { if view.feedback != nil { step(.ticked) } }
+
     /// Reads the text; commands that write data wait in `pending`.
-    func submit() async { await submit(spoken: false) }
+    func submit() async { await handle(.submitted(text: input, byVoice: false, canAsk: brain.isReady)) }
 
-    private func submit(spoken: Bool) async {
-        let text = input.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty, !isWorking else { return }
-        clear()
-        isSpoken = spoken
-        submitted = input
-        let command = core.interpret(input: text)
-        if command == .unknown {
-            await think(text)
-        } else if command == .askAboutClipboard {
-            await thinkAboutCopied(text)
-        } else if commandNeedsConfirmation(command: command) {
-            pending = command
-            proposedAt = .now
-        } else {
-            pending = nil
-            await run(command)
-        }
-    }
-
-    /// Reads the text, or accepts the proposal. A second Return right after the first is a slip, not an answer.
-    func pressReturn() async {
-        if pending == nil { return await submit() }
-        if proposedAt.duration(to: .now) > .milliseconds(600) { await confirm() }
-    }
+    /// Reads the text, or accepts the proposal.
+    func pressReturn() async { await handle(.returned(text: input, canAsk: brain.isReady)) }
 
     /// Carries out the pending request.
-    func confirm() async {
-        guard let command = pending, !isWorking else { return }
-        await run(command)
-    }
+    func confirm() async { await handle(.confirmed) }
 
-    /// Typing again discards a proposal; clearing after success keeps its message.
-    /// The field also reports text written by voice, which is not typing.
-    func edited() {
-        guard input != submitted else { return }
-        submitted = nil
-        pending = nil
-        if !input.isEmpty { clear() }
-    }
+    /// Tells that the field changed, by hand or by voice.
+    func edited() { step(.edited(text: input)) }
+
+    /// Opens the app the user chose among several.
+    func choose(_ app: AppChoice) async { await handle(.chose(name: app.name)) }
 
     /// Drops the pending request and any message. Returns false when there was nothing to drop.
     @discardableResult
     func cancel() -> Bool {
         // The first Escape only silences; the text stays to be read.
         if speech.stop() { return true }
-        let hadSomething =
-            pending != nil || feedback != nil || isListening || answer != nil || unanswered != nil || isThinking || !files.isEmpty
-            || !choices.isEmpty || showsHelp || showsClips
+        let hadSomething = isListening || !assistantIsEmpty(view: view)
         stopListening()
-        if answer != nil || isThinking { brain.forget() }
-        pending = nil
-        clear()
+        step(.cancelled)
         return hadSomething
-    }
-
-    private func clear() {
-        speech.stop()
-        choices = []
-        showsClips = false
-        feedback = nil
-        answer = nil
-        unanswered = nil
-        files = []
-        showsHelp = false
-        if isThinking {
-            thought += 1
-            isThinking = false
-            isWorking = false
-        }
-    }
-
-    /// Asks the model, or says what is missing. A late answer to an abandoned question is dropped.
-    private func thinkAboutCopied(_ question: String) async {
-        guard let text = copied(), !text.isEmpty else {
-            feedback = Feedback(text: String(localized: "There is no copied text."), isProblem: true)
-            return
-        }
-        guard text.count <= Self.longestCopy else {
-            feedback = Feedback(text: String(localized: "The copied text is too long."), isProblem: true)
-            return
-        }
-        await think(question, about: text)
-    }
-
-    private func think(_ question: String, about text: String? = nil) async {
-        guard brain.isReady else {
-            unanswered = question
-            return
-        }
-        thought += 1
-        let current = thought
-        isThinking = true
-        isWorking = true
-        let result: Result<Reply, any Error>
-        do { result = .success(try await brain.ask(question, about: text, byVoice: isSpoken)) } catch { result = .failure(error) }
-        guard current == thought else { return }
-        isThinking = false
-        isWorking = false
-        switch result {
-        case .success(.say(let text, let isWhole)):
-            answer = text
-            input = ""
-            tell(text, isWhole: isWhole)
-        case .success(.propose(let command)) where commandNeedsConfirmation(command: command):
-            pending = command
-            proposedAt = .now
-        case .success(.propose(let command)): await run(command, isProposal: true)
-        case .failure(let error): feedback = Feedback(text: BrainModel.explain(error), isProblem: true)
-        }
     }
 
     /// Gets the user's languages ready for the first time they talk.
@@ -283,7 +170,7 @@ final class AssistantModel {
             pause.cancel()
             // Let go while the microphone was getting ready.
             if holding, !isHolding { voice.finish() }
-            pause = stopVoice(after: holding ? Self.longestHold : Self.patience)
+            pause = stopVoice(holding: holding, hasHeard: false)
             for try await event in events where !discardsSpeech {
                 switch event {
                 case .level(let level): levels = levels.dropFirst() + [level]
@@ -291,235 +178,216 @@ final class AssistantModel {
                     input = text
                     guard !holding else { continue }
                     pause.cancel()
-                    pause = stopVoice(after: Self.silence)
+                    pause = stopVoice(holding: false, hasHeard: true)
                 }
             }
             guard !discardsSpeech else { return }
-            if input.isEmpty { feedback = Feedback(text: String(localized: "I did not hear anything."), isProblem: true) }
-            if !input.isEmpty { onHeard() }
-            await submit(spoken: true)
+            guard !input.isEmpty else { return report(.nothingHeard) }
+            onHeard()
+            await handle(.submitted(text: input, byVoice: true, canAsk: brain.isReady))
         } catch VoiceError.notAllowed {
-            feedback = Feedback(text: String(localized: "Allow the microphone in Settings to talk to Kaleido."), isProblem: true)
+            report(problem: String(localized: "Allow the microphone in Settings to talk to Kaleido."))
         } catch VoiceError.unavailable {
-            feedback = Feedback(text: String(localized: "This Mac cannot turn speech into text. Type it instead."), isProblem: true)
+            report(problem: String(localized: "This Mac cannot turn speech into text. Type it instead."))
         } catch VoiceError.unsupported {
-            feedback = Feedback(text: String(localized: "This Mac cannot transcribe your language."), isProblem: true)
+            report(problem: String(localized: "This Mac cannot transcribe your language."))
         } catch {
             guard !discardsSpeech else { return }
-            feedback = Feedback(text: String(localized: "Could not listen. \(error.localizedDescription)"), isProblem: true)
+            report(problem: String(localized: "Could not listen. \(error.localizedDescription)"))
         }
     }
 
-    private func stopVoice(after delay: Duration) -> Task<Void, Never> {
+    private func stopVoice(holding: Bool, hasHeard: Bool) -> Task<Void, Never> {
         Task { [voice] in
-            try? await Task.sleep(for: delay)
+            try? await Task.sleep(for: .seconds(listeningSeconds(isHolding: holding, hasHeard: hasHeard)))
             if !Task.isCancelled { voice.finish() }
         }
     }
 
-    /// Opens the app the user chose among several.
-    func choose(_ app: AppChoice) async {
-        clear()
-        await run(.system(tool: .openApp(name: app.name, role: nil)))
+    /// Tells the core what happened and does what it asks for.
+    private func handle(_ event: AssistantEvent) async {
+        for effect in take(event) { await carryOut(effect) }
     }
 
-    /// Says an answer out loud if the question was spoken, or if the user asked to hear it whole, and the rules allow it.
-    private func tell(_ text: String, isWhole: Bool = false) {
-        guard isSpoken || isWhole else { return }
-        let isSpoken = isSpoken
-        Task { await speech.answer(text, askedByVoice: isSpoken, isWhole: isWhole) }
+    /// For events that only need something done at once.
+    private func step(_ event: AssistantEvent) { for effect in take(event) { carryOutNow(effect) } }
+
+    private func take(_ event: AssistantEvent) -> [AssistantEffect] {
+        let effects = core.assist(event: event), next = core.assistant()
+        if next != view { view = next }
+        return effects
     }
 
-    /// `isProposal` marks what the model already understood, so it is not asked again.
-    private func run(_ command: Command, isProposal: Bool = false) async {
-        isWorking = true
-        defer { isWorking = false }
-        do {
-            let done = try await execute(command)
-            feedback = done.text.isEmpty ? nil : done
-            if !done.isProblem {
-                if command.isWorthSaying { tell(answer ?? done.text) }
-                pending = nil
-                input = ""
-                clearSoon()
-            }
-        } catch AgendaError.accessDenied(let kind) {
-            let text = kind == .calendar ? String(localized: "Calendar access is missing.") : String(localized: "Reminders access is missing.")
-            feedback = Feedback(text: text, isProblem: true)
+    @discardableResult
+    private func carryOutNow(_ effect: AssistantEffect) -> Bool {
+        switch effect {
+        case .hush: speech.stop()
+        case .clearInput: input = ""
+        case .refresh:
+            presence.refresh()
+            timer.refresh()
+        case .say(let text, let byVoice, let isWhole): Task { await speech.answer(text, askedByVoice: byVoice, isWhole: isWhole) }
+        case .sayFeedback: if let text = feedback?.text { Task { await speech.answer(text, askedByVoice: true) } }
+        case .readCopied, .ask, .perform: return false
+        }
+        return true
+    }
+
+    private func carryOut(_ effect: AssistantEffect) async {
+        if carryOutNow(effect) { return }
+        switch effect {
+        case .readCopied(let question): await handle(.copiedRead(question: question, text: copied()))
+        case .ask(let attempt, let question, let copied, let byVoice):
+            do {
+                await handle(.answered(attempt: attempt, reply: try await brain.ask(question, about: copied, byVoice: byVoice)))
+            } catch { await handle(.answerFailed(attempt: attempt, reason: BrainModel.explain(error))) }
+        case .perform(let command, let request): await handle(.performed(outcome: await perform(command, asked: request)))
+        default: break
+        }
+    }
+
+    private func perform(_ command: Command, asked request: String) async -> Outcome {
+        do { return try await execute(command, asked: request) } catch AgendaError.accessDenied(let kind) {
+            return .problem(
+                text: kind == .calendar ? String(localized: "Calendar access is missing.") : String(localized: "Reminders access is missing."))
         } catch AgendaError.noDestination(let kind) {
-            let text =
-                kind == .calendar ? String(localized: "You have no default calendar.") : String(localized: "You have no default reminders list.")
-            feedback = Feedback(text: text, isProblem: true)
+            return .problem(
+                text: kind == .calendar
+                    ? String(localized: "You have no default calendar.") : String(localized: "You have no default reminders list."))
         } catch ToolError.notFound(let name) {
-            // The name may be a way of speaking that the model understands.
-            if case .system(.openApp) = command, !isProposal, brain.isReady, let question = submitted {
-                isWorking = false
-                return await think(question)
-            }
-            feedback = Feedback(text: String(localized: "I could not find “\(name)”."), isProblem: true)
+            return .notFound(name: name)
         } catch ToolError.notAllowed {
-            feedback = Feedback(text: String(localized: "Allow it in System Settings, Privacy & Security, Automation."), isProblem: true)
+            return .problem(text: String(localized: "Allow it in System Settings, Privacy & Security, Automation."))
         } catch ToolError.unsupported {
-            feedback = Feedback(text: String(localized: "This Mac cannot do that."), isProblem: true)
+            return .problem(text: String(localized: "This Mac cannot do that."))
         } catch ToolError.failed {
-            feedback = Feedback(text: String(localized: "macOS could not do that."), isProblem: true)
+            return .problem(text: String(localized: "macOS could not do that."))
         } catch {
-            feedback = Feedback(text: String(localized: "Not saved. \(error.localizedDescription)"), isProblem: true)
+            return .problem(text: String(localized: "Not saved. \(error.localizedDescription)"))
         }
     }
 
-    private func clearSoon() {
-        cleanup?.cancel()
-        cleanup = Task {
-            try? await Task.sleep(for: .seconds(4))
-            if !Task.isCancelled, feedback?.isProblem == false { feedback = nil }
-        }
-    }
-
-    private func execute(_ command: Command) async throws -> Feedback {
+    private func execute(_ command: Command, asked request: String) async throws -> Outcome {
         switch command {
         case .createReminder(let title, let when, let repeats):
             try await day.add(todo: title, due: when?.at.date, hasTime: when?.hasTime ?? false, repeats: repeats)
-            return Feedback(text: String(localized: "Reminder saved."))
+            return .reminderSaved
         case .createEvent(let title, let start, let end, let repeats):
             try await day.add(meeting: title, start: start.date, end: end.date, repeats: repeats)
-            return Feedback(text: String(localized: "Event added to your calendar."))
-        case .startAwake(let span):
-            presence.start(span)
-            return Feedback(text: String(localized: "Your Mac will stay awake."))
-        case .stopAwake:
-            presence.stop()
-            return Feedback(text: presence.summary)
-        case .startTimer(let minutes):
-            timer.start(minutes: minutes)
-            return Feedback(text: String(localized: "Timer set for \(minutes) min."))
-        case .stopTimer:
-            timer.stop()
-            return Feedback(text: String(localized: "Timer cancelled."))
-        case .music(let action):
-            let request: PlayerCommand =
-                switch action {
-                case .play: .play
-                case .pause: .pause
-                case .next: .next
-                case .previous: .previous
-                }
-            guard await music.send(request) else { return Feedback(text: music.problem ?? "", isProblem: true) }
-            return Feedback(text: String(localized: "Done."))
-        case .call(let action):
-            if let problem = await calls.act(action) { return Feedback(text: problem, isProblem: true) }
-            return Feedback(text: String(localized: "Done."))
-        case .studio(let action):
-            if let problem = await studio.act(action) { return Feedback(text: problem, isProblem: true) }
-            return Feedback(text: String(localized: "Done."))
-        case .showLyrics:
-            guard music.media != nil else { return Feedback(text: String(localized: "Nothing playing"), isProblem: true) }
-            onShowLyrics()
-            return Feedback(text: "")
-        case .setAppVolume(let name, let change):
-            if let problem = await mixer.act(on: name, change) { return Feedback(text: problem, isProblem: true) }
-            return Feedback(text: String(localized: "Done."))
-        case .showMixer:
-            onShowMixer()
-            return Feedback(text: "")
-        case .showControls:
-            onShowControls()
-            return Feedback(text: "")
+            return .eventAdded
+        case .music(let action): return await music.send(PlayerCommand(action)) ? .done : .problem(text: music.problem ?? "")
+        case .call(let action): return Self.ended(await calls.act(action))
+        case .studio(let action): return Self.ended(await studio.act(action))
+        case .setAppVolume(let name, let change): return Self.ended(await mixer.act(on: name, change))
+        case .showChat(let on): return chat.show(on).map { .problem(text: $0) } ?? .quiet
         case .setWidget(let kind, let on):
             desktop.set(kind, on: on)
-            return Feedback(text: String(localized: "Done."))
-        case .showDesktop:
-            onShowDesktop()
-            return Feedback(text: "")
-        case .showChat(let on): return chat.show(on).map { Feedback(text: $0, isProblem: true) } ?? Feedback(text: "")
-        case .setTheme(let theme):
-            presence.settings.theme = theme
-            return Feedback(text: String(localized: "Done."))
-        case .showClips:
-            showsClips = true
-            return Feedback(text: "")
+            return .done
         case .count(let from, let to):
-            let isCounting = speech.count(from: from, to: to, asked: submitted ?? "") { [weak self] in self?.answer = $0.formatted() }
-            guard !isCounting else { return Feedback(text: "") }
-            return Feedback(text: String(localized: "I stay quiet while you are in a meeting or the sound is off."), isProblem: true)
+            let isCounting = speech.count(from: from, to: to, asked: request) { [weak self] in self?.step(.counted(text: $0.formatted())) }
+            return isCounting ? .quiet : .keepsQuiet
+        case .showLyrics where music.media == nil: return .problem(text: String(localized: "Nothing playing"))
         case .showDay:
             await day.reload()
-            onShowDay()
-            return Feedback(text: String(localized: "Here is your day."))
-        case .incomplete(.time):
-            return Feedback(text: String(localized: "At what time? Add it and press Return again."), isProblem: true)
-        case .incomplete(.title):
-            return Feedback(text: String(localized: "What is it about? Add it and press Return again."), isProblem: true)
+            onShow(command)
+            return .dayShown
         case .system(.recordScreen(let on)): return await record(on)
         case .system(let tool): return try await use(tool)
-        case .show(let text):
-            answer = text
-            return Feedback(text: "")
-        case .help:
-            showsHelp = true
-            return Feedback(text: "")
-        case .unknown, .askAboutClipboard:
-            return Feedback(text: String(localized: "I did not get that. Try one of the examples."), isProblem: true)
+        default:
+            onShow(command)
+            return .quiet
         }
     }
 
-    private func record(_ on: Bool) async -> Feedback {
+    private static func ended(_ problem: String?) -> Outcome { problem.map { .problem(text: $0) } ?? .done }
+
+    private func record(_ on: Bool) async -> Outcome {
         if on {
-            guard let problem = await recording.start() else { return Feedback(text: "") }
-            return Feedback(text: problem, isProblem: true)
+            guard let problem = await recording.start() else { return .quiet }
+            return .problem(text: problem)
         }
         if recording.startedAt != nil {
             await recording.stop()
-            return Feedback(text: "")
+            return .quiet
         }
         // "Stop recording" is about whoever records.
-        guard studio.state.isRecording else { return Feedback(text: String(localized: "Nothing is being recorded."), isProblem: true) }
-        if let problem = await studio.act(.stopRecording) { return Feedback(text: problem, isProblem: true) }
-        return Feedback(text: String(localized: "Done."))
+        guard studio.state.isRecording else { return .problem(text: String(localized: "Nothing is being recorded.")) }
+        if let problem = await studio.act(.stopRecording) { return .problem(text: problem) }
+        return .done
     }
 
-    private func use(_ tool: SystemTool) async throws -> Feedback {
+    private func use(_ tool: SystemTool) async throws -> Outcome {
         switch try await SystemPrompt.during({ try await tools.run(tool) }) {
         case .done:
-            if case .createNote = tool { return Feedback(text: String(localized: "Note saved.")) }
-            if case .muteMicrophone(let on) = tool {
-                return Feedback(text: on ? String(localized: "Your microphone is off.") : String(localized: "Your microphone is on."))
-            }
-            return Feedback(text: String(localized: "Done."))
-        case .files(let found):
-            files = found
-            return found.isEmpty ? Feedback(text: String(localized: "No file has that name."), isProblem: true) : Feedback(text: "")
+            if case .createNote = tool { return .noteSaved }
+            if case .muteMicrophone(let on) = tool { return .microphone(isOn: !on) }
+            return .done
+        case .files(let found): return .files(paths: found.map(\.path))
         case .copied(let text):
-            guard !text.isEmpty else { return Feedback(text: String(localized: "There is no text there."), isProblem: true) }
-            guard case .readScreen = tool else { return Feedback(text: String(localized: "\(text) copied.")) }
-            answer = text
-            return Feedback(text: String(localized: "Copied."))
-        case .cancelled: return Feedback(text: "")
-        case .choices(let apps):
-            choices = apps
-            return Feedback(text: "")
+            if case .readScreen = tool { return text.isEmpty ? .noText : .copied(text: text, isAnswer: true) }
+            return text.isEmpty ? .noText : .copied(text: text, isAnswer: false)
+        case .cancelled: return .quiet
+        case .choices(let apps): return .choices(apps: apps.map { AppOption(name: $0.name, path: $0.url.path) })
         case .load(let processor, let graphics, let used, let total):
             let percent = FloatingPointFormatStyle<Double>.Percent().precision(.fractionLength(0)), style = ByteCountFormatStyle(style: .memory)
             let share = processor.formatted(percent)
             let text = String(localized: "Processor at \(share). Memory: \(used.formatted(style)) of \(total.formatted(style)).")
-            guard let graphics else { return Feedback(text: text) }
-            return Feedback(text: text + " " + String(localized: "Graphics at \(graphics.formatted(percent))."))
+            guard let graphics else { return .told(text: text) }
+            return .told(text: text + " " + String(localized: "Graphics at \(graphics.formatted(percent))."))
         case .battery(let percent, let isCharging):
-            return Feedback(text: isCharging ? String(localized: "Battery at \(percent)%, charging.") : String(localized: "Battery at \(percent)%."))
-        case .noBattery: return Feedback(text: String(localized: "This Mac has no battery."))
+            return .told(text: isCharging ? String(localized: "Battery at \(percent)%, charging.") : String(localized: "Battery at \(percent)%."))
+        case .noBattery: return .told(text: String(localized: "This Mac has no battery."))
         case .storage(let free, let total):
             let style = ByteCountFormatStyle(style: .file)
-            return Feedback(text: String(localized: "\(free.formatted(style)) free of \(total.formatted(style))."))
+            return .told(text: String(localized: "\(free.formatted(style)) free of \(total.formatted(style))."))
+        }
+    }
+
+    private func words(for outcome: Outcome) -> String {
+        switch outcome {
+        case .quiet, .files, .choices: ""
+        case .done: String(localized: "Done.")
+        case .reminderSaved: String(localized: "Reminder saved.")
+        case .eventAdded: String(localized: "Event added to your calendar.")
+        case .noteSaved: String(localized: "Note saved.")
+        case .staysAwake: String(localized: "Your Mac will stay awake.")
+        case .awakeEnded: presence.summary
+        case .timerSet(let minutes): String(localized: "Timer set for \(minutes) min.")
+        case .timerCancelled: String(localized: "Timer cancelled.")
+        case .dayShown: String(localized: "Here is your day.")
+        case .microphone(let isOn): isOn ? String(localized: "Your microphone is on.") : String(localized: "Your microphone is off.")
+        case .copied(let text, let isAnswer): isAnswer ? String(localized: "Copied.") : String(localized: "\(text) copied.")
+        case .told(let text), .problem(let text): text
+        case .notFound(let name): String(localized: "I could not find “\(name)”.")
+        case .noFiles: String(localized: "No file has that name.")
+        case .noText: String(localized: "There is no text there.")
+        case .nothingCopied: String(localized: "There is no copied text.")
+        case .copiedTooLong: String(localized: "The copied text is too long.")
+        case .nothingHeard: String(localized: "I did not hear anything.")
+        case .keepsQuiet: String(localized: "I stay quiet while you are in a meeting or the sound is off.")
+        case .needsTime: String(localized: "At what time? Add it and press Return again.")
+        case .needsTitle: String(localized: "What is it about? Add it and press Return again.")
         }
     }
 }
 
-extension Command {
-    /// Results the user asked to know. Saying "done" out loud adds nothing.
-    fileprivate var isWorthSaying: Bool {
-        switch self {
-        case .show, .system(.battery), .system(.storage), .system(.load), .startTimer: true
-        default: false
-        }
+/// Result of a request, shown under the text field.
+struct Feedback: Equatable {
+    /// Sentence for the user.
+    let text: String
+    /// True when something is missing or failed.
+    let isProblem: Bool
+}
+
+extension PlayerCommand {
+    /// The one that does what the user said.
+    fileprivate init(_ action: MusicAction) {
+        self =
+            switch action {
+            case .play: .play
+            case .pause: .pause
+            case .next: .next
+            case .previous: .previous
+            }
     }
 }

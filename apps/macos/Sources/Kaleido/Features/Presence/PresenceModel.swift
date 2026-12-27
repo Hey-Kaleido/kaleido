@@ -58,6 +58,12 @@ final class PresenceModel {
         if trusted != authorized { authorized = trusted }
     }
 
+    /// Reads again what the core changed by itself.
+    func refresh() {
+        settings = core.settings()
+        tick()
+    }
+
     /// Starts a manual session.
     func start(_ span: AwakeSpan) {
         state = core.start(span: span)

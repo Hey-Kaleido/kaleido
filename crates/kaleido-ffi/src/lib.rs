@@ -1,5 +1,6 @@
 //! Bridge between the Rust core and the native apps.
 mod agents;
+mod assistant;
 mod brain;
 mod call;
 mod chat;
