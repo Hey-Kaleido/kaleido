@@ -1,40 +1,33 @@
 import AppKit
 import SwiftUI
 
-/// The documents that ship inside the app, readable offline.
-struct LegalView: View {
-    private enum Document: String, CaseIterable {
-        case privacy, security, terms
+/// A document that ships inside the app, readable offline.
+enum LegalDocument: String, CaseIterable {
+    case privacy, security, terms
 
-        var title: LocalizedStringKey {
-            switch self {
-            case .privacy: "Privacy"
-            case .security: "Security"
-            case .terms: "Terms"
-            }
+    /// Name on screen.
+    var title: LocalizedStringKey {
+        switch self {
+        case .privacy: "Privacy"
+        case .security: "Security"
+        case .terms: "Terms"
         }
     }
+}
 
-    @State private var document = Document.privacy
+/// Shows one document.
+struct LegalView: View {
+    /// What to read.
+    let document: LegalDocument
 
     var body: some View {
-        VStack(spacing: 0) {
-            Picker("Document", selection: $document) { ForEach(Document.allCases, id: \.self) { Text($0.title).tag($0) } }
-                .pickerStyle(.segmented).labelsHidden().padding(.vertical, 12)
-            ScrollView {
-                VStack(alignment: .leading, spacing: 10) {
-                    ForEach(Array(Self.lines(of: document.rawValue).enumerated()), id: \.offset) { _, line in row(line) }
-                }
-                .textSelection(.enabled)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 28).padding(.vertical, 12)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 10) {
+                ForEach(Array(Self.lines(of: document.rawValue).enumerated()), id: \.offset) { _, line in row(line) }
             }
-            .id(document)
-            HStack(spacing: 12) {
-                Button("Kaleido license") { Self.open("LICENSE") }
-                Button("Open-source licenses") { Self.open("third-party.txt") }
-            }
-            .padding(14)
+            .textSelection(.enabled)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 28).padding(.bottom, 20)
         }
     }
 
@@ -55,7 +48,8 @@ struct LegalView: View {
 
     private func inline(_ text: String) -> AttributedString { (try? AttributedString(markdown: text)) ?? AttributedString(text) }
 
-    private static func open(_ name: String) {
+    /// Opens a license in TextEdit.
+    static func open(_ name: String) {
         guard let folder = Bundle.main.resourceURL?.appending(path: "Legal") else { return }
         let editor = URL(filePath: "/System/Applications/TextEdit.app")
         NSWorkspace.shared.open([folder.appending(path: name)], withApplicationAt: editor, configuration: NSWorkspace.OpenConfiguration())

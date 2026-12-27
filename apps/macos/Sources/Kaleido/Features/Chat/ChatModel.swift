@@ -45,7 +45,7 @@ final class ChatModel {
     func show(_ on: Bool) -> String? {
         let isDone = core.showChat(on: on)
         sync()
-        guard isDone else { return String(localized: "Write your Twitch channel in Settings, Recording.") }
+        guard isDone else { return String(localized: "Write your Twitch channel in Settings, Connections.") }
         if on { retry() }
         return nil
     }

@@ -64,7 +64,7 @@ final class CallModel {
 
     /// Does something in the call. Returns what went wrong, if anything.
     func act(_ action: CallAction) async -> String? {
-        guard let discord else { return String(localized: "Discord is not connected. Set it up in Settings, Calls.") }
+        guard let discord else { return String(localized: "Discord is not connected. Set it up in Settings, Connections.") }
         guard call != nil || action != .leave else { return String(localized: "You are not in a call.") }
         do {
             try await discord.act(action: action)

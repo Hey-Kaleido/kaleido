@@ -19,8 +19,6 @@ struct ChatSettingsView: View {
             TextField("Your channel", text: $text, prompt: Text("Name or link")).focused($isWriting).onSubmit(save)
                 .onChange(of: isWriting) { if !isWriting { save() } }
             if isWrong { Text("That is not a Twitch channel.").foregroundStyle(Palette.ember) }
-        } header: {
-            Text(verbatim: "Twitch")
         } footer: {
             Text(
                 "The chat appears when you go live with OBS, or when you say “show the Twitch chat”. Kaleido reads it without your account and cannot write."

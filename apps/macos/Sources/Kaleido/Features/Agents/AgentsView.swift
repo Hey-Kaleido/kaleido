@@ -72,20 +72,26 @@ struct ConnectionRow: View {
     let model: AgentsModel
     /// Agent to connect.
     let kind: AgentKind
+    /// Leaves the explanation behind an information button.
+    var isBrief = false
 
     var body: some View {
         Toggle(isOn: Binding(get: { model.connected.contains(kind) }, set: { model.setConnected(kind, $0) })) {
             HStack(spacing: 12) {
-                Image(systemName: kind.symbol).font(.title3.weight(.semibold)).frame(width: 28)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(verbatim: kind.name).font(.body.weight(.medium))
-                    Text(note).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                Image(systemName: kind.symbol).font(isBrief ? .body : .title3.weight(.semibold)).frame(width: isBrief ? 20 : 28)
+                if isBrief {
+                    Hinted(verbatim: kind.name, hint: note)
+                } else {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(verbatim: kind.name).font(.body.weight(.medium))
+                        Text(note).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    }
                 }
                 Spacer(minLength: 8)
             }
         }
         .toggleStyle(.switch)
-        .tint(Palette.mint)
+        .tint(isBrief ? nil : Palette.mint)
     }
 
     private var note: LocalizedStringKey {

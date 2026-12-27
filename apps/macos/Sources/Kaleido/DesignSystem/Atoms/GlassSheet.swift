@@ -4,7 +4,12 @@ import SwiftUI
 /// Turns the window that holds it into one sheet of Liquid Glass, without a title.
 struct GlassSheet: NSViewRepresentable {
     /// Creates the glass that fills the window.
-    func makeNSView(context: Context) -> NSGlassEffectView { Sheet() }
+    func makeNSView(context: Context) -> NSGlassEffectView {
+        let sheet = Sheet()
+        // Enough of the window's own color to read over any wallpaper.
+        sheet.tintColor = .windowBackgroundColor.withAlphaComponent(0.6)
+        return sheet
+    }
 
     /// Nothing to update: the glass has no state.
     func updateNSView(_ view: NSGlassEffectView, context: Context) {}
