@@ -25,10 +25,13 @@ Two patterns stand out. Most of them are panels to look at and click, with one t
 | Voice in | Yes | Transcribed on the computer |
 | Voice out | Next | With the voices of the system, or a natural one you download once ([Supertonic 2](https://huggingface.co/Supertone/supertonic-2), 268 MB) that runs on the computer |
 | Say what you want, not its exact name | Next | "Open the calendar" opens your calendar app |
+| Several things in one request | Next | Up to five, in order. Each one that needs a yes waits for it |
 | Act on calendar, reminders and notes | Yes | Always after a yes |
 | Habits and chores | Next | "Every day at 9", "on Mondays". They are repeating reminders or events, without streaks |
 | Coding agents, with approvals | Yes | Claude Code, Codex, Cursor, Antigravity, OpenCode |
 | Music, focus timer, keep awake | Yes | |
+| Music by name, playlists, shuffle and repeat | Next | Spotify and Apple Music. The Spotify catalog is searched in Spotify itself |
+| Your browser: open, find and close tabs, copy a link | Next | Chrome, Edge, Brave and Vivaldi. Safari allows less, and Firefox only opens addresses |
 | Discord calls: who talks, mute, deafen, leave | Next, limited | See below |
 | File shelf | Next | Appears only while you drag or keep files |
 | Progress of browser downloads | Next | From what Chrome, Safari and others publish to macOS for the Downloads folder. No extension. Tried with Chrome |
@@ -63,6 +66,7 @@ Mostly from [De-Bland](https://debland.app/), the most complete of them.
 
 | Feature | What it would take |
 | --- | --- |
+| Weather in a widget | A weather service, and telling it your town. It would be off until you turn it on |
 | Frames per second and temperatures | macOS has no public way to read either for other apps, so this suits Windows better |
 | A dock with your own icons, and Steam games | macOS has a Dock. A candidate for the Windows version |
 | Reviewed languages | 13 as well, but only English and Spanish were read by someone who speaks them. Nine translate the interface only. See [languages.md](languages.md) |
@@ -85,4 +89,4 @@ An issue with a real use can change any of these.
 
 ## Not tried with the real thing yet
 
-These pieces pass their tests against simulated services, and nobody has used them against the real ones: Discord calls and OBS. The volume of each app was tried with a real sound, not yet with many apps and headsets. The Wi-Fi switch and dragging widgets were not tried by hand either. Reports are welcome.
+These pieces pass their tests against simulated services, and nobody has used them against the real ones: Discord calls and OBS. The actions in browsers, Spotify and Apple Music were only checked against what Safari, Chrome, Spotify and Music say they accept. The volume of each app was tried with a real sound, not yet with many apps and headsets. The Wi-Fi switch and dragging widgets were not tried by hand either. Reports are welcome.
