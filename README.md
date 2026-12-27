@@ -68,7 +68,22 @@ macOS has no public API for what other apps play. Kaleido reads the system's pri
 
 ## Answers and keys
 
-Built-in commands work without a model. For everything else, Settings, Assistant offers three ways:
+Kaleido thinks before it acts, and it does so on your Mac:
+
+```mermaid
+flowchart LR
+  request[Your words] --> order{Known order?}
+  order -->|yes| act[Do it, or ask for a yes]
+  order -->|no| reason[Model on your Mac:<br>what result do you expect?]
+  reason --> weigh{Does the sentence<br>support it?}
+  weigh -->|yes| act
+  weigh -->|not sure| ask[Your provider if you set one,<br>or a question to you]
+  reason -->|a question| ask
+```
+
+The model is the one that comes with Apple Intelligence: free, without a key, and nothing leaves the computer. It only fills in a form; dates, amounts and names are read from your words. Without Apple Intelligence, or on Intel, requests are read word for word.
+
+For questions, Settings, Assistant offers three ways:
 
 - **Claude Code on this Mac**: runs the copy you installed, with its own session or a `CLAUDE_CODE_OAUTH_TOKEN` made with `claude setup-token`. Kaleido never sees that token.
 - **Claude, with an API key**, kept in the Keychain and sent only to `api.anthropic.com`.
