@@ -580,3 +580,54 @@ private func assistant(
     model.uninstall("two")
     #expect(!model.packs[1].isInstalled)
 }
+
+private final class StubUpdater: AppUpdater {
+    let version = "1.0.0"
+    var update: AppUpdate? = AppUpdate(version: "1.1.0", notes: nil, size: 5)
+    var failure: AppUpdateError?
+    private(set) var checks = 0, installs = 0
+
+    func check() async throws -> AppUpdate? {
+        checks += 1
+        if let failure { throw failure }
+        return update
+    }
+    func install(progress: @escaping @MainActor (Double) -> Void) async throws {
+        installs += 1
+        if let failure { throw failure }
+    }
+    func relaunch() {}
+}
+
+@Test func anUpdateIsOnlyInstalledAfterAClick() async throws {
+    let updater = StubUpdater(), model = UpdatesModel(presence: PresenceModel(core: KaleidoCore(host: QuietHost())), updater: updater)
+    let start = Date(timeIntervalSince1970: 0)
+    model.tick(now: start)
+    #expect(updater.checks == 0)
+    model.checksDaily = true
+    updater.failure = .unreachable
+    model.tick(now: start)
+    try await settle { updater.checks == 1 }
+    #expect(model.problem == nil)
+    updater.failure = nil
+    model.tick(now: start.addingTimeInterval(3600))
+    #expect(updater.checks == 1)
+    model.tick(now: start.addingTimeInterval(90000))
+    try await settle { model.waiting != nil }
+    #expect(updater.installs == 0)
+    updater.failure = .damaged
+    model.install()
+    try await settle { model.problem != nil }
+    #expect(model.stage == .available(try #require(updater.update)))
+    updater.failure = nil
+    model.install()
+    try await settle { model.stage != .available(AppUpdate(version: "1.1.0", notes: nil, size: 5)) && updater.installs == 2 }
+    #expect(model.problem == nil)
+}
+
+/// Lets background work go on until something is true.
+private func settle(_ isDone: () -> Bool) async throws {
+    for _ in 0..<200 where !isDone() { try await Task.sleep(for: .milliseconds(10)) }
+    try #require(isDone())
+    try await Task.sleep(for: .milliseconds(20))
+}

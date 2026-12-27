@@ -8,8 +8,8 @@
 
     /// Runs the whole app on invented data, so a capture never shows the user's own.
     enum Sandbox {
-        /// True for `--stage` and `--snapshots`.
-        static let isOn = !Set(ProcessInfo.processInfo.arguments).isDisjoint(with: ["--stage", "--snapshots"])
+        /// True for `--stage`, `--snapshots` and `--rehearse-update`.
+        static let isOn = !Set(ProcessInfo.processInfo.arguments).isDisjoint(with: ["--stage", "--snapshots", "--rehearse-update"])
         /// Follows the language the app was opened in.
         nonisolated static let isSpanish = Locale.preferredLanguages.first?.hasPrefix("es") == true
         /// The player scenarios turn on and off.
@@ -25,7 +25,7 @@
                 storage: storage(), agenda: SampleAgenda(), player: player, voice: SampleVoice(), speech: speech,
                 voiceLibrary: speech, controls: SampleControls(), tools: MacTools(),
                 clipboard: SampleClipboard(), recorder: SampleRecorder(), lyrics: { _ in sampleLyrics },
-                mixer: SampleMixer(), chat: { SampleChat(listener: $1) }, secrets: SampleSecrets())
+                mixer: SampleMixer(), chat: { SampleChat(listener: $1) }, updater: SampleUpdater(), secrets: SampleSecrets())
         }
 
         /// Invented words that fit the invented song.
@@ -206,6 +206,14 @@
         func stop() { wait?.cancel() }
         func install(_ id: VoicePack.ID, progress: @escaping @MainActor (Double) -> Void) async throws { packs[0].isInstalled = true }
         func remove(_ id: VoicePack.ID) throws { packs[0].isInstalled = false }
+    }
+
+    /// Offers a version that is never installed.
+    final class SampleUpdater: AppUpdater {
+        let version = "1.0.0"
+        func check() async throws -> AppUpdate? { AppUpdate(version: "1.1.0", notes: URL(string: "https://heykaleido.com"), size: 18_000_000) }
+        func install(progress: @escaping @MainActor (Double) -> Void) async throws { progress(1) }
+        func relaunch() {}
     }
 
     /// Switches that move nothing.

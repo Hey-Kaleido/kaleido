@@ -31,6 +31,8 @@ struct Adapters {
     let mixer: any SoundMixer
     /// Reads the chat of a stream.
     let chat: ChatModel.Reader
+    /// New versions of the app.
+    let updater: any AppUpdater
     /// Keys and permissions.
     let secrets: any SecretStore
 
@@ -44,6 +46,6 @@ struct Adapters {
             storage: .standard, agenda: EventKitAgenda(), player: SystemMusicPlayer(), voice: LocalVoiceInput(), speech: speech,
             voiceLibrary: speech, controls: MacControls(), tools: MacTools(),
             clipboard: PasteboardWatcher(), recorder: SystemScreenRecorder(), lyrics: findLyrics(media:), mixer: SystemSoundMixer(),
-            chat: { try await readTwitchChat(channel: $0, listener: $1) }, secrets: KeychainStore())
+            chat: { try await readTwitchChat(channel: $0, listener: $1) }, updater: BundleUpdater(), secrets: KeychainStore())
     }
 }

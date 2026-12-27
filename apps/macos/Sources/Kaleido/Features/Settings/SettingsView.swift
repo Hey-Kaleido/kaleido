@@ -69,7 +69,7 @@ struct SettingsView: View {
 
     @ViewBuilder private var detail: some View {
         switch page {
-        case .general: GeneralSettings(model: presence, clips: model.clips)
+        case .general: GeneralSettings(model: presence, clips: model.clips, updates: model.updates)
         case .assistant:
             Form {
                 BrainSettingsView(model: model.brain)
@@ -128,6 +128,7 @@ private struct SidebarRow: View {
 private struct GeneralSettings: View {
     @Bindable var model: PresenceModel
     @Bindable var clips: ClipsModel
+    let updates: UpdatesModel
     @State private var opensAtLogin = SMAppService.mainApp.status == .enabled
     @State private var problem: String?
 
@@ -147,6 +148,7 @@ private struct GeneralSettings: View {
             } footer: {
                 Text("Write in \(LanguageRow.names). Speak in the ones your Mac's settings have.")
             }
+            UpdatesSettingsView(model: updates)
             Section {
                 MoreOptions {
                     Toggle("Greet me with my day, once a day", isOn: $model.settings.dailyBrief)

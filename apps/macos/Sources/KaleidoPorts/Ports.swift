@@ -384,3 +384,49 @@ public protocol VoiceLibrary: AnyObject {
     /// Erases one.
     func remove(_ id: VoicePack.ID) throws
 }
+
+/// A newer version of the app.
+public struct AppUpdate: Equatable, Sendable {
+    /// Its number, like "1.2.3".
+    public let version: String
+    /// Page that says what changed.
+    public let notes: URL?
+    /// Size of the download in bytes.
+    public let size: Int64
+
+    /// Describes a version.
+    public init(version: String, notes: URL?, size: Int64) { (self.version, self.notes, self.size) = (version, notes, size) }
+}
+
+/// Why the app was not updated. It stays as it was.
+public enum AppUpdateError: Error, Equatable {
+    /// Too many questions; wait before asking again.
+    case busy
+    /// The published versions could not be reached.
+    case unreachable
+    /// The download is not what was published, or someone else signed it.
+    case damaged
+    /// The download could not be saved.
+    case noRoom
+    /// The user stopped it.
+    case cancelled
+    /// The app runs from a place where it cannot be replaced.
+    case notMovable
+    /// This copy was built from source, so no published version can take its place.
+    case ownBuild
+    /// macOS did not let the app be replaced.
+    case notAllowed
+}
+
+/// Finds newer versions of the app and puts them in its place.
+@MainActor
+public protocol AppUpdater: AnyObject {
+    /// The version that is running.
+    var version: String { get }
+    /// The newest version, or nil when this is it.
+    func check() async throws -> AppUpdate?
+    /// Downloads the version found last, makes sure the same person signed it, and replaces the app. `progress` goes from 0 to 1. Cancel the task to stop.
+    func install(progress: @escaping @MainActor (Double) -> Void) async throws
+    /// Quits and opens the app again.
+    func relaunch() throws
+}

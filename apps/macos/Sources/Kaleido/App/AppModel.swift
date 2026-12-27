@@ -38,6 +38,8 @@ final class AppModel {
     let desktop: DesktopModel
     /// Chat of the user's stream.
     let chat: ChatModel
+    /// New versions of the app.
+    let updates: UpdatesModel
     /// Texts copied lately.
     let clips: ClipsModel
     /// Files left on the island.
@@ -85,6 +87,7 @@ final class AppModel {
         controls = ControlsModel(controls: adapters.controls, tools: adapters.tools)
         desktop = DesktopModel(presence: presence, tools: adapters.tools)
         chat = ChatModel(presence: presence, read: adapters.chat)
+        updates = UpdatesModel(presence: presence, updater: adapters.updater)
         clips = ClipsModel(core: core, presence: presence, source: adapters.clipboard)
         assistant = AssistantModel(
             core: core, presence: presence, day: day, music: music, timer: timer, brain: brain, tools: adapters.tools,
@@ -230,6 +233,7 @@ final class AppModel {
         day.tick()
         week.refresh()
         clips.tick()
+        updates.tick()
         shelf.refresh()
         calls.tick()
         studio.tick()

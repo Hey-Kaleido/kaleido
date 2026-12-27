@@ -158,3 +158,11 @@ func theSpokenLanguageWins(english: (String, Double), spanish: (String, Double),
     #expect(AppLanguagePreference.order(["es-MX", "en-MX"], first: "en") == ["en-MX", "es-MX"])
     #expect(AppLanguagePreference.order(["es-MX", "en-MX"], first: "pt") == ["pt", "es-MX", "en-MX"])
 }
+
+@Test func onlyTheSameSignerCanReplaceAnApp() throws {
+    let calculator = URL(filePath: "/System/Applications/Calculator.app"), notes = URL(filePath: "/System/Applications/Notes.app")
+    let signer = try #require(AppSignature(of: calculator))
+    #expect(signer.signed(calculator))
+    #expect(!signer.signed(notes))
+    #expect(!signer.signed(URL(filePath: "/System/Applications/Missing.app")))
+}
