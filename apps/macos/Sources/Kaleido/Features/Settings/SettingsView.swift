@@ -5,15 +5,16 @@ import SwiftUI
 
 /// Areas of the settings window. Other screens can open one directly.
 enum SettingsPage: String, CaseIterable {
-    case general, assistant, presence, agents, privacy
+    case general, assistant, presence, calls, agents, privacy
     /// Where the open page is remembered.
     static let key = "settings.page"
 
     fileprivate var look: (symbol: String, color: Color, title: LocalizedStringKey, note: LocalizedStringKey) {
         switch self {
         case .general: ("gearshape.fill", Palette.ember, "General", "Name, pieces and shortcuts")
-        case .assistant: ("sparkles", Palette.ember, "Assistant", "Who answers your questions")
+        case .assistant: ("sparkles", Palette.ember, "Assistant", "Who answers, and how")
         case .presence: ("sun.max.fill", Palette.sun, "Presence", "Work hours and awake Mac")
+        case .calls: ("headphones", Palette.sky, "Calls", "Discord and your microphone")
         case .agents: ("terminal.fill", Palette.mint, "Agents", "Claude Code, Cursor and more")
         case .privacy: ("hand.raised.fill", Palette.sky, "Privacy", "Your data, your keys, terms")
         }
@@ -22,15 +23,13 @@ enum SettingsPage: String, CaseIterable {
 
 /// Preferences: a sheet of glass with areas on a floating sidebar and one page beside it. Rare options wait under "More options".
 struct SettingsView: View {
-    /// Awake and presence preferences.
-    let presence: PresenceModel
-    /// Agent connections.
-    let agents: AgentsModel
-    /// The model that answers questions.
-    let brain: BrainModel
+    /// Whole app state.
+    let model: AppModel
     @AppStorage(SettingsPage.key) private var page = SettingsPage.general
     /// Taller than the window's toolbar, which blurs any scroll view that touches it.
     private static let header: CGFloat = 68
+
+    private var presence: PresenceModel { model.presence }
 
     var body: some View {
         HStack(spacing: 0) {
@@ -68,10 +67,15 @@ struct SettingsView: View {
 
     @ViewBuilder private var detail: some View {
         switch page {
-        case .general: GeneralSettings(model: presence)
-        case .assistant: Form { BrainSettingsView(model: brain) }
+        case .general: GeneralSettings(model: presence, clips: model.clips)
+        case .assistant:
+            Form {
+                BrainSettingsView(model: model.brain)
+                SpeechSettingsView(model: model.speech)
+            }
         case .presence: PresenceSettings(model: presence)
-        case .agents: Form { AgentSettings(agents: agents, presence: presence) }
+        case .agents: Form { AgentSettings(agents: model.agents, presence: presence) }
+        case .calls: Form { CallSettingsView(model: model.calls) }
         case .privacy: LegalView()
         }
     }
@@ -115,6 +119,7 @@ private struct SidebarRow: View {
 
 private struct GeneralSettings: View {
     @Bindable var model: PresenceModel
+    @Bindable var clips: ClipsModel
     @State private var opensAtLogin = SMAppService.mainApp.status == .enabled
     @State private var problem: String?
 
@@ -135,6 +140,7 @@ private struct GeneralSettings: View {
             Section {
                 MoreOptions {
                     Toggle("Greet me with my day, once a day", isOn: $model.settings.dailyBrief)
+                    Toggle("Remember the last texts I copy, until I quit", isOn: $clips.isOn)
                     Toggle("Play sounds", isOn: $model.settings.sounds)
                     Toggle("Talk by holding the right ⌥ key too", isOn: $model.settings.talkWithRightOption)
                     if model.settings.talkWithRightOption, !model.authorized {

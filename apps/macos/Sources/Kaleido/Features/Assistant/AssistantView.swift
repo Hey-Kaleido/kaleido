@@ -8,6 +8,8 @@ struct AssistantView: View {
     @Bindable var model: AssistantModel
     /// Agents that can take a question.
     let agents: AgentsModel
+    /// Texts copied lately.
+    let clips: ClipsModel
     /// Expression of the mark.
     let mood: MarkMood
     /// Where the mark leans.
@@ -34,6 +36,9 @@ struct AssistantView: View {
         .animation(Motion.content, value: model.unanswered)
         .animation(Motion.content, value: model.files)
         .animation(Motion.content, value: model.showsHelp)
+        .animation(Motion.content, value: model.showsClips)
+        .animation(Motion.content, value: model.choices)
+        .animation(Motion.content, value: model.isSpeaking)
         .animation(Motion.content, value: model.input.isEmpty)
     }
 
@@ -58,9 +63,13 @@ struct AssistantView: View {
             if let pending = model.pending {
                 ConfirmCard(command: pending, model: model).transition(.blurReplace)
             } else if let answer = model.answer {
-                AnswerCard(text: answer).transition(.blurReplace)
+                AnswerCard(text: answer, isSpeaking: model.isSpeaking, hush: model.hush).transition(.blurReplace)
             } else if model.showsHelp {
                 HelpCard(choose: write).transition(.blurReplace)
+            } else if model.showsClips {
+                ClipsCard(model: clips).transition(.blurReplace)
+            } else if !model.choices.isEmpty {
+                ChoicesCard(apps: model.choices) { app in Task { await model.choose(app) } }.transition(.blurReplace)
             } else if !model.files.isEmpty {
                 FilesCard(files: model.files).transition(.blurReplace)
             } else if let question = model.unanswered {
@@ -190,7 +199,7 @@ private struct ConfirmCard: View {
 
     private var title: String {
         switch command {
-        case .createReminder(let title, _), .createEvent(let title, _, _), .system(.createNote(let title)), .system(.quitApp(let title)),
+        case .createReminder(let title, _), .createEvent(let title, _, _), .system(.createNote(let title)), .system(.quitApp(let title, _)),
             .system(.runShortcut(let title)):
             title
         default: ""

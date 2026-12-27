@@ -6,6 +6,10 @@ import SwiftUI
 struct AnswerCard: View {
     /// Markdown.
     let text: String
+    /// Whether it is being said out loud.
+    let isSpeaking: Bool
+    /// Stops the voice.
+    let hush: () -> Void
     @State private var height: CGFloat = 0
     private static let tallest: CGFloat = 260
 
@@ -17,9 +21,15 @@ struct AnswerCard: View {
             }
             .scrollBounceBehavior(.basedOnSize)
             .frame(height: min(height, Self.tallest))
-            Button("Copy", systemImage: "doc.on.doc") {
-                NSPasteboard.general.clearContents()
-                NSPasteboard.general.setString(text, forType: .string)
+            HStack {
+                Button("Copy", systemImage: "doc.on.doc") {
+                    NSPasteboard.general.clearContents()
+                    NSPasteboard.general.setString(text, forType: .string)
+                }
+                if isSpeaking {
+                    Button(action: hush) { Label("Stop talking", systemImage: "speaker.wave.2.fill").symbolEffect(.variableColor.iterative) }
+                        .transition(.blurReplace)
+                }
             }
             .buttonStyle(.bordered).buttonBorderShape(.capsule)
         }

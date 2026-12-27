@@ -108,24 +108,6 @@
     },
     "%lld pieces": {
       "localizations": {
-        "es": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld pieza"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld piezas"
-                }
-              }
-            }
-          }
-        },
         "en": {
           "variations": {
             "plural": {
@@ -143,29 +125,29 @@
               }
             }
           }
-        }
-      }
-    },
-    "%lld pieces this week": {
-      "localizations": {
+        },
         "es": {
           "variations": {
             "plural": {
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "%lld pieza esta semana"
+                  "value": "%lld pieza"
                 }
               },
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "%lld piezas esta semana"
+                  "value": "%lld piezas"
                 }
               }
             }
           }
-        },
+        }
+      }
+    },
+    "%lld pieces this week": {
+      "localizations": {
         "en": {
           "variations": {
             "plural": {
@@ -179,6 +161,24 @@
                 "stringUnit": {
                   "state": "translated",
                   "value": "%lld pieces this week"
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld pieza esta semana"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld piezas esta semana"
                 }
               }
             }
@@ -396,6 +396,16 @@
         }
       }
     },
+    "Allow it in Discord…": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permítelo en Discord…"
+          }
+        }
+      }
+    },
     "Allow it in System Settings, Privacy & Security, Automation.": {
       "localizations": {
         "es": {
@@ -486,6 +496,26 @@
         }
       }
     },
+    "Answer out loud when I ask by voice": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Responder en voz alta cuando pregunto por voz"
+          }
+        }
+      }
+    },
+    "Application ID": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ID de la aplicación"
+          }
+        }
+      }
+    },
     "Ask": {
       "localizations": {
         "es": {
@@ -536,6 +566,16 @@
         }
       }
     },
+    "Automatic": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automática"
+          }
+        }
+      }
+    },
     "Awake": {
       "localizations": {
         "es": {
@@ -576,16 +616,6 @@
         }
       }
     },
-    "Battery and storage": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Batería y espacio"
-          }
-        }
-      }
-    },
     "Battery at %lld%%, charging.": {
       "localizations": {
         "es": {
@@ -602,6 +632,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Batería al %lld%%."
+          }
+        }
+      }
+    },
+    "Battery, storage, processor and memory": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Batería, espacio, procesador y memoria"
+          }
+        }
+      }
+    },
+    "Before you connect": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antes de conectar"
           }
         }
       }
@@ -632,6 +682,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Falta el acceso al calendario."
+          }
+        }
+      }
+    },
+    "Calls": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Llamadas"
           }
         }
       }
@@ -776,6 +836,16 @@
         }
       }
     },
+    "Clear": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vaciar"
+          }
+        }
+      }
+    },
     "Click the K at the top of the screen, or press": {
       "localizations": {
         "es": {
@@ -822,6 +892,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Completado: %@"
+          }
+        }
+      }
+    },
+    "Connect": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conectar"
+          }
+        }
+      }
+    },
+    "Connected": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conectado"
           }
         }
       }
@@ -876,6 +966,26 @@
         }
       }
     },
+    "Copy again": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volver a copiar"
+          }
+        }
+      }
+    },
+    "Copy something and it will show up here.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copia algo y aparecerá aquí."
+          }
+        }
+      }
+    },
     "Could not listen. %@": {
       "localizations": {
         "es": {
@@ -892,6 +1002,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "No se pudo contactar al proveedor. Revisa tu conexión."
+          }
+        }
+      }
+    },
+    "Create an application in Discord": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Crea una aplicación en Discord"
           }
         }
       }
@@ -916,6 +1036,16 @@
         }
       }
     },
+    "Deafen": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ensordecer"
+          }
+        }
+      }
+    },
     "Deny": {
       "localizations": {
         "es": {
@@ -932,6 +1062,96 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dictar"
+          }
+        }
+      }
+    },
+    "Disconnect": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desconectar"
+          }
+        }
+      }
+    },
+    "Discord": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discord"
+          }
+        }
+      }
+    },
+    "Discord and your microphone": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discord y tu micrófono"
+          }
+        }
+      }
+    },
+    "Discord answered: %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discord respondió: %@"
+          }
+        }
+      }
+    },
+    "Discord did not allow the connection.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discord no permitió la conexión."
+          }
+        }
+      }
+    },
+    "Discord did not answer in time.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discord no respondió a tiempo."
+          }
+        }
+      }
+    },
+    "Discord does not know that application ID.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discord no conoce ese ID de aplicación."
+          }
+        }
+      }
+    },
+    "Discord is not connected. Set it up in Settings, Calls.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discord no está conectado. Configúralo en Ajustes, Llamadas."
+          }
+        }
+      }
+    },
+    "Discord opens this door only to applications it has approved, or to their owner. Until it approves Kaleido, you use your own, for free.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discord solo abre esta puerta a las aplicaciones que ha aprobado, o a su dueño. Mientras aprueba Kaleido, usas la tuya, gratis."
           }
         }
       }
@@ -982,6 +1202,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Listo."
+          }
+        }
+      }
+    },
+    "Drop it here": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suéltalo aquí"
           }
         }
       }
@@ -1042,6 +1272,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Extender por"
+          }
+        }
+      }
+    },
+    "Fast": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rápida"
           }
         }
       }
@@ -1122,6 +1362,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Enfocado"
+          }
+        }
+      }
+    },
+    "Forget": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Olvidar"
+          }
+        }
+      }
+    },
+    "Forget all": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Olvidar todo"
+          }
+        }
+      }
+    },
+    "Forget the permission": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Olvidar el permiso"
           }
         }
       }
@@ -1226,6 +1496,16 @@
         }
       }
     },
+    "Hear again": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volver a oír"
+          }
+        }
+      }
+    },
     "Hello": {
       "localizations": {
         "es": {
@@ -1322,6 +1602,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Te escucho"
+          }
+        }
+      }
+    },
+    "In a call": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En llamada"
+          }
+        }
+      }
+    },
+    "In a call, muted": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En llamada, en silencio"
+          }
+        }
+      }
+    },
+    "In any other app, say “mute my microphone”. It turns the microphone off for the whole Mac.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En cualquier otra app, di «silencia mi micrófono». Lo apaga para toda la Mac."
           }
         }
       }
@@ -1476,6 +1786,16 @@
         }
       }
     },
+    "Leave the call": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salir de la llamada"
+          }
+        }
+      }
+    },
     "Lengths on the island": {
       "localizations": {
         "es": {
@@ -1496,6 +1816,16 @@
         }
       }
     },
+    "Listen to a sample": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escuchar una muestra"
+          }
+        }
+      }
+    },
     "Mail drafts": {
       "localizations": {
         "es": {
@@ -1512,6 +1842,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hazlo tuyo"
+          }
+        }
+      }
+    },
+    "Microphone and Discord calls": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Micrófono y llamadas de Discord"
           }
         }
       }
@@ -1562,6 +1902,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Música"
+          }
+        }
+      }
+    },
+    "Mute": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Silenciar"
+          }
+        }
+      }
+    },
+    "Mute my microphone": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Silencia mi micrófono"
           }
         }
       }
@@ -1696,6 +2056,26 @@
         }
       }
     },
+    "Nobody hears you": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nadie te oye"
+          }
+        }
+      }
+    },
+    "Normal": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Normal"
+          }
+        }
+      }
+    },
     "Not saved. %@": {
       "localizations": {
         "es": {
@@ -1786,6 +2166,16 @@
         }
       }
     },
+    "On": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activado"
+          }
+        }
+      }
+    },
     "Only built-in commands": {
       "localizations": {
         "es": {
@@ -1822,6 +2212,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Abrir Codex"
+          }
+        }
+      }
+    },
+    "Open Discord first.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Primero abre Discord."
           }
         }
       }
@@ -2026,6 +2426,32 @@
         }
       }
     },
+    "Processor at %@. Memory: %@ of %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Processor at %1$@. Memory: %2$@ of %3$@."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Procesador al %1$@. Memoria: %2$@ de %3$@."
+          }
+        }
+      }
+    },
+    "Public Client": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Public Client"
+          }
+        }
+      }
+    },
     "Quit App": {
       "localizations": {
         "es": {
@@ -2056,12 +2482,42 @@
         }
       }
     },
+    "Redirect to add in OAuth2": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Redirect que debes agregar en OAuth2"
+          }
+        }
+      }
+    },
     "Release to send, Escape to cancel": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
             "value": "Suelta para enviar, Escape para cancelar"
+          }
+        }
+      }
+    },
+    "Remember the last texts I copy, until I quit": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recordar los últimos textos que copio, hasta que salga"
+          }
+        }
+      }
+    },
+    "Remember what I copy": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recordar lo que copio"
           }
         }
       }
@@ -2276,6 +2732,16 @@
         }
       }
     },
+    "See your call on the island, and mute, deafen or leave from there or by voice. Kaleido asks only for your voice settings, never for messages.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ve tu llamada en la isla y silénciate, ensordécete o sal desde ahí o por voz. Kaleido solo pide tus ajustes de voz, nunca tus mensajes."
+          }
+        }
+      }
+    },
     "See, add and complete reminders.": {
       "localizations": {
         "es": {
@@ -2396,12 +2862,32 @@
         }
       }
     },
+    "Slow": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lenta"
+          }
+        }
+      }
+    },
     "Speak, and release to send": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
             "value": "Habla y suelta para enviar"
+          }
+        }
+      }
+    },
+    "Speed": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Velocidad"
           }
         }
       }
@@ -2422,6 +2908,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Seguir activo en Teams y Slack"
+          }
+        }
+      }
+    },
+    "Stop": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detener"
+          }
+        }
+      }
+    },
+    "Stop talking": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dejar de hablar"
           }
         }
       }
@@ -2452,6 +2958,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Apoyar a Kaleido"
+          }
+        }
+      }
+    },
+    "Take off the island": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quitar de la isla"
           }
         }
       }
@@ -2522,6 +3038,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "El texto copiado es demasiado largo."
+          }
+        }
+      }
+    },
+    "The last 30 texts, in memory until you quit. What your password manager marks as private is left out.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los últimos 30 textos, en memoria hasta que salgas. Lo que tu gestor de contraseñas marca como privado queda fuera."
           }
         }
       }
@@ -2616,6 +3142,16 @@
         }
       }
     },
+    "This Mac cannot do that.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta Mac no puede hacer eso."
+          }
+        }
+      }
+    },
     "This Mac cannot transcribe your language.": {
       "localizations": {
         "es": {
@@ -2652,6 +3188,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Este documento falta en la app."
+          }
+        }
+      }
+    },
+    "This is how I sound.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Así sueno."
           }
         }
       }
@@ -2786,6 +3332,16 @@
         }
       }
     },
+    "Unmute": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activar micrófono"
+          }
+        }
+      }
+    },
     "Unseen news": {
       "localizations": {
         "es": {
@@ -2846,6 +3402,16 @@
         }
       }
     },
+    "Uses the voices of your Mac, without the internet. It stays silent in calls, during your events and when the sound is off.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usa las voces de tu Mac, sin internet. Guarda silencio en llamadas, durante tus eventos y cuando el sonido está apagado."
+          }
+        }
+      }
+    },
     "Uses your plan and its limits. It also works with “claude setup-token”: save the token in your shell profile as CLAUDE_CODE_OAUTH_TOKEN. Kaleido never sees it.": {
       "localizations": {
         "es": {
@@ -2856,12 +3422,32 @@
         }
       }
     },
+    "Voice": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voz"
+          }
+        }
+      }
+    },
     "Volume and music": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
             "value": "Volumen y música"
+          }
+        }
+      }
+    },
+    "Waiting for Discord to open": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esperando a que abras Discord"
           }
         }
       }
@@ -2926,6 +3512,16 @@
         }
       }
     },
+    "What did I copy?": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Qué copié?"
+          }
+        }
+      }
+    },
     "What is 15% of 340": {
       "localizations": {
         "es": {
@@ -2952,6 +3548,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "¿Cómo te llamo?"
+          }
+        }
+      }
+    },
+    "What you copied lately": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo que copiaste hace poco"
+          }
+        }
+      }
+    },
+    "Which one?": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Cuál?"
           }
         }
       }
@@ -2986,12 +3602,12 @@
         }
       }
     },
-    "Who answers your questions": {
+    "Who answers, and how": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quién responde tus preguntas"
+            "value": "Quién responde, y cómo"
           }
         }
       }
@@ -3066,6 +3682,16 @@
         }
       }
     },
+    "You are not in a call.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No estás en una llamada."
+          }
+        }
+      }
+    },
     "You have no default calendar.": {
       "localizations": {
         "es": {
@@ -3082,6 +3708,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "No tienes una lista de recordatorios predeterminada."
+          }
+        }
+      }
+    },
+    "You hear nobody": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No oyes a nadie"
           }
         }
       }
@@ -3152,6 +3788,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tu clave se queda en el Llavero de esta Mac y se envía solo a %@, que te cobra directamente."
+          }
+        }
+      }
+    },
+    "Your microphone is off.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu micrófono está apagado."
+          }
+        }
+      }
+    },
+    "Your microphone is on.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu micrófono está encendido."
           }
         }
       }

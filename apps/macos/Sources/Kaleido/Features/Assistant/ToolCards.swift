@@ -1,5 +1,6 @@
 import AppKit
 import KaleidoCore
+import KaleidoPorts
 import SwiftUI
 
 /// Files that match a search. A click opens one.
@@ -29,6 +30,33 @@ struct FilesCard: View {
                     Button("Show in Finder", systemImage: "folder") { NSWorkspace.shared.activateFileViewerSelecting([file]) }
                         .labelStyle(.iconOnly).buttonStyle(.plain).foregroundStyle(.secondary)
                 }
+            }
+        }
+    }
+}
+
+/// Apps that fit what the user said. A click opens one.
+struct ChoicesCard: View {
+    /// Best match first.
+    let apps: [AppChoice]
+    /// Receives the chosen app.
+    let choose: (AppChoice) -> Void
+
+    var body: some View {
+        Card {
+            Text("Which one?").font(.callout).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
+            ForEach(apps, id: \.self) { app in
+                Button {
+                    choose(app)
+                } label: {
+                    HStack(spacing: 12) {
+                        Image(nsImage: NSWorkspace.shared.icon(forFile: app.url.path)).resizable().frame(width: 28, height: 28)
+                        Text(verbatim: app.name).font(.body).lineLimit(1)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
             }
         }
     }
@@ -101,6 +129,12 @@ struct Ability {
             symbol: "doc.on.clipboard", color: Palette.mint, name: String(localized: "Work with copied text"),
             example: String(localized: "Summarize what I copied")),
         Ability(
+            symbol: "list.clipboard", color: Palette.mint, name: String(localized: "What you copied lately"),
+            example: String(localized: "What did I copy?")),
+        Ability(
+            symbol: "mic.slash", color: Palette.blush, name: String(localized: "Microphone and Discord calls"),
+            example: String(localized: "Mute my microphone")),
+        Ability(
             symbol: "square.2.layers.3d", color: Palette.blush, name: String(localized: "Run your Shortcuts"),
             example: String(localized: "Run the shortcut Good Night")),
         Ability(
@@ -119,7 +153,7 @@ struct Ability {
             symbol: "sun.max", color: Palette.sun, name: String(localized: "Keep the Mac awake"),
             example: String(localized: "Keep my Mac awake for 2 hours")),
         Ability(
-            symbol: "internaldrive", color: .white, name: String(localized: "Battery and storage"),
+            symbol: "internaldrive", color: .white, name: String(localized: "Battery, storage, processor and memory"),
             example: String(localized: "How much free space do I have")),
     ]
 }

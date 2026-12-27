@@ -20,6 +20,14 @@ final class AppModel {
     let agents = AgentsModel()
     /// The model that answers questions.
     let brain: BrainModel
+    /// Answers said out loud.
+    let speech: SpeechModel
+    /// Discord calls.
+    let calls: CallModel
+    /// Texts copied lately.
+    let clips: ClipsModel
+    /// Files left on the island.
+    let shelf = ShelfModel()
     /// Text and voice requests.
     let assistant: AssistantModel
     /// News kept until dismissed.
@@ -49,10 +57,14 @@ final class AppModel {
         day = DayModel(core: core, store: adapters.agenda)
         music = MusicModel(core: core, player: adapters.player)
         timer = TimerModel(core: core)
-        brain = BrainModel(core: core, presence: presence, secrets: KeychainStore())
+        brain = BrainModel(core: core, presence: presence, secrets: adapters.secrets)
+        speech = SpeechModel(core: core, presence: presence, music: music, output: adapters.speech)
+        calls = CallModel(core: core, presence: presence, secrets: adapters.secrets)
+        clips = ClipsModel(core: core, presence: presence, source: adapters.clipboard)
         assistant = AssistantModel(
             core: core, presence: presence, day: day, music: music, timer: timer, brain: brain, tools: MacTools(),
-            copied: { NSPasteboard.general.string(forType: .string) }, voice: adapters.voice)
+            copied: { NSPasteboard.general.string(forType: .string) }, voice: adapters.voice, speech: speech,
+            calls: calls)
         connect()
         tasks = [
             Task { [weak self] in
@@ -68,7 +80,7 @@ final class AppModel {
 
     /// Expression that sums up the app's state.
     var mood: MarkMood {
-        if assistant.isWorking || assistant.isListening { return .thinking }
+        if assistant.isWorking || assistant.isListening || speech.isSpeaking { return .thinking }
         if !agents.asks.isEmpty || assistant.pending != nil || assistant.feedback?.isProblem == true { return .needsYou }
         if assistant.feedback != nil || notices.flash?.kind == .agentFinished || notices.flash?.kind == .timerFinished { return .happy }
         return presence.isAwake || music.isPlaying || agents.isWorking || island.isExpanded ? .awake : .asleep
@@ -93,6 +105,7 @@ final class AppModel {
         case .music: island.show(.music)
         case .timer: island.show(.timer)
         case .agentNeedsYou, .agentsWorking: island.show(.agents)
+        case .call: island.show(.assistant)
         case .awake, .idle: break
         }
     }
@@ -102,6 +115,7 @@ final class AppModel {
             self?.isDayRequested = true
             self?.island.show(.day)
         }
+        shelf.onDrag = { [weak self] in self?.onAttention() }
         timer.onFinish = { [weak self] in
             self?.play("Glass")
             self?.notices.post(.timerFinished, source: "timer")
@@ -151,6 +165,9 @@ final class AppModel {
         timer.tick()
         day.tick()
         week.refresh()
+        clips.tick()
+        shelf.refresh()
+        calls.tick()
         greet()
         listenForAwakeKey()
         let next = core.focus(agentNeedsYou: !agents.asks.isEmpty)

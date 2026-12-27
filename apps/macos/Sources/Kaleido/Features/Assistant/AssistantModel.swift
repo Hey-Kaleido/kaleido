@@ -24,6 +24,10 @@ final class AssistantModel {
     private(set) var answer: String?
     /// Files found by the last search.
     private(set) var files: [URL] = []
+    /// Apps that fit a name; the user chooses one.
+    private(set) var choices: [AppChoice] = []
+    /// True while the texts copied lately are on screen.
+    private(set) var showsClips = false
     /// True while the list of abilities is on screen.
     private(set) var showsHelp = false
     /// A request that no command covers and no model can answer yet.
@@ -54,6 +58,9 @@ final class AssistantModel {
     @ObservationIgnored private let tools: any SystemTools
     @ObservationIgnored private let copied: () -> String?
     @ObservationIgnored private let voice: any VoiceInput
+    @ObservationIgnored private let speech: SpeechModel
+    @ObservationIgnored private let calls: CallModel
+    @ObservationIgnored private var isSpoken = false
     @ObservationIgnored private var thought = 0
     @ObservationIgnored private var submitted: String?
     @ObservationIgnored private var cleanup: Task<Void, Never>?
@@ -67,7 +74,7 @@ final class AssistantModel {
     /// Connects the features the assistant can act on.
     init(
         core: KaleidoCore, presence: PresenceModel, day: DayModel, music: MusicModel, timer: TimerModel, brain: BrainModel, tools: any SystemTools,
-        copied: @escaping () -> String?, voice: any VoiceInput
+        copied: @escaping () -> String?, voice: any VoiceInput, speech: SpeechModel, calls: CallModel
     ) {
         self.core = core
         self.presence = presence
@@ -78,18 +85,30 @@ final class AssistantModel {
         self.tools = tools
         self.copied = copied
         self.voice = voice
+        self.speech = speech
+        self.calls = calls
     }
 
     /// True when the result does not fit in the closed island.
     var needsRoom: Bool {
-        pending != nil || answer != nil || unanswered != nil || !files.isEmpty || showsHelp || feedback?.isProblem == true
+        pending != nil || answer != nil || unanswered != nil || !files.isEmpty || !choices.isEmpty || showsHelp || showsClips
+            || feedback?.isProblem == true
     }
 
+    /// True while an answer is being said out loud.
+    var isSpeaking: Bool { speech.isSpeaking }
+
+    /// Stops the voice and keeps the text.
+    func hush() { speech.stop() }
+
     /// Reads the text; commands that write data wait in `pending`.
-    func submit() async {
+    func submit() async { await submit(spoken: false) }
+
+    private func submit(spoken: Bool) async {
         let text = input.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty, !isWorking else { return }
         clear()
+        isSpoken = spoken
         submitted = input
         let command = core.interpret(input: text)
         if command == .unknown {
@@ -129,8 +148,11 @@ final class AssistantModel {
     /// Drops the pending request and any message. Returns false when there was nothing to drop.
     @discardableResult
     func cancel() -> Bool {
+        // The first Escape only silences; the text stays to be read.
+        if speech.stop() { return true }
         let hadSomething =
-            pending != nil || feedback != nil || isListening || answer != nil || unanswered != nil || isThinking || !files.isEmpty || showsHelp
+            pending != nil || feedback != nil || isListening || answer != nil || unanswered != nil || isThinking || !files.isEmpty
+            || !choices.isEmpty || showsHelp || showsClips
         stopListening()
         if answer != nil || isThinking { brain.forget() }
         pending = nil
@@ -139,6 +161,9 @@ final class AssistantModel {
     }
 
     private func clear() {
+        speech.stop()
+        choices = []
+        showsClips = false
         feedback = nil
         answer = nil
         unanswered = nil
@@ -182,10 +207,11 @@ final class AssistantModel {
         case .success(.say(let text)):
             answer = text
             input = ""
+            tell(text)
         case .success(.propose(let command)) where commandNeedsConfirmation(command: command):
             pending = command
             proposedAt = .now
-        case .success(.propose(let command)): await run(command)
+        case .success(.propose(let command)): await run(command, isProposal: true)
         case .failure(let error): feedback = Feedback(text: BrainModel.explain(error), isProblem: true)
         }
     }
@@ -210,6 +236,7 @@ final class AssistantModel {
     /// Listens until the user pauses, or lets go when holding, then submits what was heard.
     func listen(holding: Bool = false, apart: Bool = false) async {
         guard !isListening else { return voice.finish() }
+        speech.stop()
         cancel()
         isHolding = holding
         isApart = apart
@@ -245,7 +272,7 @@ final class AssistantModel {
             guard !discardsSpeech else { return }
             if input.isEmpty { feedback = Feedback(text: String(localized: "I did not hear anything."), isProblem: true) }
             if !input.isEmpty { onHeard() }
-            await submit()
+            await submit(spoken: true)
         } catch VoiceError.notAllowed {
             feedback = Feedback(text: String(localized: "Allow the microphone in Settings to talk to Kaleido."), isProblem: true)
         } catch VoiceError.unavailable {
@@ -265,13 +292,27 @@ final class AssistantModel {
         }
     }
 
-    private func run(_ command: Command) async {
+    /// Opens the app the user chose among several.
+    func choose(_ app: AppChoice) async {
+        clear()
+        await run(.system(tool: .openApp(name: app.name, role: nil)))
+    }
+
+    /// Says an answer out loud if the question was spoken and the rules allow it.
+    private func tell(_ text: String) {
+        guard isSpoken else { return }
+        Task { await speech.answer(text, askedByVoice: true) }
+    }
+
+    /// `isProposal` marks what the model already understood, so it is not asked again.
+    private func run(_ command: Command, isProposal: Bool = false) async {
         isWorking = true
         defer { isWorking = false }
         do {
             let done = try await execute(command)
             feedback = done.text.isEmpty ? nil : done
             if !done.isProblem {
+                if command.isWorthSaying { tell(answer ?? done.text) }
                 pending = nil
                 input = ""
                 clearSoon()
@@ -284,9 +325,16 @@ final class AssistantModel {
                 kind == .calendar ? String(localized: "You have no default calendar.") : String(localized: "You have no default reminders list.")
             feedback = Feedback(text: text, isProblem: true)
         } catch ToolError.notFound(let name) {
+            // The name may be a way of speaking that the model understands.
+            if case .system(.openApp) = command, !isProposal, brain.isReady, let question = submitted {
+                isWorking = false
+                return await think(question)
+            }
             feedback = Feedback(text: String(localized: "I could not find “\(name)”."), isProblem: true)
         } catch ToolError.notAllowed {
             feedback = Feedback(text: String(localized: "Allow it in System Settings, Privacy & Security, Automation."), isProblem: true)
+        } catch ToolError.unsupported {
+            feedback = Feedback(text: String(localized: "This Mac cannot do that."), isProblem: true)
         } catch ToolError.failed {
             feedback = Feedback(text: String(localized: "macOS could not do that."), isProblem: true)
         } catch {
@@ -332,6 +380,12 @@ final class AssistantModel {
                 }
             guard await music.send(request) else { return Feedback(text: music.problem ?? "", isProblem: true) }
             return Feedback(text: String(localized: "Done."))
+        case .call(let action):
+            if let problem = await calls.act(action) { return Feedback(text: problem, isProblem: true) }
+            return Feedback(text: String(localized: "Done."))
+        case .showClips:
+            showsClips = true
+            return Feedback(text: "")
         case .showDay:
             await day.reload()
             onShowDay()
@@ -356,16 +410,35 @@ final class AssistantModel {
         switch try await SystemPrompt.during({ try await tools.run(tool) }) {
         case .done:
             if case .createNote = tool { return Feedback(text: String(localized: "Note saved.")) }
+            if case .muteMicrophone(let on) = tool {
+                return Feedback(text: on ? String(localized: "Your microphone is off.") : String(localized: "Your microphone is on."))
+            }
             return Feedback(text: String(localized: "Done."))
         case .files(let found):
             files = found
             return found.isEmpty ? Feedback(text: String(localized: "No file has that name."), isProblem: true) : Feedback(text: "")
+        case .choices(let apps):
+            choices = apps
+            return Feedback(text: "")
+        case .load(let processor, let used, let total):
+            let share = processor.formatted(.percent.precision(.fractionLength(0))), style = ByteCountFormatStyle(style: .memory)
+            return Feedback(text: String(localized: "Processor at \(share). Memory: \(used.formatted(style)) of \(total.formatted(style))."))
         case .battery(let percent, let isCharging):
             return Feedback(text: isCharging ? String(localized: "Battery at \(percent)%, charging.") : String(localized: "Battery at \(percent)%."))
         case .noBattery: return Feedback(text: String(localized: "This Mac has no battery."))
         case .storage(let free, let total):
             let style = ByteCountFormatStyle(style: .file)
             return Feedback(text: String(localized: "\(free.formatted(style)) free of \(total.formatted(style))."))
+        }
+    }
+}
+
+extension Command {
+    /// Results the user asked to know. Saying "done" out loud adds nothing.
+    fileprivate var isWorthSaying: Bool {
+        switch self {
+        case .show, .system(.battery), .system(.storage), .system(.load), .startTimer: true
+        default: false
         }
     }
 }

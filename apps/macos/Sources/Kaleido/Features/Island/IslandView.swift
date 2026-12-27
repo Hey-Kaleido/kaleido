@@ -76,6 +76,11 @@ struct IslandView: View {
         .animation(Motion.pick(Motion.expand, reduce: reduceMotion), value: model.assistant.feedback)
         .shadow(color: .black.opacity(island.isExpanded ? 0.4 : 0), radius: 22, y: 8)
         .onHover { island.isHovering = $0 }
+        .dropDestination(for: URL.self) { urls, _ in
+            model.shelf.add(urls)
+        } isTargeted: {
+            model.shelf.isTargeted = $0
+        }
     }
 }
 
@@ -165,6 +170,15 @@ private struct CollapsedIsland: View {
         switch model.focus {
         case .agentNeedsYou: Text("An agent needs you").foregroundStyle(Palette.ember)
         case .meeting: meeting
+        case .call:
+            if let call = model.calls.call {
+                Label {
+                    Text(verbatim: hasHousing ? "" : call.channel.shortened(to: 24))
+                } icon: {
+                    Image(systemName: call.isMuted ? "mic.slash.fill" : "headphones").foregroundStyle(call.isMuted ? Palette.ember : Palette.sky)
+                }
+                .accessibilityLabel(call.isMuted ? "In a call, muted" : "In a call")
+            }
         case .timer: timer
         case .music:
             HStack(spacing: 7) {
@@ -226,11 +240,15 @@ private struct ExpandedIsland: View {
             if hasStrip {
                 NoticeStrip(model: model.notices, ask: hiddenAsk, open: model.island.show).transition(.blurReplace)
             }
+            if let call = model.calls.call { CallStrip(model: model.calls, call: call).transition(.blurReplace) }
+            if hasShelf { ShelfStrip(model: model.shelf).transition(.blurReplace) }
             page
                 .id(model.island.tab)
                 .transition(PageTransition(forward: model.island.movesForward))
         }
         .animation(Motion.expand, value: hasStrip)
+        .animation(Motion.expand, value: model.calls.call == nil)
+        .animation(Motion.expand, value: hasShelf)
         .foregroundStyle(.white)
         .padding(.horizontal, 20)
         .padding(.top, model.island.notchWidth > 0 ? model.island.barHeight + 8 : 18)
@@ -238,11 +256,14 @@ private struct ExpandedIsland: View {
     }
 
     private var hiddenAsk: AgentAsk? { model.island.tab == .agents ? nil : model.agents.asks.first }
+    private var hasShelf: Bool { model.shelf.isTargeted || !model.shelf.files.isEmpty }
     private var hasStrip: Bool { hiddenAsk != nil || !model.notices.all.isEmpty }
 
     @ViewBuilder private var page: some View {
         switch model.island.tab {
-        case .assistant: AssistantView(model: model.assistant, agents: model.agents, mood: model.mood, gaze: model.island.gaze, namespace: namespace)
+        case .assistant:
+            AssistantView(
+                model: model.assistant, agents: model.agents, clips: model.clips, mood: model.mood, gaze: model.island.gaze, namespace: namespace)
         case .day: DayView(model: model.day, week: model.week, name: model.presence.settings.name)
         case .music: MusicView(model: model.music)
         case .timer: TimerView(model: model.timer)

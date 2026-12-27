@@ -17,7 +17,7 @@ struct KaleidoApp: App {
         } label: {
             MenuBarIcon(awake: delegate.model.presence.isAwake)
         }
-        Settings { SettingsView(presence: delegate.model.presence, agents: delegate.model.agents, brain: delegate.model.brain) }
+        Settings { SettingsView(model: delegate.model) }
     }
 }
 

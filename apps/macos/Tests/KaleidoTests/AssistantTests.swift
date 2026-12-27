@@ -40,11 +40,35 @@ private final class SilentPlayer: MusicPlayer {
 
 private actor FakeTools: SystemTools {
     private(set) var ran: [SystemTool] = []
+    private func app(_ name: String) -> AppChoice { AppChoice(name: name, url: URL(filePath: "/Applications/\(name).app")) }
     func run(_ tool: SystemTool) throws -> ToolOutcome {
         ran.append(tool)
-        if case .openApp(let name) = tool { throw ToolError.notFound(name) }
+        if case .openApp("Chrome", _) = tool { return .choices([app("Google Chrome"), app("Chrome Beta")]) }
+        if case .openApp(let name, _) = tool, name != "Chrome Beta" { throw ToolError.notFound(name) }
         return .done
     }
+}
+
+private final class QuietVoice: VoiceOutput {
+    let voices: [VoiceChoice] = []
+    var isMuted = false
+    private(set) var said: [String] = []
+    private var wait: CheckedContinuation<Void, Never>?
+    func speak(_ text: String, voice: String, speed: Double) async {
+        said.append(text)
+        await withCheckedContinuation { wait = $0 }
+    }
+    func stop() {
+        wait?.resume()
+        wait = nil
+    }
+}
+
+private final class FakeClipboard: ClipboardSource {
+    var texts: [CopiedText] = []
+    func next() -> CopiedText? { texts.isEmpty ? nil : texts.removeFirst() }
+    func skip() { texts = [] }
+    func copy(_ text: String) {}
 }
 
 private final class ScriptedVoice: VoiceInput {
@@ -73,14 +97,18 @@ private final class MemorySecrets: SecretStore, @unchecked Sendable {
 
 private func assistant(_ agenda: MemoryAgenda, hearing words: [String] = []) -> AssistantModel { assistant(agenda, voice: ScriptedVoice(words)) }
 
-private func assistant(_ agenda: MemoryAgenda, voice: ScriptedVoice, tools: FakeTools = FakeTools()) -> AssistantModel {
+private func assistant(_ agenda: MemoryAgenda, voice: ScriptedVoice, tools: FakeTools = FakeTools(), speech output: QuietVoice? = nil)
+    -> AssistantModel
+{
     let core = KaleidoCore(host: QuietHost())
-    let presence = PresenceModel(core: core)
+    let presence = PresenceModel(core: core), music = MusicModel(core: core, player: SilentPlayer())
+    presence.settings.speech.enabled = output != nil
     return AssistantModel(
         core: core, presence: presence, day: DayModel(core: core, store: agenda),
-        music: MusicModel(core: core, player: SilentPlayer()),
+        music: music,
         timer: TimerModel(core: core), brain: BrainModel(core: core, presence: presence, secrets: MemorySecrets()), tools: tools, copied: { nil },
-        voice: voice)
+        voice: voice, speech: SpeechModel(core: core, presence: presence, music: music, output: output ?? QuietVoice()),
+        calls: CallModel(core: core, presence: presence, secrets: MemorySecrets()))
 }
 
 @Test func nothingIsWrittenBeforeConfirming() async {
@@ -252,4 +280,62 @@ private func assistant(_ agenda: MemoryAgenda, voice: ScriptedVoice, tools: Fake
     #expect("Creepypasta - Lo siento profesor, no lo hice".shortened(to: 30) == "Creepypasta - Lo siento…")
     #expect("Short title".shortened(to: 30) == "Short title")
     #expect("Supercalifragilisticexpialidocious".shortened(to: 10) == "Supercalif…")
+}
+
+@Test func aDoubtAboutAnAppIsAsked() async {
+    let tools = FakeTools(), model = assistant(MemoryAgenda(), voice: ScriptedVoice(), tools: tools)
+    model.input = "abre Chrome"
+    await model.submit()
+    #expect(model.choices.map(\.name) == ["Google Chrome", "Chrome Beta"] && model.needsRoom)
+    await model.choose(model.choices[1])
+    #expect(model.choices.isEmpty && model.feedback?.isProblem == false)
+    #expect(await tools.ran.last == .openApp(name: "Chrome Beta", role: nil))
+}
+
+@Test func onlyASpokenQuestionIsAnsweredOutLoud() async {
+    let output = QuietVoice(), typed = assistant(MemoryAgenda(), voice: ScriptedVoice(), speech: output)
+    typed.input = "cuánto es 15% de 340"
+    await typed.submit()
+    for _ in 0..<20 { await Task.yield() }
+    #expect(output.said.isEmpty)
+
+    let model = assistant(MemoryAgenda(), voice: ScriptedVoice(["cuánto es 15% de 340"]), speech: output)
+    await model.listen()
+    for _ in 0..<200 where output.said.isEmpty { await Task.yield() }
+    #expect(output.said == ["51."] && model.isSpeaking)
+    // The first Escape silences and keeps the text; the next one closes it.
+    #expect(model.cancel() && model.answer == "51")
+    for _ in 0..<200 where model.isSpeaking { await Task.yield() }
+    #expect(!model.isSpeaking && model.cancel() && model.answer == nil)
+}
+
+@Test func copiedTextsNeedPermission() {
+    let core = KaleidoCore(host: QuietHost()), source = FakeClipboard()
+    let clips = ClipsModel(core: core, presence: PresenceModel(core: core), source: source)
+    source.texts = [CopiedText(text: "before", isSecret: false)]
+    clips.tick()
+    #expect(clips.items.isEmpty)
+    clips.isOn = true
+    source.texts = [CopiedText(text: "", isSecret: true), CopiedText(text: "after", isSecret: false)]
+    clips.tick()
+    clips.tick()
+    #expect(clips.items.map(\.text) == ["after"])
+    clips.isOn = false
+    #expect(clips.items.isEmpty)
+}
+
+@Test func aCallWithoutDiscordExplainsWhatIsMissing() async {
+    let model = assistant(MemoryAgenda())
+    model.input = "mute me on Discord"
+    await model.submit()
+    #expect(model.feedback?.isProblem == true)
+}
+
+@Test func theShelfKeepsFilesOnceAndForgetsMissingOnes() {
+    let shelf = ShelfModel(), hosts = URL(filePath: "/etc/hosts"), gone = URL(filePath: "/nowhere/file")
+    #expect(!shelf.add([URL(string: "https://example.com")!]))
+    #expect(shelf.add([hosts, gone]) && shelf.add([hosts]))
+    #expect(shelf.files == [hosts, gone])
+    shelf.refresh()
+    #expect(shelf.files == [hosts])
 }

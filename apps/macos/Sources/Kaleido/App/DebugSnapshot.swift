@@ -79,12 +79,25 @@
             assistant.input = "¿Por qué el cielo es azul?"
             await assistant.submit()
             await shoot("40-unanswered")
-            for (name, request) in [("41-help", "ayuda"), ("42-files", "busca el archivo README"), ("43-calculator", "cuánto es 15% de 340")] {
+            for (name, request) in [
+                ("41-help", "ayuda"), ("42-files", "busca el archivo README"), ("43-calculator", "cuánto es 15% de 340"), ("43-clips", "qué copié"),
+            ] {
                 assistant.cancel()
                 assistant.input = request
                 await assistant.submit()
                 await shoot(name)
             }
+            assistant.cancel()
+            model.calls.pretend(Call(channelId: "1", channel: "Lounge", isMuted: true, isDeafened: false))
+            model.shelf.add([URL(filePath: "/System/Applications/Calendar.app"), URL(filePath: "/etc/hosts")])
+            await shoot("49-call-and-shelf")
+            model.shelf.clear()
+            controller.isPinned = false
+            controller.collapse()
+            try? await Task.sleep(for: .seconds(1.2))
+            save(controller.contentView, folder, "49-call-closed")
+            controller.isPinned = true
+            model.calls.pretend(nil)
             guard let server = ProcessInfo.processInfo.environment["KALEIDO_SAMPLE_SERVER"] else { return }
             let provider = server == "claude-code" ? BrainProvider.claudeCode : .compatible
             model.brain.settings = BrainSettings(

@@ -1,5 +1,6 @@
-import Foundation
+import AppKit
 import KaleidoCore
+import KaleidoPorts
 import Testing
 
 @testable import KaleidoInfrastructure
@@ -33,12 +34,40 @@ import Testing
     #expect(String(decoding: pipe.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self) == "it's $(touch /tmp/x) `id`; rm -rf \"~\"")
 }
 
-@Test func namesMatchFromExactToPartial() {
-    let names = ["Visual Studio Code", "Música", "Notas", "Notas de voz"]
-    let find = { MacTools.best($0, in: names, names: { [$0] }) }
-    #expect(find("notas") == "Notas" && find("musica") == "Música" && find("studio code") == "Visual Studio Code")
-    #expect(find("x") == nil && find("") == nil)
+/// The same app whatever the words and the language of this Mac.
+@Test(arguments: ["calendario", "Calendar", "calendar"]) func theCalendarOpensInAnyLanguage(name: String) throws {
+    let found = try MacApps.find(name, role: .calendar)
+    #expect(found.count == 1 && found.first?.url.pathExtension == "app")
 }
+
+@Test func kindsOfAppsAreFoundAndInventedNamesAreNot() throws {
+    for role in [AppRole.browser, .terminal, .music, .notes, .files, .systemSettings] {
+        #expect(try MacApps.find("an unlikely name", role: role).count == 1, "\(role)")
+    }
+    #expect(throws: ToolError.notFound("an unlikely name")) { try MacApps.find("an unlikely name", role: nil) }
+}
+
+@Test func secretsAreNoticedButNotRead() {
+    let board = NSPasteboard(name: .init("com.heykaleido.tests.\(UUID().uuidString)"))
+    defer { board.releaseGlobally() }
+    board.clearContents()
+    board.setString("before", forType: .string)
+    let watcher = PasteboardWatcher(board: board)
+    #expect(watcher.next() == nil)
+    board.clearContents()
+    board.setString("hunter2", forType: .string)
+    board.setString("", forType: .init("org.nspasteboard.ConcealedType"))
+    #expect(watcher.next() == CopiedText(text: "", isSecret: true))
+    watcher.copy("plain")
+    #expect(watcher.next() == CopiedText(text: "plain", isSecret: false) && watcher.next() == nil)
+}
+
+@Test func theLoadIsMeasured() async throws {
+    guard case .load(let processor, let used, let total) = try await MacTools().run(.load) else { return #expect(Bool(false)) }
+    #expect((0...1).contains(processor) && used > 0 && used < total)
+}
+
+@Test func aVoiceExistsForTheUsersLanguage() { #expect(!SystemVoiceOutput().voices.isEmpty) }
 
 @Test func searchTextCannotAddParameters() { #expect(MacTools.escaped("a&b=c #ñ") == "a%26b%3Dc%20%23%C3%B1") }
 

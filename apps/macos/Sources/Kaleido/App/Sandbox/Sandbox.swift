@@ -18,13 +18,19 @@
         nonisolated static func say(_ english: String, _ spanish: String) -> String { isSpanish ? spanish : english }
 
         /// Invented calendar, music and voice, with storage that starts clean.
-        static var adapters: Adapters { Adapters(storage: storage(), agenda: SampleAgenda(), player: player, voice: SampleVoice()) }
+        static var adapters: Adapters {
+            Adapters(
+                storage: storage(), agenda: SampleAgenda(), player: player, voice: SampleVoice(), speech: SampleSpeech(),
+                clipboard: SampleClipboard(), secrets: SampleSecrets())
+        }
 
         private static func storage() -> UserDefaults {
             let suite = "com.heykaleido.snapshots"
             guard let samples = UserDefaults(suiteName: suite) else { return .standard }
             samples.removePersistentDomain(forName: suite)
-            samples.set(#"{"name":"\#(say("Sofia", "Sofía"))","sounds":false,"daily_brief":false,"awake_shortcut":false}"#, forKey: "settings.v1")
+            samples.set(
+                #"{"name":"\#(say("Sofia", "Sofía"))","sounds":false,"daily_brief":false,"awake_shortcut":false,"keeps_clips":true}"#,
+                forKey: "settings.v1")
             samples.set(journal, forKey: "journal.v1")
             return samples
         }
@@ -164,5 +170,37 @@
         }
 
         func stop() { finish() }
+    }
+
+    /// Pretends to talk, in silence.
+    final class SampleSpeech: VoiceOutput {
+        let voices = [VoiceChoice(id: "sample", name: "Paulina", language: "es-MX")]
+        let isMuted = false
+        private var wait: Task<Void, Never>?
+
+        func speak(_ text: String, voice: String, speed: Double) async {
+            wait = Task { try? await Task.sleep(for: .seconds(6)) }
+            await wait?.value
+        }
+        func stop() { wait?.cancel() }
+    }
+
+    /// Invented texts, one per second.
+    final class SampleClipboard: ClipboardSource {
+        private var texts = [
+            "https://example.com/brief", Sandbox.say("Meet at the main entrance at 7:30", "Nos vemos en la entrada principal a las 7:30"), "#FF5B2E",
+        ]
+
+        func next() -> CopiedText? { texts.popLast().map { CopiedText(text: $0, isSecret: false) } }
+        func skip() {}
+        func copy(_ text: String) {}
+    }
+
+    /// Never touches the user's Keychain.
+    struct SampleSecrets: SecretStore {
+        func contains(_ name: String) -> Bool { false }
+        func read(_ name: String) -> String? { nil }
+        func save(_ secret: String, for name: String) {}
+        func delete(_ name: String) {}
     }
 #endif
