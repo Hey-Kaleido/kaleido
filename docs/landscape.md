@@ -21,7 +21,7 @@ Two patterns stand out. Most of them are panels to look at and click, with one t
 
 | Piece | Kaleido | Notes |
 | --- | --- | --- |
-| Ask in your own words, English and Spanish | Yes | Built-in commands work without a model |
+| Ask in your own words, in English, Spanish, Portuguese and French | Yes | Built-in commands work without a model |
 | Voice in | Yes | Transcribed on the computer |
 | Voice out | Next | With the voices of the system, or a natural one you download once ([Supertonic 2](https://huggingface.co/Supertone/supertonic-2), 268 MB) that runs on the computer |
 | Say what you want, not its exact name | Next | "Open the calendar" opens your calendar app |

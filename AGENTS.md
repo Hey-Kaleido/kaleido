@@ -32,7 +32,9 @@ Hexagonal with Clean Architecture. Dependencies point inward only.
 ## Code
 
 - English only: names, comments, documentation, commits and files.
-- User-facing text is written in English in code and translated in `Localizable.xcstrings`. The command vocabulary in `parser/` is data, not prose. A new command needs both languages and a test in each.
+- User-facing text is written in English in code and translated in `locale/languages/<code>/interface.json`. What people say lives in `commands.toml` next to it, never in Rust: `parser/` holds one grammar for every language.
+- A new command needs a phrase in every language and an entry in every `examples.toml`. Mark a language as a draft until someone who speaks it has read it all.
+- Languages and voices belong to the `kaleido-languages` repository; `locale/` is its copy. Change it there and run `scripts/sync-languages.sh`. Legal texts are never translated by a machine.
 - Fix the root cause. No workaround without an issue that explains it.
 - Inline comments: one line at most, and only for a reason the code cannot show.
 
@@ -58,7 +60,9 @@ Never hand-write a file that a tool can generate.
 | Rust crate, dependency | `cargo new`, `cargo add` |
 | Swift package | `swift package init` |
 | Swift bindings, XCFramework | `scripts/build-core-macos.sh` |
-| Localization keys | `scripts/sync-strings.sh` |
+| Interface keys | `scripts/sync-strings.sh`, then `scripts/sync-languages.sh back` |
+| Languages and voices | `scripts/sync-languages.sh` |
+| Entries of `examples.toml` | `cargo run -p kaleido-domain --example understand -- "<sentence>"` |
 | Third-party licenses, after a dependency changes | `cargo about generate about.hbs -o legal/third-party.txt` |
 | Logos, icons, favicons | `swift brand/scripts/render.swift` |
 | Web or Node project | The framework's official CLI |

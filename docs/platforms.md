@@ -53,7 +53,7 @@ The core defines what it needs and each system provides it.
 These need a small prototype before anything is built on top.
 
 1. **Calendar on Windows.** There is no shared system store as useful as EventKit. The options are Microsoft Graph, which needs a sign-in, or CalDAV.
-2. **Speech without a cloud.** Whatever is chosen must run on the device, understand English and Spanish, and detect which one is spoken.
+2. **Speech without a cloud.** Whatever is chosen must run on the device, understand the languages of `locale/languages`, and detect which one is spoken.
 3. **GNOME on Wayland.** Its compositor does not offer layer shell, so the surface may need a Shell extension.
 4. **Presence on Wayland.** Simulated input needs a portal and the user's consent. If it is not honest and simple, that piece stays out.
 5. **C# bindings.** The generator is a community project and has to support the UniFFI version this workspace uses.
@@ -68,4 +68,4 @@ These need a small prototype before anything is built on top.
 
 Progress on milestone 1: every crate compiles and passes the lints for Windows, and the agent bridge has its named pipe. The tests of the Discord crate and of that pipe have not run on Windows yet. The commands written into each agent's configuration use the syntax of a Unix shell, so milestone 3 has to adapt them.
 
-A milestone is done when its behavior matches macOS, its tests run in CI and both languages are complete.
+A milestone is done when its behavior matches macOS, its tests run in CI and every language is complete.

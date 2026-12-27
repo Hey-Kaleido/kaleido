@@ -1,6 +1,6 @@
 # Kaleido
 
-All your little tools in one piece, at the top of your screen. Ask in English or Spanish and it gets done.
+All your little tools in one piece, at the top of your screen. Ask in English, Spanish, Portuguese or French and it gets done.
 
 ![Holding the shortcut, saying "Schedule a meeting with Ana on Monday at 4" and confirming the proposal](docs/media/voice.gif)
 
@@ -23,7 +23,7 @@ Download the early preview for [Apple silicon](https://github.com/Hey-Kaleido/ka
 
 | Path | What it is |
 | --- | --- |
-| `crates/kaleido-domain` | Pure rules: English and Spanish commands, agenda, media, agents, timer, awake sessions, weekly journal, pill priority |
+| `crates/kaleido-domain` | Pure rules: commands in every language of `locale/`, agenda, media, agents, timer, awake sessions, weekly journal, pill priority |
 | `crates/kaleido-application` | Use cases and ports |
 | `crates/kaleido-agents` | Local bridge with the hooks of Claude Code, Codex, Cursor and Antigravity, and a plugin for OpenCode |
 | `crates/kaleido-brain` | Optional answers: the user's Claude Code, the Claude API or any compatible server |
