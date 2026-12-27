@@ -35,6 +35,7 @@ pub mod downloads;
 pub mod mixer;
 /// News kept until dismissed.
 pub mod notice;
+mod thumbnail;
 /// Pages of the open island.
 pub mod pages;
 mod parser;
@@ -70,6 +71,7 @@ pub use lyrics::{LyricLine, Lyrics, SongQuery};
 pub use media::{MediaKind, MediaReading, NowPlaying};
 pub use mixer::VolumeChange;
 pub use notice::{Inbox, Notice, NoticeKind};
+pub use thumbnail::video_thumbnail;
 pub use pages::{Mood, MoodSigns, Page, mood, page_to_open, pages};
 pub use parser::interpret;
 pub use parser::lexicon::{Language, languages};

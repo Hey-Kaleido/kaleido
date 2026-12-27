@@ -369,6 +369,12 @@ pub fn media_position(media: NowPlaying, unix_seconds: f64) -> f64 {
     media.position_at(unix_seconds)
 }
 
+/// Address of the public picture of a YouTube video. None for any other page.
+#[uniffi::export]
+pub fn video_thumbnail(address: &str) -> Option<String> {
+    kaleido_domain::video_thumbnail(address)
+}
+
 /// First video-call link among an event's free-form fields.
 #[uniffi::export]
 pub fn find_call_link(fields: Vec<String>) -> Option<String> {
