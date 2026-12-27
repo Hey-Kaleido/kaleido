@@ -1,6 +1,6 @@
 //! Restates domain types for UniFFI so the domain never depends on it.
 use jiff::Timestamp;
-use kaleido_domain::{AppMatch, AppRole, Call, CallAction, Clip, SpeechSettings, Appearance, SearchPlace, SystemTool, BrainProvider, BrainSettings, Reply, DayMosaic, Module, PieceKind, Notice, NoticeKind, MediaKind, MediaReading, Meeting, NowPlaying, Todo, AgentAsk, AgentDecision, AgentKind, AgentQuestion, AgentSession, AgentStatus, TimerState, AppRule, AwakeReason, AwakeSpan, AwakeState, Command, MissingDetail, MusicAction, PillFocus, Settings, When, WorkHours};
+use kaleido_domain::{AppMatch, AppRole, Call, CallAction, LyricLine, Lyrics, Studio, StudioAction, Clip, SpeechSettings, Appearance, SearchPlace, SystemTool, BrainProvider, BrainSettings, Reply, DayMosaic, Module, PieceKind, Notice, NoticeKind, MediaKind, MediaReading, Meeting, NowPlaying, Todo, AgentAsk, AgentDecision, AgentKind, AgentQuestion, AgentSession, AgentStatus, TimerState, AppRule, AwakeReason, AwakeSpan, AwakeState, Command, MissingDetail, MusicAction, PillFocus, Settings, When, WorkHours};
 
 uniffi::custom_type!(Timestamp, i64, {
     remote,
@@ -66,6 +66,9 @@ pub struct Settings {
     pub speech: SpeechSettings,
     pub keeps_clips: bool,
     pub discord_app_id: String,
+    pub shows_lyrics: bool,
+    pub follows_studio: bool,
+    pub studio_port: u16,
 }
 
 #[uniffi::remote(Enum)]
@@ -145,6 +148,8 @@ pub enum Command {
     StopTimer,
     Music { action: MusicAction },
     Call { action: CallAction },
+    Studio { action: StudioAction },
+    ShowLyrics,
     ShowClips,
     ShowDay,
     System { tool: SystemTool },
@@ -182,6 +187,9 @@ pub enum SystemTool {
     SetAppearance { look: Appearance },
     SleepDisplay,
     Screenshot,
+    RecordScreen { on: bool },
+    ReadScreen,
+    PickColor,
     RunShortcut { name: String },
     CreateNote { text: String },
     DraftMail { text: String },
@@ -193,6 +201,7 @@ pub enum SystemTool {
 #[uniffi::remote(Enum)]
 pub enum PillFocus {
     AgentNeedsYou,
+    OnAir,
     Meeting,
     Call,
     Timer,
@@ -390,4 +399,30 @@ pub struct Call {
     pub channel: String,
     pub is_muted: bool,
     pub is_deafened: bool,
+}
+
+#[uniffi::remote(Enum)]
+pub enum StudioAction {
+    StartRecording,
+    StopRecording,
+    StartStream,
+    StopStream,
+}
+
+#[uniffi::remote(Record)]
+pub struct Studio {
+    pub is_recording: bool,
+    pub is_live: bool,
+}
+
+#[uniffi::remote(Record)]
+pub struct LyricLine {
+    pub at: f64,
+    pub text: String,
+}
+
+#[uniffi::remote(Record)]
+pub struct Lyrics {
+    pub lines: Vec<LyricLine>,
+    pub is_timed: bool,
 }

@@ -2,6 +2,8 @@
 mod agents;
 mod brain;
 mod call;
+mod lyrics;
+mod studio;
 mod types;
 
 use jiff::ZonedDateTime;
@@ -262,6 +264,11 @@ impl KaleidoCore {
     /// Stores the call the user is in; none outside a call.
     pub fn record_call(&self, call: Option<Call>) {
         self.lock().record_call(call);
+    }
+
+    /// Stores whether the screen is being recorded or shown live.
+    pub fn set_on_air(&self, on_air: bool) {
+        self.lock().set_on_air(on_air);
     }
 
     /// Current countdown.
