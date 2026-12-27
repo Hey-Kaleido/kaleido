@@ -1,6 +1,7 @@
 //! Deterministic command parser. Works offline on every platform.
 pub(crate) mod apps;
 mod calculator;
+mod desktop;
 mod english;
 mod panels;
 mod spanish;

@@ -19,6 +19,8 @@ pub mod chat;
 pub mod clips;
 /// What the user can ask for.
 pub mod command;
+/// Widgets and the wallpaper.
+pub mod desktop;
 /// What the collapsed pill shows.
 pub mod focus;
 /// What got done each day.
@@ -54,6 +56,7 @@ pub use call::{Call, CallAction};
 pub use chat::{ChatEvent, ChatLog, ChatMessage, chat_channel};
 pub use clips::{Clip, Clips};
 pub use command::{Command, MissingDetail, MusicAction, When};
+pub use desktop::{Wallpaper, WallpaperMoment, Widget, WidgetKind, move_widget, wallpaper_moves, with_widget};
 pub use focus::{PillFocus, PillInputs, pill_focus};
 pub use journal::{DayMosaic, Journal, PieceKind};
 pub use lyrics::{LyricLine, Lyrics, SongQuery};

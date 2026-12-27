@@ -76,6 +76,13 @@ pub enum SystemTool {
         /// The new look.
         look: Appearance,
     },
+    /// Connect to wireless networks, or stop using them.
+    SetWifi {
+        /// True to connect.
+        on: bool,
+    },
+    /// Open the Bluetooth settings, where the user can switch it.
+    OpenBluetooth,
     /// Turn the screen off without sleeping.
     SleepDisplay,
     /// Open the screenshot tool.

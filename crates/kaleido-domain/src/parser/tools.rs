@@ -1,5 +1,5 @@
 //! Requests for the operating system, in both languages. Phrases must start the sentence.
-use super::{Token, apps, calculator, contains_phrase, fold, panels, title_from, tokenize};
+use super::{Token, apps, calculator, contains_phrase, desktop, fold, panels, title_from, tokenize};
 use crate::{AppRole, Appearance, CallAction, Command, SearchPlace, StudioAction, SystemTool};
 
 pub(super) const VOLUME_STEP: i8 = 12;
@@ -17,6 +17,7 @@ const CLIPS: &[&str] = &[
 ];
 const COPIED_WHAT: &[&str] = &["que copie", "que he copiado", "what did i copy", "what have i copied"];
 pub(super) const MICROPHONE: &[&str] = &["microfono", "micro", "mic", "microphone"];
+const WIFI: &[&str] = &["wifi", "wi fi", "wi-fi"];
 const TURN_ON: &[&str] = &["activa", "activame", "enciende", "prende", "unmute", "on", "abre"];
 const TURN_OFF: &[&str] = &["silencia", "silenciame", "mutea", "muteame", "apaga", "desactiva", "mute", "off", "cierra"];
 const LEAVE_CALL: &[&str] = &["sal de la llamada", "salte de la llamada", "deja la llamada", "cuelga", "cuelga la llamada", "leave the call", "leave call", "hang up"];
@@ -78,7 +79,7 @@ const NOTE: &[&str] = &[
 const MAIL: &[&str] = &["escribe un correo", "redacta un correo", "nuevo correo", "write an email", "draft an email", "new email"];
 const ROUTE: &[&str] = &["como llego a", "como llegar a", "llevame a", "how do i get to", "directions to", "take me to"];
 const FILES: &[&str] = &["busca el archivo", "busca archivo", "busca los archivos", "encuentra el archivo", "find the file", "find file", "search files for"];
-const SEARCH: &[&str] = &["busca", "buscar", "buscame", "googlea", "search for", "search", "look up", "google"];
+pub(super) const SEARCH: &[&str] = &["busca", "buscar", "buscame", "googlea", "search for", "search", "look up", "google"];
 pub(super) const OPEN: &[&str] = &["abre", "abrir", "abreme", "open", "launch"];
 /// Softer ways to ask for a kind of app; an app's own name needs a clear "open".
 pub(super) const WANT: &[&str] = &[
@@ -105,6 +106,9 @@ pub(super) fn interpret(input: &str) -> Option<Command> {
     let has = |phrases: &[&str]| phrases.iter().any(|phrase| contains_phrase(&text, phrase));
     if HELP.contains(&text.as_str()) {
         return Some(Command::Help);
+    }
+    if let Some(command) = desktop::interpret(&tokens) {
+        return Some(command);
     }
     if let Some(command) = panels::interpret(&tokens, input) {
         return Some(command);
@@ -145,6 +149,10 @@ pub(super) fn interpret(input: &str) -> Option<Command> {
         SystemTool::MuteMicrophone { on: true }
     } else if says(MICROPHONE) && says(TURN_ON) {
         SystemTool::MuteMicrophone { on: false }
+    } else if has(WIFI) && (says(TURN_OFF) || says(TURN_ON)) {
+        SystemTool::SetWifi { on: !says(TURN_OFF) }
+    } else if says(&["bluetooth"]) && (says(TURN_OFF) || says(TURN_ON)) {
+        SystemTool::OpenBluetooth
     } else if has(LISTEN) {
         open("music".into())
     } else if has(LOAD) {

@@ -1,5 +1,5 @@
 //! The one list of tools. The model's instructions are written from it, and its answers are checked against it.
-use crate::{Appearance, AwakeSpan, CallAction, Command, MusicAction, SearchPlace, StudioAction, SystemTool, Theme, VolumeChange, When, parser::apps, parser::tools::{is_site, open}};
+use crate::{Appearance, AwakeSpan, CallAction, Command, MusicAction, SearchPlace, StudioAction, SystemTool, Theme, VolumeChange, WidgetKind, When, parser::apps, parser::tools::{is_site, open}};
 use jiff::{Timestamp, ToSpan, ZonedDateTime, civil::DateTime};
 
 const LONGEST_MINUTES: u32 = 24 * 60;
@@ -101,6 +101,15 @@ pub const TOOLS: &[Tool] = &[
         "change the color of Kaleido itself",
         &[param("theme", ParamKind::OneOf(&["black", "graphite", "dusk", "ocean", "forest", "orchid"]))],
     ),
+    tool("CONTROLS", "see the quick controls: volume, microphone, Wi-Fi", &[]),
+    tool("WIFI", "turn Wi-Fi on or off", &[param("state", ON_OFF)]),
+    tool("BLUETOOTH", "open the Bluetooth settings", &[]),
+    tool(
+        "WIDGET",
+        "show or hide a widget on the desktop",
+        &[param("widget", ParamKind::OneOf(&["clock", "day", "music", "focus", "load", "week"])), param("state", ON_OFF)],
+    ),
+    tool("DESKTOP", "choose widgets or a wallpaper", &[]),
     tool("LYRICS", "see the words of the song that is playing", &[]),
     tool("SHORTCUT", "run an automation the user made", &[param("name", ParamKind::Text)]),
     tool("MAIL", "write a mail draft", &[param("text", ParamKind::Text)]),
@@ -259,6 +268,22 @@ fn command(id: &str, values: Vec<Value>) -> Option<Command> {
             };
             Some(Command::SetTheme { theme })
         }
+        ("CONTROLS", ..) => Some(Command::ShowControls),
+        ("WIFI", Some(Value::Text(state)), ..) => system(SystemTool::SetWifi { on: state == "on" }),
+        ("BLUETOOTH", ..) => system(SystemTool::OpenBluetooth),
+        ("WIDGET", Some(Value::Text(kind)), Some(Value::Text(state)), _) => {
+            let kind = match kind.as_str() {
+                "clock" => WidgetKind::Clock,
+                "day" => WidgetKind::Day,
+                "music" => WidgetKind::Music,
+                "focus" => WidgetKind::Focus,
+                "load" => WidgetKind::Load,
+                "week" => WidgetKind::Week,
+                _ => return None,
+            };
+            Some(Command::SetWidget { kind, on: state == "on" })
+        }
+        ("DESKTOP", ..) => Some(Command::ShowDesktop),
         ("LYRICS", ..) => Some(Command::ShowLyrics),
         ("SHORTCUT", Some(Value::Text(name)), ..) => system(SystemTool::RunShortcut { name }),
         ("MAIL", Some(Value::Text(text)), ..) => system(SystemTool::DraftMail { text }),

@@ -1,4 +1,4 @@
-use crate::{AwakeSpan, CallAction, StudioAction, SystemTool, Theme, VolumeChange};
+use crate::{AwakeSpan, CallAction, StudioAction, SystemTool, Theme, VolumeChange, WidgetKind};
 use jiff::Timestamp;
 
 /// A moment the user named.
@@ -101,6 +101,17 @@ pub enum Command {
         /// The new look.
         theme: Theme,
     },
+    /// Show the quick controls.
+    ShowControls,
+    /// Show or hide a widget on the desktop.
+    SetWidget {
+        /// Which one.
+        kind: WidgetKind,
+        /// True to show it.
+        on: bool,
+    },
+    /// Choose widgets and the wallpaper.
+    ShowDesktop,
     /// Show what was copied lately.
     ShowClips,
     /// Show today's agenda.
