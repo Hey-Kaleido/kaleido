@@ -16,7 +16,7 @@ struct Adapters {
     /// The voice that answers.
     let speech: any VoiceOutput
     /// The natural voice the user may download.
-    let voicePack: any VoicePack
+    let voiceLibrary: any VoiceLibrary
     /// Switches of this Mac.
     let controls: any SystemControls
     /// Requests for macOS.
@@ -42,7 +42,7 @@ struct Adapters {
         let speech = NaturalVoiceOutput(system: SystemVoiceOutput())
         return Adapters(
             storage: .standard, agenda: EventKitAgenda(), player: SystemMusicPlayer(), voice: LocalVoiceInput(), speech: speech,
-            voicePack: speech, controls: MacControls(), tools: MacTools(),
+            voiceLibrary: speech, controls: MacControls(), tools: MacTools(),
             clipboard: PasteboardWatcher(), recorder: SystemScreenRecorder(), lyrics: findLyrics(media:), mixer: SystemSoundMixer(),
             chat: { try await readTwitchChat(channel: $0, listener: $1) }, secrets: KeychainStore())
     }

@@ -1,6 +1,5 @@
 //! The natural voice exposed to the native apps.
 use kaleido_application::{VoiceError, VoiceMaker, VoicePackObserver};
-use kaleido_voice::Supertonic;
 use std::sync::Arc;
 
 /// Why the natural voice did not speak or was not installed.
@@ -50,64 +49,89 @@ impl VoicePackObserver for Relay {
     }
 }
 
-/// The natural voice and its files.
+/// A voice that can be downloaded.
+#[derive(uniffi::Record)]
+pub struct NaturalVoicePack {
+    /// Unique.
+    pub id: String,
+    /// Name shown to the user.
+    pub name: String,
+    /// Who made it.
+    pub author: String,
+    /// Name of its license.
+    pub license: String,
+    /// Where the license can be read.
+    pub license_url: String,
+    /// Languages it speaks, as two letters.
+    pub languages: Vec<String>,
+    /// Names of its speakers. The first one is the default.
+    pub voices: Vec<String>,
+    /// Size of its download in bytes.
+    pub size: u64,
+}
+
+/// Every voice that can be downloaded.
+#[uniffi::export]
+pub fn natural_voice_packs() -> Vec<NaturalVoicePack> {
+    let record = |pack: &kaleido_voice::VoicePack| NaturalVoicePack {
+        size: pack.size(),
+        id: pack.id.clone(),
+        name: pack.name.clone(),
+        author: pack.author.clone(),
+        license: pack.license.clone(),
+        license_url: pack.license_url.clone(),
+        languages: pack.languages.clone(),
+        voices: pack.voices.clone(),
+    };
+    kaleido_voice::packs().iter().map(record).collect()
+}
+
+/// One natural voice and its files.
 #[derive(uniffi::Object)]
 pub struct NaturalVoice {
-    voice: Supertonic,
+    voice: Option<kaleido_voice::NaturalVoice>,
+}
+
+impl NaturalVoice {
+    fn known(&self) -> Result<&kaleido_voice::NaturalVoice, VoiceFailure> {
+        self.voice.as_ref().ok_or(VoiceFailure::NotReady)
+    }
 }
 
 #[uniffi::export(async_runtime = "tokio")]
 impl NaturalVoice {
-    /// Keeps its files in `folder`, which belongs to it alone.
+    /// Keeps its files in a folder of its own inside `folder`. With an unknown id it is never ready.
     #[uniffi::constructor]
-    pub fn new(folder: String) -> Self {
-        Self { voice: Supertonic::new(folder) }
+    pub fn new(id: String, folder: String) -> Self {
+        Self { voice: kaleido_voice::NaturalVoice::new(&id, folder) }
     }
 
     /// Whether it can speak.
     pub fn is_ready(&self) -> bool {
-        self.voice.is_ready()
+        self.voice.as_ref().is_some_and(kaleido_voice::NaturalVoice::is_ready)
     }
 
     /// Downloads what is missing.
     pub async fn download(&self, listener: Arc<dyn VoiceDownloadListener>) -> Result<(), VoiceFailure> {
-        Ok(self.voice.download(&Relay(listener)).await?)
+        Ok(self.known()?.download(&Relay(listener)).await?)
     }
 
     /// Erases its files.
     pub fn remove(&self) -> Result<(), VoiceFailure> {
-        Ok(self.voice.remove()?)
+        Ok(self.known()?.remove()?)
     }
 
     /// Says a text. Returns mono samples as 32-bit floats, little endian.
     pub async fn say(&self, text: String, language: String, voice: String, speed: f32) -> Result<Vec<u8>, VoiceFailure> {
-        let maker = self.voice.clone();
+        let maker = self.known()?.clone();
         let work = tokio::task::spawn_blocking(move || maker.say(&text, &language, &voice, speed));
         let samples = work.await.map_err(|_| VoiceFailure::Damaged)??;
         Ok(samples.into_iter().flat_map(f32::to_le_bytes).collect())
     }
 }
 
-/// Names of its voices.
-#[uniffi::export]
-pub fn natural_voices() -> Vec<String> {
-    kaleido_voice::VOICES.map(String::from).into()
-}
-
-/// Languages it speaks, as two letters.
-#[uniffi::export]
-pub fn natural_languages() -> Vec<String> {
-    kaleido_voice::LANGUAGES.map(String::from).into()
-}
-
-/// Samples per second of everything it says.
+/// Samples per second of everything a voice says.
 #[uniffi::export]
 pub fn natural_sample_rate() -> u32 {
     kaleido_voice::SAMPLE_RATE
-}
-
-/// Size of its download in bytes.
-#[uniffi::export]
-pub fn natural_voice_size() -> u64 {
-    kaleido_voice::DOWNLOAD_SIZE
 }

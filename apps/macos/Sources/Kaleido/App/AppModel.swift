@@ -75,7 +75,7 @@ final class AppModel {
         lyrics = LyricsModel(presence: presence, search: adapters.lyrics)
         timer = TimerModel(core: core)
         brain = BrainModel(core: core, presence: presence, secrets: adapters.secrets)
-        speech = SpeechModel(core: core, presence: presence, music: music, output: adapters.speech, pack: adapters.voicePack)
+        speech = SpeechModel(core: core, presence: presence, music: music, output: adapters.speech, library: adapters.voiceLibrary)
         calls = CallModel(core: core, presence: presence, secrets: adapters.secrets)
         recording = RecordingModel(recorder: adapters.recorder)
         studio = StudioModel(presence: presence, secrets: adapters.secrets)

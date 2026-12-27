@@ -1,39 +1,37 @@
-//! A natural voice that runs on this computer: an optional download, verified byte by byte, and the text it says.
-mod model;
+//! Natural voices that run on this computer: optional downloads, verified byte by byte, and the text they say.
 mod pack;
+mod supertonic;
 
 use kaleido_application::{VoiceError, VoiceMaker, VoicePackObserver};
+use pack::Engine;
+pub use pack::{VoicePack, packs};
 use std::path::PathBuf;
 
-/// Samples per second of everything it says.
+/// Samples per second of everything a voice says.
 pub const SAMPLE_RATE: u32 = 44_100;
-/// Size of the download in bytes.
-pub const DOWNLOAD_SIZE: u64 = pack::total();
-/// Voices it comes with.
-pub const VOICES: [&str; 10] = ["F1", "F2", "F3", "F4", "F5", "M1", "M2", "M3", "M4", "M5"];
-/// Languages it speaks.
-pub const LANGUAGES: [&str; 5] = ["en", "es", "fr", "ko", "pt"];
 
-/// Supertonic 2, by Supertone. Nothing is loaded between one text and the next.
+/// One voice and its files. Nothing is loaded between one text and the next.
 #[derive(Debug, Clone)]
-pub struct Supertonic {
+pub struct NaturalVoice {
+    pack: &'static VoicePack,
     folder: PathBuf,
 }
 
-impl Supertonic {
-    /// Keeps its files in `folder`, which belongs to it alone.
-    pub fn new(folder: impl Into<PathBuf>) -> Self {
-        Self { folder: folder.into() }
+impl NaturalVoice {
+    /// Keeps its files in a folder of its own inside `folder`. None when no voice has that id.
+    pub fn new(id: &str, folder: impl Into<PathBuf>) -> Option<Self> {
+        let pack = packs().iter().find(|pack| pack.id == id)?;
+        Some(Self { pack, folder: folder.into().join(id) })
     }
 
     /// Whether every file is in place.
     pub fn is_ready(&self) -> bool {
-        pack::is_ready(&self.folder)
+        pack::is_ready(&self.pack.files, &self.folder)
     }
 
     /// Downloads what is missing. Nothing about the user is sent.
     pub async fn download(&self, observer: &dyn VoicePackObserver) -> Result<(), VoiceError> {
-        pack::download(pack::SOURCE, pack::FILES, &self.folder, observer).await
+        pack::download(&self.pack.source, &self.pack.files, &self.folder, observer).await
     }
 
     /// Erases every file.
@@ -42,12 +40,14 @@ impl Supertonic {
     }
 }
 
-impl VoiceMaker for Supertonic {
+impl VoiceMaker for NaturalVoice {
     fn say(&self, text: &str, language: &str, voice: &str, speed: f32) -> Result<Vec<f32>, VoiceError> {
-        let known = VOICES.contains(&voice) && LANGUAGES.contains(&language);
+        let known = self.pack.voices.iter().any(|name| name == voice) && self.pack.languages.iter().any(|code| code == language);
         if !known || !self.is_ready() {
             return Err(VoiceError::NotReady);
         }
-        model::say(&self.folder, text, language, voice, speed)
+        match self.pack.engine {
+            Engine::Supertonic => supertonic::say(&self.folder, text, language, voice, speed),
+        }
     }
 }

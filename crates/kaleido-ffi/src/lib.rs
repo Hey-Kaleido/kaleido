@@ -4,6 +4,7 @@ mod brain;
 mod call;
 mod chat;
 mod desktop;
+mod locale;
 mod lyrics;
 mod studio;
 mod types;

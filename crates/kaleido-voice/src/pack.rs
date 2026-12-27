@@ -1,58 +1,75 @@
 //! The files of the voice: where they come from and how they are checked.
 use kaleido_application::{VoiceError, VoicePackObserver};
 use reqwest::{Client, StatusCode, redirect::Policy};
+use serde::Deserialize;
 use sha2::{Digest, Sha256};
-use std::{fs, io::Write, path::Path, time::Duration};
+use std::{fs, io::Write, path::Path, sync::LazyLock, time::Duration};
 
-/// One exact revision, so the files can never change.
-pub(crate) const SOURCE: &str = "https://huggingface.co/Supertone/supertonic-2/resolve/75e6727618a02f323c720cba9478152d4bc16ca4";
+include!(concat!(env!("OUT_DIR"), "/packs.rs"));
+
 const AGENT: &str = concat!("Kaleido/", env!("CARGO_PKG_VERSION"), " (https://heykaleido.com)");
 const PATIENCE: Duration = Duration::from_secs(30);
 const MOST_HOPS: usize = 4;
 
+/// Programs that can read a voice.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum Engine {
+    Supertonic,
+}
+
 /// One file and what it must contain.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub(crate) struct Part {
-    pub(crate) path: &'static str,
+    pub(crate) path: String,
     pub(crate) size: u64,
-    pub(crate) sha256: &'static str,
+    pub(crate) sha256: String,
 }
 
-/// The license travels with the model, as it asks.
-pub(crate) const FILES: &[Part] = &[
-    Part { path: "LICENSE", size: 15_007, sha256: "0d944a9110fed9a9602d60e0423a272903e7bd21ab060490774efc77c2275e9f" },
-    Part { path: "onnx/duration_predictor.onnx", size: 1_521_526, sha256: "6d556b3691165c364be91dc0bd894656b5949f5acd2750d8ec2f954010845011" },
-    Part { path: "onnx/text_encoder.onnx", size: 27_431_318, sha256: "dd5f535ed629f7df86071043e15f541ce1b2ab7f1bdbce4c7892b307bca79fa3" },
-    Part { path: "onnx/unicode_indexer.json", size: 262_196, sha256: "b7662a73a0703f43b97c0f2e089f8e8325e26f5d841aca393b5a54c509c92df1" },
-    Part { path: "onnx/vector_estimator.onnx", size: 132_471_364, sha256: "105e9d66fd8756876b210a6b4aa03fc393b1eaca3a8dadcc8d9a3bc785c86a35" },
-    Part { path: "onnx/vocoder.onnx", size: 101_405_066, sha256: "19bd51f47a186069c752403518a40f7ea4c647455056d2511f7249691ecddf7c" },
-    Part { path: "voice_styles/F1.json", size: 420_050, sha256: "6106950ebeb8a5da29ea22075f605db659cd07dbc288a68292543d9129aa250f" },
-    Part { path: "voice_styles/F2.json", size: 420_293, sha256: "8b97feb16d79ac0447136796708feac5f83dbabe92a5be1168212653c38729ae" },
-    Part { path: "voice_styles/F3.json", size: 419_887, sha256: "7eda5bccb4e6eb7f228fa182462d5fcf982d77628234603599027f0734d70c29" },
-    Part { path: "voice_styles/F4.json", size: 419_642, sha256: "e056fc2bee393edc8bff761eb28f33fb461e8dad828c3b05348a010ac1b7bb79" },
-    Part { path: "voice_styles/F5.json", size: 419_709, sha256: "ce7645ad7e3c13cca04e0d62bf890ef9ac401988005ba8f5e9c9b59257bc6931" },
-    Part { path: "voice_styles/M1.json", size: 420_510, sha256: "a04c823cbda6dd1c7de131ec68fea83bbb70d7f29d61623304eb871e3b83b5a1" },
-    Part { path: "voice_styles/M2.json", size: 420_285, sha256: "7ddd07bf873a3fd67d09ef4e8293b486beb658158b47e371166198e4c6926072" },
-    Part { path: "voice_styles/M3.json", size: 420_005, sha256: "e8e77a56459e4dc8cdfeb88e6f778dc9a0adf22e1184414f4b0e82a5d1edbe72" },
-    Part { path: "voice_styles/M4.json", size: 419_957, sha256: "95322725e4d25d9ed4e7dcccbf0f3726b0e9a2471d876b7942373218dbd30174" },
-    Part { path: "voice_styles/M5.json", size: 419_619, sha256: "be52f82327da63ff18481ce2dd8060c7df432e0168d748745ef3e21b92d706a5" },
-];
+/// A voice that can be downloaded, as described in `locale/voices`.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct VoicePack {
+    /// Unique, and the name of its folder.
+    pub id: String,
+    /// Name shown to the user.
+    pub name: String,
+    /// Who made it.
+    pub author: String,
+    /// Name of its license.
+    pub license: String,
+    /// Where the license can be read.
+    pub license_url: String,
+    /// Languages it speaks, as two letters.
+    pub languages: Vec<String>,
+    /// Names of its speakers. The first one is the default.
+    pub voices: Vec<String>,
+    pub(crate) engine: Engine,
+    pub(crate) source: String,
+    pub(crate) files: Vec<Part>,
+}
 
-pub(crate) const fn total() -> u64 {
-    let (mut sum, mut index) = (0, 0);
-    while index < FILES.len() {
-        sum += FILES[index].size;
-        index += 1;
+impl VoicePack {
+    /// Size of the download in bytes.
+    pub fn size(&self) -> u64 {
+        self.files.iter().map(|part| part.size).sum()
     }
-    sum
 }
 
-pub(crate) fn is_ready(folder: &Path) -> bool {
-    FILES.iter().all(|part| has(folder, part))
+/// Every voice that can be downloaded. The files are part of the program, so the tests find a mistake in them.
+pub fn packs() -> &'static [VoicePack] {
+    static ALL: LazyLock<Vec<VoicePack>> = LazyLock::new(|| PACKS.iter().map(|text| toml::from_str(text).unwrap_or_else(|error| panic!("{error}"))).collect());
+    &ALL
+}
+
+pub(crate) fn is_ready(files: &[Part], folder: &Path) -> bool {
+    files.iter().all(|part| has(folder, part))
 }
 
 /// A file only gets its final name after it was checked.
 fn has(folder: &Path, part: &Part) -> bool {
-    fs::metadata(folder.join(part.path)).is_ok_and(|file| file.len() == part.size)
+    fs::metadata(folder.join(&part.path)).is_ok_and(|file| file.len() == part.size)
 }
 
 pub(crate) fn remove(folder: &Path) -> Result<(), VoiceError> {
@@ -66,7 +83,7 @@ pub(crate) async fn download(source: &str, files: &[Part], folder: &Path, observ
     let total: u64 = files.iter().map(|part| part.size).sum();
     let mut done: u64 = files.iter().filter(|part| has(folder, part)).map(|part| part.size).sum();
     for part in files.iter().filter(|part| !has(folder, part)) {
-        let place = folder.join(part.path);
+        let place = folder.join(&part.path);
         let unfinished = place.with_extension("part");
         fs::create_dir_all(place.parent().unwrap_or(folder)).map_err(|_| VoiceError::NoRoom)?;
         let result = fetch(&client, source, part, &unfinished, |count| observer.voice_progress((done + count) as f64 / total as f64)).await;
@@ -110,7 +127,28 @@ mod tests {
     use std::{path::PathBuf, sync::{Mutex, atomic::{AtomicU32, Ordering}}};
     use tokio::{io::{AsyncReadExt, AsyncWriteExt}, net::TcpListener};
 
-    const PART: Part = Part { path: "a/b.txt", size: 5, sha256: "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824" };
+    fn part() -> Part {
+        Part { path: "a/b.txt".into(), size: 5, sha256: "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824".into() }
+    }
+
+    #[test]
+    fn every_pack_is_pinned_and_stays_in_its_folder() {
+        let is_plain = |text: &str| !text.is_empty() && text.chars().all(|letter| letter.is_ascii_alphanumeric() || "-_.".contains(letter)) && !text.starts_with('.');
+        let mut ids: Vec<_> = packs().iter().map(|pack| &pack.id).collect();
+        ids.sort();
+        ids.dedup();
+        assert_eq!(ids.len(), packs().len());
+        for pack in packs() {
+            assert!(is_plain(&pack.id) && !pack.voices.is_empty() && !pack.languages.is_empty(), "{}", pack.id);
+            assert!(pack.source.starts_with("https://") && pack.license_url.starts_with("https://"), "{}", pack.id);
+            let revision = pack.source.rsplit('/').next().unwrap_or_default();
+            assert!(revision.len() >= 40 && revision.chars().all(|letter| letter.is_ascii_hexdigit()), "{} must name an exact revision", pack.id);
+            for file in &pack.files {
+                assert!(file.path.split('/').all(is_plain) && file.size > 0 && file.sha256.len() == 64, "{}: {}", pack.id, file.path);
+            }
+            assert!(pack.files.iter().any(|file| file.path.starts_with("LICENSE")), "{} must bring its license", pack.id);
+        }
+    }
 
     struct Watcher(Mutex<Vec<f64>>, bool);
 
@@ -142,10 +180,10 @@ mod tests {
     async fn a_right_file_is_kept_and_not_asked_for_again() {
         let (folder, watcher) = (folder(), Watcher(Mutex::default(), true));
         let source = serve("hello").await;
-        download(&source, &[PART], &folder, &watcher).await.unwrap();
+        download(&source, &[part()], &folder, &watcher).await.unwrap();
         assert_eq!(watcher.0.lock().unwrap().last(), Some(&1.0));
         assert_eq!(fs::read_to_string(folder.join("a/b.txt")).unwrap(), "hello");
-        download("http://127.0.0.1:1", &[PART], &folder, &watcher).await.unwrap();
+        download("http://127.0.0.1:1", &[part()], &folder, &watcher).await.unwrap();
         remove(&folder).unwrap();
         assert!(!folder.exists());
     }
@@ -154,7 +192,7 @@ mod tests {
     async fn a_changed_or_cancelled_file_is_never_kept() {
         for (body, goes_on, expected) in [("hallo", true, VoiceError::Damaged), ("hello!", true, VoiceError::Damaged), ("hello", false, VoiceError::Cancelled)] {
             let folder = folder();
-            let result = download(&serve(body).await, &[PART], &folder, &Watcher(Mutex::default(), goes_on)).await;
+            let result = download(&serve(body).await, &[part()], &folder, &Watcher(Mutex::default(), goes_on)).await;
             assert_eq!(result, Err(expected), "{body}");
             assert_eq!(fs::read_dir(folder.join("a")).unwrap().count(), 0);
             remove(&folder).unwrap();

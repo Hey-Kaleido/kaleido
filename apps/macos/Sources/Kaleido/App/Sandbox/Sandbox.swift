@@ -23,7 +23,7 @@
             let speech = SampleSpeech()
             return Adapters(
                 storage: storage(), agenda: SampleAgenda(), player: player, voice: SampleVoice(), speech: speech,
-                voicePack: speech, controls: SampleControls(), tools: MacTools(),
+                voiceLibrary: speech, controls: SampleControls(), tools: MacTools(),
                 clipboard: SampleClipboard(), recorder: SampleRecorder(), lyrics: { _ in sampleLyrics },
                 mixer: SampleMixer(), chat: { SampleChat(listener: $1) }, secrets: SampleSecrets())
         }
@@ -189,9 +189,12 @@
     }
 
     /// Pretends to talk, in silence.
-    final class SampleSpeech: VoiceOutput, VoicePack {
-        private(set) var isInstalled = false
-        let size: Int64 = 268_000_000
+    final class SampleSpeech: VoiceOutput, VoiceLibrary {
+        private(set) var packs = [
+            VoicePack(
+                id: "sample", name: "Supertonic 2", author: "Supertone", license: URL(string: "https://heykaleido.com"),
+                languages: ["en", "es", "fr", "ko", "pt"], size: 268_000_000, isInstalled: false)
+        ]
         let voices = [VoiceChoice(id: "sample", name: "Paulina", language: "es-MX")]
         let isMuted = false
         private var wait: Task<Void, Never>?
@@ -201,8 +204,8 @@
             await wait?.value
         }
         func stop() { wait?.cancel() }
-        func install(progress: @escaping @MainActor (Double) -> Void) async throws { isInstalled = true }
-        func remove() throws { isInstalled = false }
+        func install(_ id: VoicePack.ID, progress: @escaping @MainActor (Double) -> Void) async throws { packs[0].isInstalled = true }
+        func remove(_ id: VoicePack.ID) throws { packs[0].isInstalled = false }
     }
 
     /// Switches that move nothing.

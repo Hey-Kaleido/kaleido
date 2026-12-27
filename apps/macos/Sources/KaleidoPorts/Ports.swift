@@ -351,14 +351,36 @@ public enum VoicePackError: Error, Equatable {
 }
 
 /// A voice the user may download, which then works without the internet.
-@MainActor
-public protocol VoicePack: AnyObject {
-    /// Whether it can speak.
-    var isInstalled: Bool { get }
+public struct VoicePack: Identifiable, Equatable, Sendable {
+    /// Unique.
+    public let id: String
+    /// Its name.
+    public let name: String
+    /// Who made it.
+    public let author: String
+    /// Where its license can be read.
+    public let license: URL?
+    /// Languages it speaks, as two letters.
+    public let languages: [String]
     /// Size of the download in bytes.
-    var size: Int64 { get }
-    /// Downloads it. `progress` goes from 0 to 1. Cancel the task to stop.
-    func install(progress: @escaping @MainActor (Double) -> Void) async throws
-    /// Erases it.
-    func remove() throws
+    public let size: Int64
+    /// Whether it can speak.
+    public var isInstalled: Bool
+
+    /// Describes a voice.
+    public init(id: String, name: String, author: String, license: URL?, languages: [String], size: Int64, isInstalled: Bool) {
+        (self.id, self.name, self.author, self.license) = (id, name, author, license)
+        (self.languages, self.size, self.isInstalled) = (languages, size, isInstalled)
+    }
+}
+
+/// The voices the user may download.
+@MainActor
+public protocol VoiceLibrary: AnyObject {
+    /// All of them, installed or not.
+    var packs: [VoicePack] { get }
+    /// Downloads one. `progress` goes from 0 to 1. Cancel the task to stop.
+    func install(_ id: VoicePack.ID, progress: @escaping @MainActor (Double) -> Void) async throws
+    /// Erases one.
+    func remove(_ id: VoicePack.ID) throws
 }

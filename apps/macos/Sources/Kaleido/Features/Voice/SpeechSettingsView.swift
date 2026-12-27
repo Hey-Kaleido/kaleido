@@ -6,7 +6,6 @@ import SwiftUI
 struct SpeechSettingsView: View {
     /// Feature state.
     @Bindable var model: SpeechModel
-    private static let license = URL(string: "https://huggingface.co/Supertone/supertonic-2/blob/main/LICENSE")
     private static let speeds: [(UInt8, LocalizedStringKey)] = [(80, "Slow"), (100, "Normal"), (120, "Fast")]
 
     var body: some View {
@@ -17,7 +16,8 @@ struct SpeechSettingsView: View {
                     Text("Automatic").tag("")
                     ForEach(model.voices, id: \.id) { voice in name(voice).tag(voice.id) }
                 }
-                natural
+                ForEach(model.packs) { row($0) }
+                if let problem = model.problem { Text(verbatim: problem).foregroundStyle(Palette.ember) }
                 Picker("Speed", selection: $model.settings.speed) { ForEach(Self.speeds, id: \.0) { Text($0.1).tag($0.0) } }
                     .pickerStyle(.segmented)
                 Button(model.isSpeaking ? "Stop" : "Listen to a sample") { if !model.stop() { Task { await model.tryOut() } } }
@@ -31,25 +31,28 @@ struct SpeechSettingsView: View {
         voice.language.isEmpty ? Text("Natural \(voice.name)") : Text(verbatim: "\(voice.name) (\(voice.language))")
     }
 
-    @ViewBuilder private var natural: some View {
+    private func row(_ pack: VoicePack) -> some View {
         LabeledContent {
-            if let progress = model.progress {
+            if let progress = model.progress, progress.id == pack.id {
                 HStack(spacing: 10) {
-                    ProgressView(value: progress).frame(width: 110)
+                    ProgressView(value: progress.fraction).frame(width: 110)
                     Button("Cancel", action: model.cancelInstall)
                 }
-            } else if model.hasNaturalVoice {
-                Button("Delete", role: .destructive, action: model.uninstall)
+            } else if pack.isInstalled {
+                Button("Delete", role: .destructive) { model.uninstall(pack.id) }
             } else {
-                Button("Download (\(model.packSize.formatted(.byteCount(style: .file))))", action: model.install)
+                Button("Download (\(pack.size.formatted(.byteCount(style: .file))))") { model.install(pack.id) }.disabled(model.progress != nil)
             }
         } label: {
             Text("Natural voice")
-            Text("Supertonic 2, by Supertone. English, Spanish, French, Portuguese and Korean.")
-            if let license = Self.license {
+            Text("\(pack.name), by \(pack.author): \(languages(of: pack)).")
+            if let license = pack.license {
                 Link("Its license forbids some uses, such as imitating someone to deceive.", destination: license).font(.callout)
             }
         }
-        if let problem = model.problem { Text(verbatim: problem).foregroundStyle(Palette.ember) }
+    }
+
+    private func languages(of pack: VoicePack) -> String {
+        pack.languages.compactMap { Locale.current.localizedString(forLanguageCode: $0) }.formatted(.list(type: .and))
     }
 }

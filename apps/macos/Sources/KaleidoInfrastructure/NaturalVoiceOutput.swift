@@ -4,20 +4,24 @@ import KaleidoPorts
 import NaturalLanguage
 import Synchronization
 
-/// Speaks with the natural voice once the user downloads it, and with the voices of macOS otherwise.
+/// Speaks with a natural voice once the user downloads one, and with the voices of macOS otherwise.
 @MainActor
-public final class NaturalVoiceOutput: VoiceOutput, VoicePack {
-    private static let prefix = "kaleido."
+public final class NaturalVoiceOutput: VoiceOutput, VoiceLibrary {
+    private struct Entry {
+        let pack: NaturalVoicePack
+        let voice: NaturalVoice
+    }
+
+    private static let prefix = "kaleido"
     private let system: any VoiceOutput
-    private let natural: NaturalVoice
-    private let languages = Set(naturalLanguages())
+    private let library: [Entry]
     private var player: SamplePlayer?
     private var turn = 0
 
-    /// `system` covers the languages the natural voice does not know. The files live in `folder`.
+    /// `system` covers the languages no natural voice knows. The files live in `folder`.
     public init(system: any VoiceOutput, folder: URL = .applicationSupportDirectory.appending(path: "Kaleido/Voice")) {
         self.system = system
-        natural = NaturalVoice(folder: folder.path)
+        library = naturalVoicePacks().map { Entry(pack: $0, voice: NaturalVoice(id: $0.id, folder: folder.path)) }
     }
 
     /// Whether the speakers are off.
@@ -25,23 +29,33 @@ public final class NaturalVoiceOutput: VoiceOutput, VoicePack {
 
     /// Natural voices first, when installed.
     public var voices: [VoiceChoice] {
-        (isInstalled ? naturalVoices().map { VoiceChoice(id: Self.prefix + $0, name: $0, language: "") } : []) + system.voices
+        let ready = library.filter { $0.voice.isReady() }
+        let natural = ready.flatMap { entry in
+            entry.pack.voices.map { name in
+                VoiceChoice(
+                    id: "\(Self.prefix)/\(entry.pack.id)/\(name)", name: ready.count > 1 ? "\(name) · \(entry.pack.name)" : name, language: "")
+            }
+        }
+        return natural + system.voices
     }
 
-    /// Whether the natural voice can speak.
-    public var isInstalled: Bool { natural.isReady() }
-
-    /// Size of its download in bytes.
-    public var size: Int64 { Int64(naturalVoiceSize()) }
+    /// Every natural voice, installed or not.
+    public var packs: [VoicePack] {
+        library.map { entry in
+            VoicePack(
+                id: entry.pack.id, name: entry.pack.name, author: entry.pack.author, license: URL(string: entry.pack.licenseUrl),
+                languages: entry.pack.languages, size: Int64(entry.pack.size), isInstalled: entry.voice.isReady())
+        }
+    }
 
     /// Says a text and returns when it ends or is stopped.
     public func speak(_ text: String, voice: String, speed: Double) async {
         stop()
         turn += 1
-        let current = turn, isNatural = voice.hasPrefix(Self.prefix)
-        if isNatural || voice.isEmpty, isInstalled, let language = language(of: text) {
-            let name = isNatural ? String(voice.dropFirst(Self.prefix.count)) : naturalVoices()[0]
-            if let samples = try? await natural.say(text: text, language: language, voice: name, speed: Float(speed)) {
+        let current = turn
+        let isNatural = voice.hasPrefix(Self.prefix + "/")
+        if isNatural || voice.isEmpty, let language = Self.language(of: text), let (entry, name) = natural(for: voice, language: language) {
+            if let samples = try? await entry.voice.say(text: text, language: language, voice: name, speed: Float(speed)) {
                 guard current == turn else { return }
                 if let player = SamplePlayer(samples, rate: Double(naturalSampleRate())) {
                     self.player = player
@@ -62,12 +76,13 @@ public final class NaturalVoiceOutput: VoiceOutput, VoicePack {
         system.stop()
     }
 
-    /// Downloads the natural voice.
-    public func install(progress: @escaping @MainActor (Double) -> Void) async throws {
+    /// Downloads a natural voice.
+    public func install(_ id: VoicePack.ID, progress: @escaping @MainActor (Double) -> Void) async throws {
+        guard let voice = library.first(where: { $0.pack.id == id })?.voice else { return }
         let relay = ProgressRelay(progress)
         do {
             try await withTaskCancellationHandler {
-                try await natural.download(listener: relay)
+                try await voice.download(listener: relay)
             } onCancel: {
                 relay.cancel()
             }
@@ -81,18 +96,26 @@ public final class NaturalVoiceOutput: VoiceOutput, VoicePack {
         }
     }
 
-    /// Erases the natural voice.
-    public func remove() throws {
+    /// Erases a natural voice.
+    public func remove(_ id: VoicePack.ID) throws {
         stop()
-        do { try natural.remove() } catch { throw VoicePackError.noRoom }
+        do { try library.first { $0.pack.id == id }?.voice.remove() } catch { throw VoicePackError.noRoom }
     }
 
-    /// Two letters, or nil when the natural voice does not speak it.
-    private func language(of text: String) -> String? {
-        let recognizer = NLLanguageRecognizer()
-        recognizer.processString(text)
-        guard let code = recognizer.dominantLanguage?.rawValue.prefix(2).lowercased(), languages.contains(code) else { return nil }
-        return code
+    /// The chosen voice when it speaks the language, or else the first installed one that does.
+    private func natural(for choice: String, language: String) -> (Entry, String)? {
+        let parts = choice.split(separator: "/").map(String.init)
+        let ready = library.filter { $0.pack.languages.contains(language) && $0.voice.isReady() }
+        if parts.count == 3, let entry = ready.first(where: { $0.pack.id == parts[1] && $0.pack.voices.contains(parts[2]) }) {
+            return (entry, parts[2])
+        }
+        guard let entry = ready.first, let name = entry.pack.voices.first else { return nil }
+        return (entry, name)
+    }
+
+    /// Two letters, or nil when it cannot be told.
+    private static func language(of text: String) -> String? {
+        NLLanguageRecognizer.dominantLanguage(for: text)?.rawValue.prefix(2).lowercased()
     }
 }
 
