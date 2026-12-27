@@ -1168,6 +1168,7 @@ dependencies = [
  "kaleido-discord",
  "kaleido-domain",
  "kaleido-lyrics",
+ "kaleido-music",
  "kaleido-studio",
  "kaleido-updates",
  "kaleido-voice",
@@ -1179,6 +1180,17 @@ dependencies = [
 
 [[package]]
 name = "kaleido-lyrics"
+version = "0.1.0"
+dependencies = [
+ "kaleido-application",
+ "kaleido-domain",
+ "reqwest",
+ "serde",
+ "tokio",
+]
+
+[[package]]
+name = "kaleido-music"
 version = "0.1.0"
 dependencies = [
  "kaleido-application",

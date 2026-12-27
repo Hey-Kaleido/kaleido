@@ -1,5 +1,5 @@
 //! The one list of tools. The model's instructions are written from it, and its answers are checked against it.
-use crate::{Appearance, AwakeSpan, CallAction, Command, HIGHEST_COUNT, MusicAction, SearchPlace, StudioAction, SystemTool, Theme, VolumeChange, WidgetKind, When, parser::apps, parser::tools::{is_site, open}};
+use crate::{Appearance, AwakeSpan, CallAction, Command, HIGHEST_COUNT, MusicAction, MusicService, SearchPlace, StudioAction, SystemTool, Theme, VolumeChange, WidgetKind, When, parser::apps, parser::tools::{is_site, open}};
 use jiff::{Timestamp, ToSpan, ZonedDateTime, civil::DateTime};
 
 const LONGEST_MINUTES: u32 = 24 * 60;
@@ -80,6 +80,11 @@ pub const TOOLS: &[Tool] = &[
         &[param("place", ParamKind::OneOf(&["web", "youtube", "maps", "files"])), param("query", ParamKind::Text)],
     ),
     tool("MUSIC", "control what is playing", &[param("action", ParamKind::OneOf(&["play", "pause", "next", "previous"]))]),
+    tool(
+        "PLAY",
+        "play a song, an artist, an album or a playlist by its name",
+        &[param("service", ParamKind::OneOf(&["any", "spotify", "apple-music"])), param("name", ParamKind::Text)],
+    ),
     tool("VOLUME", "set the volume", &[param("percent", ParamKind::Percent)]),
     tool("APP_VOLUME", "set the volume of one app; 0 silences it", &[param("app", ParamKind::Text), param("percent", ParamKind::Percent)]),
     tool("MIXER", "see the volume of each app", &[]),
@@ -119,7 +124,7 @@ pub const TOOLS: &[Tool] = &[
     tool("BATTERY", "know how much battery is left", &[]),
     tool("STORAGE", "know how much disk space is left", &[]),
     tool("LOAD", "know how busy the processor, graphics and memory are", &[]),
-    tool("COUNT", "count numbers out loud, however many they are", &[param("from", ParamKind::Count), param("to", ParamKind::Count)]),
+    tool("COUNT", "count numbers out loud; a very long count is only started", &[param("from", ParamKind::Count), param("to", ParamKind::Count)]),
     tool("AWAKE", "keep the computer awake", &[param("minutes", ParamKind::Minutes)]),
     tool("LET_SLEEP", "let the computer sleep again", &[]),
 ];
@@ -221,6 +226,14 @@ fn command(id: &str, values: Vec<Value>) -> Option<Command> {
                 _ => return None,
             };
             Some(Command::Music { action })
+        }
+        ("PLAY", Some(Value::Text(service)), Some(Value::Text(query)), _) => {
+            let service = match service.as_str() {
+                "spotify" => Some(MusicService::Spotify),
+                "apple-music" => Some(MusicService::AppleMusic),
+                _ => None,
+            };
+            Some(Command::PlayMusic { query, service })
         }
         ("VOLUME", Some(Value::Number(percent)), ..) => system(SystemTool::SetVolume { percent: u8::try_from(percent).ok()? }),
         ("SILENCE", Some(Value::Text(state)), ..) => system(SystemTool::Mute { on: state == "on" }),

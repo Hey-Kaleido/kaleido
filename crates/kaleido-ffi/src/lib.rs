@@ -8,6 +8,7 @@ mod desks;
 mod desktop;
 mod locale;
 mod lyrics;
+mod music;
 mod pages;
 mod studio;
 mod types;

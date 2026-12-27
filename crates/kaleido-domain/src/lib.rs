@@ -44,6 +44,7 @@ pub mod release;
 /// Preferences.
 pub mod settings;
 /// When answers are said out loud.
+pub mod songs;
 pub mod speech;
 /// Recording and live streaming.
 pub mod studio;
@@ -67,6 +68,7 @@ pub use desktop::{Wallpaper, WallpaperMoment, Widget, WidgetKind, move_widget, w
 pub use downloads::{download_name, overall_progress};
 pub use focus::{PillFocus, PillInputs, pill_focus};
 pub use journal::{DayMosaic, Journal, PieceKind};
+pub use songs::{MusicService, SavedMusic, pick_title, spotify_page, spotify_uri};
 pub use lyrics::{LyricLine, Lyrics, SongQuery};
 pub use media::{MediaKind, MediaReading, NowPlaying};
 pub use mixer::VolumeChange;

@@ -20,7 +20,7 @@ Hexagonal with Clean Architecture. Dependencies point inward only.
 | --- | --- | --- | --- |
 | Domain | `crates/kaleido-domain` | Shared from Rust through `KaleidoCore` | Nothing in this repo |
 | Application | `crates/kaleido-application` | `KaleidoPorts`, feature models | Domain |
-| Infrastructure | `crates/kaleido-agents`, `crates/kaleido-brain`, `crates/kaleido-chat`, `crates/kaleido-discord`, `crates/kaleido-lyrics`, `crates/kaleido-studio`, `crates/kaleido-updates`, `crates/kaleido-voice` | `KaleidoInfrastructure` | Domain, application ports |
+| Infrastructure | `crates/kaleido-agents`, `crates/kaleido-brain`, `crates/kaleido-chat`, `crates/kaleido-discord`, `crates/kaleido-lyrics`, `crates/kaleido-music`, `crates/kaleido-studio`, `crates/kaleido-updates`, `crates/kaleido-voice` | `KaleidoInfrastructure` | Domain, application ports |
 | Entry points | `crates/kaleido-ffi` | `Kaleido/App` | Everything |
 
 - Rules and entities shared by all platforms live in Rust, never twice. Native apps hold UI, operating system ports and their adapters.

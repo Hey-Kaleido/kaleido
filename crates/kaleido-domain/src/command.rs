@@ -1,4 +1,4 @@
-use crate::{AwakeSpan, CallAction, StudioAction, SystemTool, Theme, VolumeChange, WidgetKind};
+use crate::{AwakeSpan, CallAction, MusicService, StudioAction, SystemTool, Theme, VolumeChange, WidgetKind};
 use jiff::Timestamp;
 
 /// A moment the user named.
@@ -106,6 +106,13 @@ pub enum Command {
     Music {
         /// What to do.
         action: MusicAction,
+    },
+    /// Play a song, an artist, an album or a playlist.
+    PlayMusic {
+        /// Name as the user said it.
+        query: String,
+        /// Where to look; none when the user did not say.
+        service: Option<MusicService>,
     },
     /// Act on the voice call the user is in.
     Call {

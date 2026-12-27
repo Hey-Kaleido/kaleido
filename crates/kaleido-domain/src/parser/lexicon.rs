@@ -110,7 +110,7 @@ section!(Asking { ask: Phrases, leading: Phrases });
 section!(Event { ask: Phrases, leading: Phrases, nouns: Phrases });
 section!(Timer { nouns: Phrases, cancel: Phrases });
 section!(Awake { start: Phrases, stop: Phrases, until: Phrases });
-section!(Music { play: Phrases, play_alone: Phrases, pause: Phrases, next: Phrases, previous: Phrases });
+section!(Music { named: Phrases, anything: Phrases, play: Phrases, play_alone: Phrases, pause: Phrases, next: Phrases, previous: Phrases });
 section!(Numbers { words: Values, one: Phrases, link: Phrases, ordinal_endings: Endings });
 section!(Lengths {
     minute: Phrases, hour: Phrases, day: Phrases, week: Phrases, whole: Values, after_hours: Values, from_now: Phrases, lasting: Phrases,

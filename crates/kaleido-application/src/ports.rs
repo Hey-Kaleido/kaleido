@@ -1,6 +1,6 @@
 use jiff::ZonedDateTime;
 use std::{collections::HashSet, path::Path};
-use kaleido_domain::{BrainSettings, Call, CallAction, ChatMessage, Journal, Lyrics, Prompt, Release, Settings, SongQuery, Studio, StudioAction};
+use kaleido_domain::{BrainSettings, Call, CallAction, ChatMessage, Journal, Lyrics, Prompt, Release, SavedMusic, Settings, SongQuery, Studio, StudioAction};
 
 /// Tells the time in the user's time zone.
 pub trait Clock {
@@ -123,6 +123,21 @@ pub enum LyricsError {
 pub trait LyricsSource {
     /// Sends only what the query holds. None when nobody has written them down, or the song has no words.
     fn find(&self, song: &SongQuery) -> impl Future<Output = Result<Option<Lyrics>, LyricsError>> + Send;
+}
+
+/// Why something from Spotify could not be looked up.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MusicLookupError {
+    /// Spotify does not know it, or it is private.
+    Missing,
+    /// The service could not be reached or did not make sense.
+    Unreachable,
+}
+
+/// Tells the title and the picture of something public on Spotify, without an account.
+pub trait MusicLookup {
+    /// Sends only the public address of `uri`.
+    fn find(&self, uri: &str) -> impl Future<Output = Result<SavedMusic, MusicLookupError>> + Send;
 }
 
 /// Why the studio app could not be reached or did not obey.

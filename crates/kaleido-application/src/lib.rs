@@ -18,7 +18,7 @@ pub use lyrics_desk::{LyricsDesk, LyricsState};
 pub use shelf::Shelf;
 pub use volume_desk::VolumeDesk;
 pub use ports::{
-    Brain, BrainError, CallError, CallLink, CallObserver, ChatError, ChatObserver, Clock, JournalStore, LyricsError, LyricsSource, PresenceKeeper,
+    Brain, BrainError, CallError, CallLink, CallObserver, ChatError, ChatObserver, Clock, JournalStore, LyricsError, LyricsSource, MusicLookup, MusicLookupError, PresenceKeeper,
     ReleaseSource, RunningApps, SettingsStore, SleepGuard, StudioError, StudioLink, StudioObserver, UpdateError, UpdateObserver,
     VoiceError, VoiceMaker, VoicePackObserver,
 };

@@ -1,10 +1,10 @@
 //! One grammar for every language: reminders, events, timers, music and the words for time.
-use super::lexicon::{Grammar, Phrases};
+use super::lexicon::{Grammar, Music, Phrases, lexicon};
 use super::{
     ClockTime, DayPart, POMODORO_MINUTES, Slots, Token, awake_span_from, count_words, event_from, next_date, reminder_from, split_meridiem, title_from,
-    tokenize,
+    tokenize, written,
 };
-use crate::{Command, MusicAction, Repeat};
+use crate::{Command, MusicAction, MusicService, Repeat};
 use jiff::{ToSpan, ZonedDateTime, civil::{Date, Weekday}};
 
 const DAY: i64 = 24 * 60;
@@ -19,6 +19,9 @@ impl Grammar {
     pub(super) fn interpret(&self, input: &str, now: &ZonedDateTime) -> Command {
         let mut tokens = tokenize(input);
         let text = norms(&tokens).join(" ");
+        if let Some(command) = self.named_music(&tokens, &text) {
+            return command;
+        }
         if self.reminder.ask.within(&text) {
             let slots = self.extract(&mut tokens, now);
             drop_phrases(&mut tokens, &self.reminder.ask);
@@ -54,6 +57,28 @@ impl Grammar {
             return event_from(title_from(tokens, &self.event.leading, &self.trailing), &slots, now);
         }
         Command::Unknown
+    }
+
+    /// Reads "play Paper Boats on Spotify". Without a name it is about what already plays.
+    fn named_music(&self, tokens: &[Token], text: &str) -> Option<Command> {
+        // "Play" belongs to several languages, so what is not a name is checked in all of them.
+        let in_any = |test: &dyn Fn(&Music) -> bool| lexicon().grammars.iter().any(|grammar| test(&grammar.music));
+        if in_any(&|music| music.next.within(text) || music.previous.within(text)) {
+            return None;
+        }
+        let words = norms(tokens);
+        let start = self.music.named.start(&words)?;
+        let (service, count) = match words[start..] {
+            [.., "spotify"] => (Some(MusicService::Spotify), 1),
+            [.., "apple", "music"] => (Some(MusicService::AppleMusic), 2),
+            _ => (None, 0),
+        };
+        // The word before the app only joins it to the name.
+        let end = if count == 0 { words.len() } else { words.len() - count - 1 };
+        let name = tokens.get(start..end).filter(|name| !name.is_empty())?;
+        let plain = norms(name).join(" ");
+        let is_plain = in_any(&|music| music.anything.has(&plain));
+        (!is_plain).then(|| Command::PlayMusic { query: written(name), service })
     }
 
     fn music_action(&self, text: &str) -> Option<MusicAction> {
