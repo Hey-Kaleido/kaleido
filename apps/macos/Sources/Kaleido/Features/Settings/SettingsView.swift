@@ -207,8 +207,14 @@ private struct AppearanceSettings: View {
     var body: some View {
         Form {
             Section("Island") {
-                LabeledContent("Color of the open island") { ThemePicker(selection: $presence.settings.theme) }
-                LabeledContent("Pieces on the island") { ModuleRow(selection: $presence.settings.modules) }
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Color of the open island")
+                    ThemePicker(selection: $presence.settings.theme)
+                }
+                VStack(alignment: .leading, spacing: 8) {
+                    Hinted("Pieces on the island", hint: "Press one to take it off or bring it back. The focus timer is on the Today page.")
+                    ModuleRow(selection: $presence.settings.modules)
+                }
                 Toggle("Show the progress of downloads", isOn: $presence.settings.showsDownloads)
             }
             DesktopSettingsView(model: desktop)

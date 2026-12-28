@@ -19,24 +19,42 @@ struct ModulePicker: View {
     }
 }
 
-/// The same switches on one line, as icons.
+/// The same switches as a small navigation bar: what is lit is on the island.
 struct ModuleRow: View {
     /// Pieces the user keeps.
     @Binding var selection: [Module]
 
     var body: some View {
-        HStack(spacing: 4) {
+        HStack(spacing: 6) {
             ForEach(Module.all, id: \.self) { module in
-                Toggle(isOn: $selection[has: module]) {
-                    Image(systemName: module.symbol).foregroundStyle(selection.contains(module) ? .primary : .secondary)
-                        .frame(width: 24, height: 20)
-                }
-                .toggleStyle(.button)
-                .tint(.gray)
-                .help(module.title)
-                .accessibilityLabel(module.title)
+                Toggle(isOn: $selection[has: module]) { Text(module.title) }.toggleStyle(PieceStyle(module: module))
             }
         }
+        .animation(Motion.content, value: selection)
+    }
+}
+
+private struct PieceStyle: ToggleStyle {
+    let module: Module
+
+    func makeBody(configuration: Configuration) -> some View {
+        let isOn = configuration.isOn, shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
+        Button {
+            configuration.isOn.toggle()
+        } label: {
+            VStack(spacing: 4) {
+                Image(systemName: module.symbol).font(.system(size: 15, weight: .medium)).frame(height: 18)
+                    .foregroundStyle(isOn ? AnyShapeStyle(module.color) : AnyShapeStyle(.tertiary))
+                configuration.label.font(.caption.weight(.medium)).lineLimit(1).minimumScaleFactor(0.8)
+                    .foregroundStyle(isOn ? AnyShapeStyle(.white) : AnyShapeStyle(.secondary))
+            }
+            .frame(maxWidth: .infinity).frame(height: 48).padding(.horizontal, 4)
+            .background(.black.opacity(isOn ? 1 : 0), in: shape)
+            .overlay { shape.strokeBorder(.secondary.opacity(isOn ? 0 : 0.5), style: StrokeStyle(lineWidth: 1, dash: [4, 3])) }
+            .contentShape(shape)
+        }
+        .buttonStyle(.plain)
+        .accessibilityRepresentation { Toggle(isOn: configuration.$isOn) { configuration.label } }
     }
 }
 
@@ -58,7 +76,7 @@ extension Module {
         case .today: "Today"
         case .music: "Music"
         case .focus: "Focus"
-        case .presence: "Presence"
+        case .presence: "Mac"
         case .agents: "Agents"
         }
     }
@@ -80,7 +98,7 @@ extension Module {
         case .today: "calendar"
         case .music: "music.note"
         case .focus: "timer"
-        case .presence: "sun.max.fill"
+        case .presence: "switch.2"
         case .agents: "terminal.fill"
         }
     }

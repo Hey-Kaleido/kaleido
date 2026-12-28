@@ -1,3 +1,4 @@
+import KaleidoBoard
 import KaleidoCore
 import SwiftUI
 
@@ -14,17 +15,22 @@ extension Theme {
         }
     }
 
-    /// Color at the bottom of the open island, mirrored in design/tokens.json.
-    var tint: Color {
-        switch self {
-        case .black: .black
-        case .graphite: Color(red: 0x2A / 255, green: 0x2B / 255, blue: 0x30 / 255)
-        case .dusk: Color(red: 0x4E / 255, green: 0x1E / 255, blue: 0x14 / 255)
-        case .ocean: Color(red: 0x0D / 255, green: 0x36 / 255, blue: 0x5C / 255)
-        case .forest: Color(red: 0x10 / 255, green: 0x3F / 255, blue: 0x2C / 255)
-        case .orchid: Color(red: 0x3F / 255, green: 0x1C / 255, blue: 0x52 / 255)
-        }
+    /// Red, green and blue at the bottom of the open island, mirrored in design/tokens.json; nil for black.
+    var parts: [Double]? {
+        let hex: Int? =
+            switch self {
+            case .black: nil
+            case .graphite: 0x3F424B
+            case .dusk: 0x7A2B1B
+            case .ocean: 0x0D4D86
+            case .forest: 0x11583E
+            case .orchid: 0x5F2984
+            }
+        return hex.map { [Double($0 >> 16 & 0xFF) / 255, Double($0 >> 8 & 0xFF) / 255, Double($0 & 0xFF) / 255] }
     }
+
+    /// The same as a color.
+    var tint: Color { parts.map { Color(red: $0[0], green: $0[1], blue: $0[2]) } ?? .black }
 }
 
 /// Fills the island: black at the top, like the camera housing, and tinted below while it is open.
@@ -38,34 +44,32 @@ struct ThemeFill: View {
 
     var body: some View {
         shape.fill(.black).overlay {
-            shape.fill(
-                LinearGradient(
-                    stops: [.init(color: theme.tint.opacity(0), location: 0.08), .init(color: theme.tint, location: 1)], startPoint: .top,
-                    endPoint: .bottom)
-            )
-            .opacity(isOpen && theme != .black ? 1 : 0)
+            ThemeGradient(tint: theme.tint).clipShape(shape).opacity(isOpen && theme != .black ? 1 : 0)
         }
         .animation(Motion.content, value: theme)
     }
 }
 
-/// One swatch for each look.
+/// One small open island for each look, painted like the real one.
 struct ThemePicker: View {
     /// Look the user chose.
     @Binding var selection: Theme
+    private static let island = UnevenRoundedRectangle(bottomLeadingRadius: 9, bottomTrailingRadius: 9, style: .continuous)
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 6) {
             ForEach(allThemes(), id: \.self) { theme in
                 Button {
                     selection = theme
                 } label: {
-                    Circle().fill(theme.tint)
-                        .overlay { Circle().strokeBorder(.white.opacity(0.25)) }
-                        .frame(width: 22, height: 22)
-                        .padding(3)
-                        .overlay { if theme == selection { Circle().strokeBorder(.white, lineWidth: 1.5) } }
-                        .contentShape(.circle)
+                    Self.island.fill(.black).overlay { ThemeGradient(tint: theme.tint).clipShape(Self.island) }
+                        .overlay { Self.island.strokeBorder(.white.opacity(0.2)) }
+                        .frame(height: 34)
+                        .padding(4).frame(maxWidth: .infinity)
+                        .overlay {
+                            if theme == selection { RoundedRectangle(cornerRadius: 11, style: .continuous).strokeBorder(.tint, lineWidth: 2) }
+                        }
+                        .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
                 .help(theme.title)
