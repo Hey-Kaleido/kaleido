@@ -1,10 +1,9 @@
 //! Deterministic command parser. Works offline on every platform.
 pub(crate) mod apps;
 mod browser;
-mod calculator;
+pub(crate) mod calculator;
 mod count;
 mod desktop;
-pub(crate) mod evidence;
 mod grammar;
 pub(crate) mod lexicon;
 mod panels;
@@ -21,9 +20,9 @@ const DEFAULT_EVENT_MINUTES: i64 = 60;
 const DEFAULT_REMINDER_HOUR: i8 = 9;
 
 #[derive(Clone)]
-struct Token {
+pub(crate) struct Token {
     raw: String,
-    norm: String,
+    pub(crate) norm: String,
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -101,7 +100,7 @@ fn event_from(title: String, slots: &Slots, now: &ZonedDateTime) -> Command {
     }
 }
 
-fn next_date(today: Date, day: i8, month: Option<i8>) -> Option<Date> {
+pub(crate) fn next_date(today: Date, day: i8, month: Option<i8>) -> Option<Date> {
     match month {
         Some(month) => (0..8)
             .filter_map(|y| Date::new(today.year() + y, month, day).ok())
@@ -193,7 +192,7 @@ fn hour_of(time: ClockTime, part: Option<DayPart>) -> i8 {
     }
 }
 
-fn tokenize(input: &str) -> Vec<Token> {
+pub(crate) fn tokenize(input: &str) -> Vec<Token> {
     let token = |raw: &str| {
         let mut norm = fold(raw);
         if matches!(norm.as_str(), "a.m" | "p.m") {
@@ -224,7 +223,7 @@ fn joined(tokens: &[Token]) -> String {
 }
 
 /// The words as the user wrote them. Nothing goes after an apostrophe that joins two.
-fn written(tokens: &[Token]) -> String {
+pub(crate) fn written(tokens: &[Token]) -> String {
     let mut text = String::new();
     for token in tokens {
         if !text.is_empty() && !text.ends_with(['\'', '’']) {

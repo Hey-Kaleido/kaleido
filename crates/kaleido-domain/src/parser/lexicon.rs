@@ -2,7 +2,7 @@
 use super::{fold, joined, tokenize};
 use crate::{AppRole, SearchPlace, Theme, WidgetKind};
 use serde::{Deserialize, de::IgnoredAny};
-use std::{collections::{BTreeMap, HashMap}, sync::LazyLock};
+use std::{collections::HashMap, sync::LazyLock};
 
 include!(concat!(env!("OUT_DIR"), "/packs.rs"));
 
@@ -11,8 +11,6 @@ pub(super) struct Pack {
     code: &'static str,
     about: &'static str,
     commands: Option<&'static str>,
-    examples: Option<&'static str>,
-    loose: Option<&'static str>,
 }
 
 /// Ways to say one thing. Written as people type; compared as the parser reads.
@@ -333,20 +331,6 @@ fn read_commands(code: &str, commands: &str) -> Grammar {
 }
 
 impl Grammar {
-    /// Phrases that are a whole order by themselves.
-    pub(super) fn orders(&self) -> impl Iterator<Item = &str> {
-        let (say, music) = (&self.requests, &self.music);
-        [
-            &self.show_day, &self.awake.start, &self.awake.stop, &music.shuffle, &music.in_order, &music.repeat, &music.play_once, &music.favorite,
-            &music.name_song, &music.play_alone, &music.pause, &music.next, &music.previous, &say.help, &say.clips, &say.leave_call, &say.deafen, &say.undeafen,
-            &say.load, &say.battery, &say.storage, &say.dark, &say.light, &say.screen_off, &say.screenshot, &say.mute, &say.unmute, &say.stop_recording,
-            &say.read_screen, &say.pick_color, &say.go_live, &say.end_stream, &say.lyrics, &say.mixer, &say.new_tab, &say.private_window, &say.close_tab,
-            &say.reload, &say.page_back, &say.page_forward, &say.copy_address,
-        ]
-        .into_iter()
-        .flat_map(Phrases::iter)
-    }
-
     fn normalize(&mut self) {
         [&mut self.common, &mut self.trailing, &mut self.show_day].into_iter().for_each(Phrases::normalize);
         self.reminder.normalize();
@@ -369,26 +353,6 @@ impl Grammar {
 /// Every language, read the first time it is needed.
 pub(crate) fn lexicon() -> &'static Lexicon {
     &LEXICON
-}
-
-/// The sentence of every `examples.toml`.
-pub(crate) fn examples() -> Vec<String> {
-    #[derive(Deserialize)]
-    struct File {
-        example: Vec<Example>,
-    }
-    #[derive(Deserialize)]
-    struct Example {
-        say: String,
-    }
-    let read = |pack: &Pack| pack.examples.map(|text| toml::from_str::<File>(text).unwrap_or_else(|error| panic!("{}/examples.toml: {error}", pack.code)).example);
-    PACKS.iter().filter_map(read).flatten().map(|example| example.say).collect()
-}
-
-/// Every loose way to ask, with the tool that gives its result.
-pub(crate) fn loose_examples() -> Vec<(String, String)> {
-    let read = |pack: &Pack| pack.loose.map(|text| toml::from_str::<BTreeMap<String, Vec<String>>>(text).unwrap_or_else(|error| panic!("{}/loose.toml: {error}", pack.code)));
-    PACKS.iter().filter_map(read).flatten().flat_map(|(tool, ways)| ways.into_iter().map(move |way| (way, tool.clone()))).collect()
 }
 
 /// Splits "l'heure" after its apostrophe, but not "don't".

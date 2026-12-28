@@ -2,14 +2,13 @@
 use crate::KaleidoCore;
 use crate::brain::BrainFailure;
 use kaleido_application::BrainError;
-use kaleido_domain::{Accepts, Command, Field, Prompt, Questionnaire, Step, Verdict};
+use kaleido_domain::{Accepts, Command, Field, Prompt, Questionnaire, AnswerShape, Step, Verdict};
 use std::sync::Arc;
 
 #[uniffi::remote(Enum)]
 pub enum Accepts {
     Words,
     OneOf { options: Vec<String> },
-    SomeOf { options: Vec<String>, most: u32 },
 }
 
 #[uniffi::remote(Record)]
@@ -24,6 +23,7 @@ pub struct Questionnaire {
     pub instructions: String,
     pub question: String,
     pub fields: Vec<Field>,
+    pub most: u32,
 }
 
 #[uniffi::remote(Record)]
@@ -35,16 +35,15 @@ pub struct Step {
 #[uniffi::remote(Enum)]
 pub enum Verdict {
     Act { steps: Vec<Step> },
-    Doubt { steps: Vec<Step> },
-    Answer,
+    Answer { shape: AnswerShape },
 }
 
 /// A language model that runs on this computer. It must send nothing anywhere.
 #[uniffi::export(foreign)]
 #[async_trait::async_trait]
 pub trait LocalModel: Send + Sync {
-    /// Fills in a form, one answer per field and in order. Several choices come separated by commas. None when it cannot.
-    async fn fill(&self, form: Questionnaire) -> Option<Vec<String>>;
+    /// Fills in a form, from one to `most` times, each with one answer per field and in order. None when it cannot.
+    async fn fill(&self, form: Questionnaire) -> Option<Vec<Vec<String>>>;
     /// Answers a question in its own words, following the instructions and the recent turns of the prompt.
     async fn write(&self, prompt: Prompt) -> Result<String, BrainFailure>;
 }
@@ -52,7 +51,7 @@ pub trait LocalModel: Send + Sync {
 pub(crate) struct Lent(pub(crate) Arc<dyn LocalModel>);
 
 impl kaleido_application::LocalModel for Lent {
-    async fn fill(&self, form: &Questionnaire) -> Option<Vec<String>> {
+    async fn fill(&self, form: &Questionnaire) -> Option<Vec<Vec<String>>> {
         self.0.fill(form.clone()).await
     }
 

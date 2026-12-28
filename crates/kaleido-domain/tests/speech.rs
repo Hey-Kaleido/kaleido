@@ -28,17 +28,18 @@ fn only_a_spoken_question_gets_a_spoken_answer() {
 }
 
 #[test]
-fn only_the_beginning_is_heard() {
-    assert_eq!(say("Paris. It is in France. It has a tower."), "Paris. It is in France.");
-    assert_eq!(say("Son 3.5 km. Llegas en 10 min. Hay tráfico."), "Son 3.5 km. Llegas en 10 min.");
-    let endless = say(&"palabra ".repeat(100));
-    assert!(endless.chars().count() <= 261 && endless.ends_with("palabra…"), "{endless}");
+fn an_answer_is_heard_to_its_end_unless_it_is_very_long() {
+    let joke = "¡Claro! ¿Por qué el tomate se puso rojo? Porque vio al huevo. ¡Ja, ja!";
+    assert_eq!(spoken(joke, &on(), ASKED), ["¡Claro! ¿Por qué el tomate se puso rojo?", "Porque vio al huevo. ¡Ja, ja!"]);
+    assert_eq!(spoken("Son 3.5 km. Llegas en 10 min. Hay tráfico.", &on(), ASKED), ["Son 3.5 km. Llegas en 10 min.", "Hay tráfico."]);
+    let endless = say(&"Una frase cualquiera. ".repeat(100));
+    assert!((600..=700).contains(&endless.chars().count()) && endless.ends_with("cualquiera."), "{endless}");
 }
 
 #[test]
 fn symbols_and_addresses_are_never_heard() {
     assert_eq!(say("**Yes**, see [the guide](https://example.com/a) or https://example.com now."), "Yes, see the guide or now.");
-    assert_eq!(say("## Ideas\n- Tacos\n- Sopa"), "Ideas. Tacos.");
+    assert_eq!(say("## Ideas\n- Tacos\n- Sopa"), "Ideas. Tacos.Sopa.");
     assert_eq!(say("Run this:\n```\nrm -rf /\n```"), "Run this:");
     assert_eq!(say("a [b c"), "a [b c.");
     assert!(spoken("```\ncode\n```", &on(), ASKED).is_empty());

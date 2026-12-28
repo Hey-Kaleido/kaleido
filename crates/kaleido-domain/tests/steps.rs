@@ -66,10 +66,10 @@ fn players_obey_more_than_play_and_pause() {
 
 #[test]
 fn a_model_plans_only_with_valid_steps() {
-    let plan = read_steps("OPEN|Spotify\nMUSIC|play|any\n", &now()).unwrap();
+    let plan = read_steps("open_app|named|Spotify\nplay_music|none|any\n", &now()).unwrap();
     assert_eq!(plan[1], music(MusicAction::Play, Some(MusicService::Spotify)));
-    assert_eq!(read_steps("OPEN|Mail\nSure!", &now()), None);
-    assert_eq!(read_steps(&"BATTERY\n".repeat(6), &now()), None);
+    assert_eq!(read_steps("open_app|mail|Mail\nSure!", &now()), None);
+    assert_eq!(read_steps(&"show_battery\n".repeat(6), &now()), None);
     assert_eq!(read_steps("", &now()), None);
 }
 

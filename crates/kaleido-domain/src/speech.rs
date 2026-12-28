@@ -1,8 +1,11 @@
 //! When an answer is said out loud, and which part of it.
 use serde::{Deserialize, Serialize};
 
+/// A piece for the voice, short so that it starts at once.
 const LONGEST: usize = 260;
 const MOST_SENTENCES: usize = 2;
+/// An answer that nobody asked to hear whole stops here. Models are asked for less, so it seldom happens.
+const LONGEST_ANSWER: usize = 700;
 
 /// How answers sound. Off until the user turns it on.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -41,13 +44,17 @@ pub fn spoken(text: &str, settings: &SpeechSettings, moment: SpeechMoment) -> Ve
     if !is_wanted || moment.in_meeting || moment.is_muted {
         return Vec::new();
     }
-    let text = plain(text);
-    let pieces = if moment.asked_aloud { whole(&text) } else { vec![brief(&text)] };
-    pieces.into_iter().filter(|piece| !piece.is_empty()).collect()
+    let mut said = 0;
+    let fits = |piece: &String| {
+        let is_first = said == 0;
+        said += piece.chars().count();
+        is_first || moment.asked_aloud || said <= LONGEST_ANSWER
+    };
+    pieces(&plain(text)).into_iter().filter(|piece| !piece.is_empty()).take_while(fits).collect()
 }
 
 /// All of it in short pieces, so the voice starts at once.
-fn whole(text: &str) -> Vec<String> {
+fn pieces(text: &str) -> Vec<String> {
     let mut pieces = Vec::new();
     let mut rest = text.trim();
     while !rest.is_empty() {
@@ -69,7 +76,11 @@ fn plain(text: &str) -> String {
             in_code = !in_code;
             continue;
         }
-        let line = line.trim().trim_start_matches(['#', '>', '-', '*', '+', ' ']);
+        let cells = crate::drawing::row(line.trim()).map(|cells| cells.join(", "));
+        if cells.is_none() && line.trim().starts_with('|') {
+            continue;
+        }
+        let line = cells.as_deref().unwrap_or(line).trim().trim_start_matches(['#', '>', '-', '*', '+', ' ']);
         if in_code || line.is_empty() {
             continue;
         }

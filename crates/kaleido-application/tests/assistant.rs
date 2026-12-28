@@ -1,7 +1,7 @@
 //! One request from the first word to the result, without a screen.
 use jiff::{ToSpan, ZonedDateTime, civil::date, tz::TimeZone};
 use kaleido_application::{Assistant, AssistantEffect as Effect, AssistantEvent as Event, Outcome};
-use kaleido_domain::{Command, Reply, SystemTool};
+use kaleido_domain::{Answers, Command, Mind, Reply, Step, SystemTool, Verdict};
 
 fn now() -> ZonedDateTime {
     date(2026, 12, 25).at(15, 0, 0, 0).to_zoned_datetime(TimeZone::UTC).unwrap()
@@ -11,13 +11,20 @@ fn later(milliseconds: i64) -> ZonedDateTime {
     now().checked_add(milliseconds.milliseconds()).unwrap()
 }
 
+/// Without any model, so the phrases are read word for word.
 fn typed(text: &str) -> Event {
-    Event::Submitted { text: text.into(), by_voice: false, can_ask: true, can_reason: false }
+    with(text, Mind::default())
 }
+
+fn with(text: &str, mind: Mind) -> Event {
+    Event::Submitted { text: text.into(), by_voice: false, mind }
+}
+
+const OUTSIDE: Mind = Mind { reasons: false, answers: Answers::Outside };
 
 fn asked(text: &str) -> (Assistant, u64) {
     let mut assistant = Assistant::default();
-    let effects = assistant.handle(typed(text), &now());
+    let effects = assistant.handle(with(text, OUTSIDE), &now());
     let Some(Effect::Ask { attempt, .. }) = effects.last() else { panic!("not a question: {effects:?}") };
     (assistant, *attempt)
 }
@@ -29,7 +36,7 @@ fn say(text: &str) -> Reply {
 #[test]
 fn a_double_return_does_not_accept_a_proposal() {
     let mut assistant = Assistant::default();
-    let press = || Event::Returned { text: "remind me to buy milk".into(), can_ask: false, can_reason: false };
+    let press = || Event::Returned { text: "remind me to buy milk".into(), mind: Mind::default() };
     assistant.handle(press(), &now());
     assert!(assistant.view().pending.is_some() && assistant.view().needs_room());
     assert!(assistant.handle(press(), &later(300)).is_empty());
@@ -77,12 +84,16 @@ fn an_answer_is_shown_and_said() {
 #[test]
 fn an_unknown_app_is_asked_to_the_model_once() {
     let mut assistant = Assistant::default();
-    assistant.handle(typed("open the drawing thing"), &now());
+    let open = |name: &str| Command::System { tool: SystemTool::OpenApp { name: name.into(), role: None } };
+    let words = "open the drawing thing";
+    let effects = assistant.handle(with(words, Mind { reasons: true, answers: Answers::Outside }), &now());
+    let Some(Effect::Reason { attempt, .. }) = effects.last() else { panic!("{effects:?}") };
+    let steps = vec![Step { command: open("drawing thing"), words: words.into() }];
+    assistant.handle(Event::Reasoned { attempt: *attempt, verdict: Some(Verdict::Act { steps }) }, &now());
     let effects = assistant.handle(Event::Performed { outcome: Outcome::NotFound { name: "drawing thing".into() } }, &now());
     let [Effect::Ask { attempt, question, .. }] = &effects[..] else { panic!("{effects:?}") };
-    assert_eq!(question, "open the drawing thing");
-    let command = Command::System { tool: SystemTool::OpenApp { name: "Sketch".into(), role: None } };
-    assistant.handle(Event::Answered { attempt: *attempt, reply: Reply::Propose { command } }, &now());
+    assert_eq!(question.text, words);
+    assistant.handle(Event::Answered { attempt: *attempt, reply: Reply::Propose { command: open("Sketch") } }, &now());
     assert!(assistant.handle(Event::Performed { outcome: Outcome::NotFound { name: "Sketch".into() } }, &now()).is_empty());
     assert!(assistant.view().feedback.as_ref().is_some_and(Outcome::is_problem));
 }
@@ -90,7 +101,7 @@ fn an_unknown_app_is_asked_to_the_model_once() {
 #[test]
 fn without_a_model_the_question_waits() {
     let mut assistant = Assistant::default();
-    assistant.handle(Event::Submitted { text: "why is the sky blue?".into(), by_voice: false, can_ask: false, can_reason: false }, &now());
+    assistant.handle(Event::Submitted { text: "why is the sky blue?".into(), by_voice: false, mind: Mind::default() }, &now());
     assert_eq!(assistant.view().unanswered.as_deref(), Some("why is the sky blue?"));
 }
 

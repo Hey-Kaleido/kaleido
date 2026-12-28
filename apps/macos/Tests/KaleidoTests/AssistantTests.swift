@@ -52,13 +52,13 @@ private final class SilentPlayer: MusicPlayer {
 /// Answers each form with what the test wrote. Without answers it is a Mac without a model.
 private actor FakeReasoner: Reasoner {
     nonisolated let isReady: Bool
-    private var answers: [[String]?]
-    init(_ answers: [[String]?] = []) {
+    private var answers: [[[String]]?]
+    init(_ answers: [[[String]]?] = []) {
         isReady = !answers.isEmpty
         self.answers = answers
     }
     nonisolated func prepare() {}
-    func fill(form: Questionnaire) -> [String]? { answers.isEmpty ? nil : answers.removeFirst() }
+    func fill(form: Questionnaire) -> [[String]]? { answers.isEmpty ? nil : answers.removeFirst() }
     func write(prompt: Prompt) -> String { "Here: \(prompt.question)" }
 }
 
@@ -371,7 +371,7 @@ private func assistant(
     let core = KaleidoCore(host: QuietHost()), presence = PresenceModel(core: core)
     let brain = BrainModel(core: core, presence: presence, secrets: MemorySecrets(), local: FakeReasoner([nil]))
     #expect(brain.isReady && brain.host == nil && !brain.hasKey)
-    #expect(try await brain.ask("why?") == .say(text: "Here: why?", aloud: false))
+    #expect(try await brain.ask(Question(text: "why?", copied: nil, byVoice: false, shape: .words)) == .say(text: "Here: why?", aloud: false))
     brain.settings.provider = .off
     #expect(!brain.isReady)
 }
@@ -864,7 +864,10 @@ private func settle(_ isDone: () -> Bool) async throws {
 }
 
 @Test func aLooseRequestIsThoughtOverBeforeActing() async {
-    let agenda = MemoryAgenda(), reasoner = FakeReasoner([["be reminded", "reminder", "reminder"], ["comprar croquetas"]])
+    let agenda = MemoryAgenda(),
+        reasoner = FakeReasoner([
+            [["a reminder", "create_reminder"]], [["comprar croquetas", "none", "none", "none", "none", "none", "none", "never"]],
+        ])
     let model = assistant(agenda, voice: ScriptedVoice(), reasoner: reasoner)
     model.input = "se me va a olvidar comprar croquetas"
     await model.submit()
@@ -872,9 +875,9 @@ private func settle(_ isDone: () -> Bool) async throws {
     #expect(await agenda.todos.isEmpty)
 }
 
-@Test func aModelThatFailsLeavesTheLiteralReading() async {
+@Test func aModelThatFailsIsNotReplacedByTheWords() async {
     let model = assistant(MemoryAgenda(), voice: ScriptedVoice(), reasoner: FakeReasoner([nil]))
     model.input = "recuérdame por favor comprar pan"
     await model.submit()
-    #expect(model.pending != nil && !model.isThinking)
+    #expect(model.pending == nil && model.answer != nil && !model.isThinking)
 }

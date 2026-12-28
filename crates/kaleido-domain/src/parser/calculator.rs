@@ -61,7 +61,7 @@ static SIGNS: LazyLock<Vec<(String, &str)>> = LazyLock::new(|| {
 });
 
 /// Solves the whole sentence, or returns none if any part of it is not a calculation.
-pub(super) fn answer(input: &str) -> Option<String> {
+pub(crate) fn answer(input: &str) -> Option<String> {
     let folded = input.split_whitespace().map(fold).collect::<Vec<_>>().join(" ");
     let mut text = folded.trim_matches(|c: char| c.is_whitespace() || "¿?=¡!.".contains(c));
     for phrase in lexicon().math.ask.iter() {
@@ -105,7 +105,7 @@ fn convert(text: &str) -> Option<String> {
 }
 
 /// A comma before exactly three digits groups thousands; otherwise it marks decimals.
-fn number(text: &str) -> Option<f64> {
+pub(crate) fn number(text: &str) -> Option<f64> {
     let groups = text.split(',').skip(1).all(|part| part.split('.').next().is_some_and(|digits| digits.len() == 3));
     text.replace(',', if groups { "" } else { "." }).parse().ok()
 }

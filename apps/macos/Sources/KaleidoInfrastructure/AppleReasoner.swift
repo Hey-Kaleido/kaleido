@@ -6,9 +6,11 @@ import struct KaleidoCore.Prompt
 
 /// Reasons and answers with the model that comes with Apple Intelligence. Nothing leaves this Mac.
 public final class AppleReasoner: Reasoner {
-    /// Longer than this and the literal reading is a better answer.
+    /// Longer than this and the user is better served by saying that it failed.
     private static let patience = Duration.seconds(12)
-    /// An answer has nothing to fall back on, so it may take longer.
+    /// Tokens of a filled form; a model that repeats itself stops here.
+    private static let longestForm = 600
+    /// An answer is longer than a form.
     private static let answerPatience = Duration.seconds(60)
 
     // The usual filter refuses harmless slang, and here the model can only pick from a list.
@@ -28,7 +30,7 @@ public final class AppleReasoner: Reasoner {
     }
 
     /// Fills in a form in a session of its own, so requests never mix.
-    public func fill(form: Questionnaire) async -> [String]? {
+    public func fill(form: Questionnaire) async -> [[String]]? {
         try? await Self.wait(atMost: Self.patience) { try await self.answers(to: form) }
     }
 
@@ -85,24 +87,26 @@ public final class AppleReasoner: Reasoner {
         }
     }
 
-    private func answers(to form: Questionnaire) async throws -> [String] {
+    private func answers(to form: Questionnaire) async throws -> [[String]] {
         let fields = form.fields.map { DynamicGenerationSchema.Property(name: $0.name, description: $0.about, schema: Self.schema(of: $0)) }
-        let schema = try GenerationSchema(root: DynamicGenerationSchema(name: "Form", properties: fields), dependencies: [])
+        let step = DynamicGenerationSchema(name: "Step", properties: fields)
+        let steps = DynamicGenerationSchema.Property(
+            name: "steps",
+            description: "One step for a message that asks for one thing. More only when it asks for several things, in the order they were said",
+            schema: DynamicGenerationSchema(arrayOf: step, minimumElements: 1, maximumElements: Int(form.most)))
+        let root = form.most > 1 ? DynamicGenerationSchema(name: "Plan", properties: [steps]) : step
+        let schema = try GenerationSchema(root: root, dependencies: [])
         let session = LanguageModelSession(model: model, instructions: form.instructions)
-        let content = try await session.respond(to: form.question, schema: schema, options: GenerationOptions(sampling: .greedy)).content
-        return try form.fields.map { field in
-            guard case .someOf = field.accepts else { return try content.value(String.self, forProperty: field.name) }
-            return try content.value([String].self, forProperty: field.name).joined(separator: ",")
-        }
+        let options = GenerationOptions(samplingMode: .greedy, maximumResponseTokens: Self.longestForm)
+        let content = try await session.respond(to: form.question, schema: schema, options: options).content
+        let filled = form.most > 1 ? try content.value([GeneratedContent].self, forProperty: "steps") : [content]
+        return try filled.map { step in try form.fields.map { try step.value(String.self, forProperty: $0.name) } }
     }
 
     private static func schema(of field: Field) -> DynamicGenerationSchema {
         switch field.accepts {
         case .words: DynamicGenerationSchema(type: String.self)
         case .oneOf(let options): DynamicGenerationSchema(name: "One of \(field.name)", anyOf: options)
-        case .someOf(let options, let most):
-            DynamicGenerationSchema(
-                arrayOf: DynamicGenerationSchema(name: "Some of \(field.name)", anyOf: options), minimumElements: 1, maximumElements: Int(most))
         }
     }
 }

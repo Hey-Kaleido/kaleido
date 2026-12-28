@@ -72,15 +72,14 @@ final class BrainModel {
         return host != nil && !model.isEmpty && (hasKey || isLocal)
     }
 
+    /// What understands a request now: nothing but the built-in phrases when no model is chosen.
+    var mind: Mind { brainMind(provider: settings.provider, hasLocal: canAnswerLocally, isProviderReady: isReady) }
+
     /// Whether the connection can be tested now.
     var canCheck: Bool { hasKey || isLocal || settings.provider == .claudeCode }
 
     /// Sends a question to the chosen host.
-    /// `copied` is the text the user copied, only when the question is about it.
-    /// `byVoice` tells whether the user said it instead of typing it.
-    func ask(_ question: String, about copied: String? = nil, byVoice: Bool = false) async throws -> Reply {
-        try await core.ask(question: question, copied: copied, byVoice: byVoice, key: key(), model: local)
-    }
+    func ask(_ question: Question) async throws -> Reply { try await core.ask(question: question, key: key(), model: local) }
 
     /// Forgets the conversation.
     func forget() { core.forgetConversation() }

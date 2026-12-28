@@ -31,6 +31,8 @@ pub mod lyrics;
 pub mod media;
 /// Files a browser is still writing.
 pub mod downloads;
+/// How an answer is drawn, without running anything a model writes.
+pub mod drawing;
 /// Volume of each app.
 pub mod mixer;
 /// News kept until dismissed.
@@ -39,7 +41,7 @@ mod thumbnail;
 /// Pages of the open island.
 pub mod pages;
 mod parser;
-/// How a loose request becomes a command: a model reasons and the evidence decides.
+/// How a request becomes a command: a model reasons first and Kaleido checks what it chose.
 pub mod reason;
 /// Published versions of the app.
 pub mod release;
@@ -64,7 +66,8 @@ pub use agenda::{Meeting, Todo, find_call_link, in_meeting, next_meeting, remain
 pub use agents::{AgentAsk, AgentBoard, AgentChange, AgentDecision, AgentEvent, AgentKind, AgentQuestion, AgentSession, AgentStatus};
 pub use apps::{AppMatch, AppRole, match_app};
 pub use awake::{AwakeReason, AwakeState};
-pub use brain::{BrainProvider, BrainSettings, Conversation, Prompt, Reply, Turn};
+pub use drawing::{Bar, Piece, draw};
+pub use brain::{Answers, BrainProvider, BrainSettings, Conversation, Mind, Prompt, Question, Reply, AnswerShape, Turn};
 pub use call::{Call, CallAction};
 pub use chat::{ChatEvent, ChatLog, ChatMessage, chat_channel};
 pub use clips::{Clip, Clips};
@@ -81,7 +84,6 @@ pub use mixer::VolumeChange;
 pub use notice::{Inbox, Notice, NoticeKind};
 pub use thumbnail::video_thumbnail;
 pub use pages::{Mood, MoodSigns, Page, mood, page_to_open, pages};
-pub use parser::evidence::is_plain_order;
 pub use parser::interpret;
 pub use parser::steps::{Step, interpret_steps};
 pub use parser::lexicon::{Language, languages};

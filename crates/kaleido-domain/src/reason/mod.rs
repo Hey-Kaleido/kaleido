@@ -1,16 +1,19 @@
-//! From loose words to a command. A model on this computer reasons about the result the user expects; then the evidence
-//! in the sentence confirms it or not. The model only fills forms: nothing it writes is carried out as it comes.
-mod bank;
-mod build;
-mod menu;
+//! A model on this computer thinks first: it says which results the user expects and which tools give them, and then what each tool
+//! needs. It only fills forms. Kaleido checks them against the catalog, asks for a yes when something is written, and does the rest.
+mod moment;
+mod quote;
 
-use crate::{BrowserAction, Command, Step, SystemTool, parser::{evidence, steps::in_context}};
+use crate::{Command, AnswerShape, Step, catalog::{self, NONE, Param, ParamKind, Tool}, parser::steps::{MOST_STEPS, in_context}};
 use jiff::ZonedDateTime;
 
-const EXAMPLES: usize = 12;
-const MOST_OPTIONS: u32 = 3;
-/// A tool that does nothing by itself: the user wants an answer.
-const ANSWER: &str = "answer";
+const RULES: &str = include_str!("rules.txt");
+/// Not tools: the user wants an answer, and the model says what it should look like.
+const SHAPES: [(&str, AnswerShape, &str); 4] = [
+    ("talk", AnswerShape::Words, "greet, chat, joke, explain, translate, advise, write a text, answer about the world"),
+    ("show_steps", AnswerShape::Steps, "tell how to do something, step by step"),
+    ("show_list", AnswerShape::List, "give several ideas, options or examples"),
+    ("show_comparison", AnswerShape::Table, "put two or more things side by side"),
+];
 
 /// What an answer in a form may be.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -21,13 +24,6 @@ pub enum Accepts {
     OneOf {
         /// What can be chosen.
         options: Vec<String>,
-    },
-    /// Between one and `most` of these.
-    SomeOf {
-        /// What can be chosen.
-        options: Vec<String>,
-        /// How many at most.
-        most: u32,
     },
 }
 
@@ -51,6 +47,8 @@ pub struct Questionnaire {
     pub question: String,
     /// What it must write.
     pub fields: Vec<Field>,
+    /// How many times it may fill them, once per thing the user wants.
+    pub most: u32,
 }
 
 /// What to do with a request once it was thought over.
@@ -61,164 +59,132 @@ pub enum Verdict {
         /// Each command with the words that asked for it.
         steps: Vec<Step>,
     },
-    /// Probably this, but the evidence points elsewhere: ask first.
-    Doubt {
-        /// Each command with the words that asked for it.
-        steps: Vec<Step>,
+    /// The user wants words, or something Kaleido cannot do.
+    Answer {
+        /// What the answer should look like.
+        shape: AnswerShape,
     },
-    /// The user wants an answer, or something Kaleido cannot do.
-    Answer,
 }
 
-/// A tool chosen for a request, before its values are read.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Choice {
-    way: &'static str,
-    literal: Option<Command>,
-    is_doubtful: bool,
-}
-
-/// The separate requests in a sentence, in the user's words.
-pub fn requests(sentence: &str, now: &ZonedDateTime) -> Vec<String> {
-    evidence::requests(sentence, now)
-}
-
-/// First question: which result does the user expect?
-pub fn choice_form(request: &str) -> Questionnaire {
-    let options: Vec<_> = menu::MENU.iter().map(|way| way.id.to_owned()).collect();
-    let menu: Vec<_> = menu::MENU.iter().map(|way| format!("{}: {}", way.id, way.purpose)).collect();
-    let mut examples: Vec<_> = bank::closest(request, EXAMPLES).into_iter().map(|(say, way)| format!("\"{say}\" -> {way}")).collect();
-    // A small model gives more weight to what it read last.
-    examples.reverse();
-    let field = |name: &str, about: &str, accepts| Field { name: name.into(), about: about.into(), accepts };
+/// First question: which results does the user expect, and which tool gives each one?
+pub fn plan_form(request: &str) -> Questionnaire {
+    let all = || SHAPES.iter().map(|(id, _, purpose)| (*id, *purpose)).chain(catalog::TOOLS.iter().map(|tool| (tool.id, tool.purpose)));
+    let tools: Vec<_> = all().map(|(id, purpose)| format!("{id}: {purpose}")).collect();
+    let options = all().map(|(id, _)| id.to_owned()).collect();
     Questionnaire {
-        instructions: format!(
-            "You decide what an assistant on the user's computer does. People speak loosely and in any language: find the result they expect, compare the tools, and choose the one that gives it.\nTools:\n{}",
-            menu.join("\n")
-        ),
-        question: format!("Similar requests and their tools:\n{}\n\nThe user says: \"{request}\"", examples.join("\n")),
+        instructions: RULES.replace("{tools}", &tools.join("\n")),
+        question: request.into(),
         fields: vec![
-            field("wants", "The result the user expects, not the words used", Accepts::Words),
-            field("options", "Tools that could give that result", Accepts::SomeOf { options: options.clone(), most: MOST_OPTIONS }),
-            field("best", "The option that gives exactly that result", Accepts::OneOf { options }),
+            Field { name: "result".into(), about: "What happens when this is done, in a few words".into(), accepts: Accepts::Words },
+            Field { name: "tool".into(), about: "The one tool that makes it happen".into(), accepts: Accepts::OneOf { options } },
         ],
+        most: MOST_STEPS as u32,
     }
 }
 
-/// Weighs the model's choice against the closest known request and the literal reading. The model wins unless both disagree with it.
-pub fn deliberate(request: &str, answers: &[String], now: &ZonedDateTime) -> Option<Choice> {
-    let [_, _, best] = answers else { return None };
-    let model = menu::find(best)?.id;
-    let nearest = bank::closest(request, 1).first().map(|(_, way)| *way);
-    let literal = evidence::literal(request, now);
-    let read = literal.as_ref().and_then(way_of);
-    let way = if read.is_some() && nearest == read { read? } else { model };
-    let is_doubtful = way != ANSWER && way == model && nearest != Some(model) && read.is_some_and(|read| read != model);
-    Some(Choice { way, literal: literal.filter(|_| read == Some(way)), is_doubtful })
+/// One thing to do, as the model reasoned it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Intent {
+    /// The result the user expects, in the model's words.
+    pub result: String,
+    /// What gives it.
+    pub tool: &'static Tool,
 }
 
-impl Choice {
-    /// Whether the user wants an answer and not an action.
-    pub fn is_answer(&self) -> bool {
-        self.way == ANSWER
-    }
-
-    /// Whether the evidence points elsewhere, or the command is only the sentence repeated: "I am bored" is not a song.
-    pub fn is_doubtful(&self, request: &str, command: &Command) -> bool {
-        let is_echo = matches!(command, Command::PlayMusic { query, .. } if evidence::plain(query) == evidence::plain(request));
-        self.is_doubtful || is_echo
-    }
-
-    /// Second question: what does the tool need? None when the sentence already says it.
-    pub fn values_form(&self, request: &str) -> Option<Questionnaire> {
-        let way = menu::find(self.way).filter(|way| !way.params.is_empty() && self.certain().is_none())?;
-        let field = |param: &menu::Param| Field {
-            name: param.name.into(),
-            about: param.about.into(),
-            accepts: if param.options.is_empty() { Accepts::Words } else { Accepts::OneOf { options: param.options.iter().map(|option| (*option).to_owned()).collect() } },
-        };
-        Some(Questionnaire {
-            instructions: format!(
-                "Read the values for {} ({}) in what the user said. Copy the user's own words and language; keep words that describe style or mood. Write none for what was not said. Never guess.",
-                way.id, way.purpose
-            ),
-            question: format!("User: {request}"),
-            fields: way.params.iter().map(field).collect(),
-        })
-    }
-
-    /// The command, with only what the user said. None when a value was made up.
-    pub fn command(&self, request: &str, values: &[String], now: &ZonedDateTime) -> Option<Command> {
-        self.certain().cloned().or_else(|| build::command(self.way, request, values, now))
-    }
-
-    /// The literal reading already has every value. It misses the minutes of "a timer of 15", which are read again.
-    fn certain(&self) -> Option<&Command> {
-        self.literal.as_ref().filter(|command| self.way != "start_timer" && !evidence::is_roundabout(command))
-    }
+/// The intents of a filled plan, in order. Empty when words are enough; none when the form was not filled as asked.
+pub fn intents(plan: &[Vec<String>]) -> Option<Vec<Intent>> {
+    let read = |row: &Vec<String>| match &row[..] {
+        [result, id] => Some((result.clone(), id.clone())),
+        _ => None,
+    };
+    let rows = plan.iter().map(read).collect::<Option<Vec<_>>>().filter(|rows| !rows.is_empty())?;
+    rows.into_iter().filter(|(_, id)| shape_named(id).is_none()).map(|(result, id)| Some(Intent { result, tool: catalog::find(&id)? })).collect()
 }
 
-/// Puts the steps together, so "open Spotify and play jazz" plays it there.
-pub fn verdict(steps: Vec<Step>, is_doubtful: bool) -> Verdict {
-    let commands = in_context(steps.iter().map(|step| step.command.clone()).collect());
-    let steps: Vec<_> = steps.into_iter().zip(commands).map(|(step, command)| Step { command, ..step }).collect();
-    match (steps.is_empty(), is_doubtful) {
-        (true, _) => Verdict::Answer,
-        (false, true) => Verdict::Doubt { steps },
-        (false, false) => Verdict::Act { steps },
-    }
+/// What the answer of a filled plan should look like.
+pub fn shape(plan: &[Vec<String>]) -> AnswerShape {
+    plan.iter().find_map(|row| shape_named(row.get(1)?)).unwrap_or_default()
 }
 
-/// The entry of the menu that a command belongs to. None for what is only read word for word.
-fn way_of(command: &Command) -> Option<&'static str> {
-    Some(match command {
-        Command::CreateReminder { .. } => "reminder",
-        Command::CreateEvent { .. } => "calendar_event",
-        Command::StartAwake { .. } => "keep_awake",
-        Command::StopAwake => "let_sleep",
-        Command::StartTimer { .. } => "start_timer",
-        Command::StopTimer => "stop_timer",
-        Command::Music { .. } => "control_music",
-        Command::NameSong => "name_song",
-        Command::PlayMusic { .. } => "play_music",
-        Command::Call { .. } => "voice_call",
-        Command::Studio { .. } | Command::ShowChat { .. } => "stream",
-        Command::ShowLyrics => "lyrics",
-        Command::SetAppVolume { .. } | Command::ShowMixer => "app_sound",
-        Command::SetTheme { .. } => "island_color",
-        Command::SetWidget { .. } | Command::ShowDesktop => "widget",
-        Command::ShowClips => "copied_before",
-        Command::Count { .. } => "count_numbers",
-        Command::ShowDay => "show_day",
-        Command::ShowWeather => "weather",
-        Command::Show { .. } => ANSWER,
-        Command::Browser { action, .. } => match action {
-            BrowserAction::Open { .. } => "open_website",
-            BrowserAction::Search { .. } => "search",
-            BrowserAction::FindTab { .. } => "go_to_tab",
-            _ => "browser_tab",
-        },
-        Command::System { tool } => match tool {
-            SystemTool::OpenApp { .. } => "open_app",
-            SystemTool::QuitApp { .. } => "close_app",
-            SystemTool::OpenSite { .. } => "open_website",
-            SystemTool::Search { .. } => "search",
-            SystemTool::SetVolume { .. } | SystemTool::ChangeVolume { .. } | SystemTool::Mute { .. } => "change_sound",
-            SystemTool::MuteMicrophone { .. } => "microphone",
-            SystemTool::SetAppearance { .. } => "dark_or_light",
-            SystemTool::SetWifi { .. } => "wifi",
-            SystemTool::OpenBluetooth => "bluetooth",
-            SystemTool::SleepDisplay => "screen_off",
-            SystemTool::Screenshot => "screenshot",
-            SystemTool::RecordScreen { .. } => "record_screen",
-            SystemTool::ReadScreen | SystemTool::PickColor => "copy_from_screen",
-            SystemTool::RunShortcut { .. } => "run_shortcut",
-            SystemTool::CreateNote { .. } => "write_note",
-            SystemTool::DraftMail { .. } => "write_mail",
-            SystemTool::Battery => "battery",
-            SystemTool::Storage => "disk_space",
-            SystemTool::Load => "computer_load",
-        },
-        Command::ShowControls | Command::AskAboutClipboard | Command::Help | Command::Incomplete { .. } | Command::Unknown => return None,
+fn shape_named(id: &str) -> Option<AnswerShape> {
+    SHAPES.iter().find(|(name, ..)| *name == id).map(|(_, shape, _)| *shape)
+}
+
+/// Second question: what does the tool need? None when it needs nothing.
+pub fn values_form(intent: &Intent, request: &str) -> Option<Questionnaire> {
+    let fields: Vec<_> = intent.tool.params.iter().flat_map(fields).collect();
+    // The result settles choices, but a small model would also copy texts and amounts from it.
+    let only_chooses = intent.tool.params.iter().all(|param| matches!(param.kind, ParamKind::OneOf(_) | ParamKind::Percent));
+    let result = if only_chooses { format!("\nExpected result: {}", intent.result) } else { String::new() };
+    (!fields.is_empty()).then(|| Questionnaire {
+        instructions: format!(
+            "You fill in the values of an action from what the user said. Copy the user's own words, in their language, without translating. \
+             Write {NONE} for everything the user did not say.",
+        ),
+        question: format!("The user said: \"{request}\"\nAction: {}{result}", intent.tool.id),
+        fields,
+        most: 1,
     })
+}
+
+fn fields(param: &Param) -> Vec<Field> {
+    let field = |name: String, about: &str, accepts| Field { name, about: about.into(), accepts };
+    let accepts = match param.kind {
+        ParamKind::Moment => return moment::fields().into(),
+        ParamKind::OneOf(options) => Accepts::OneOf { options: options.iter().map(|option| (*option).to_owned()).collect() },
+        _ => Accepts::Words,
+    };
+    let value = field(param.name.into(), param.about, accepts);
+    if needs_words(param.kind) {
+        let words = field(format!("{}_words", param.name), "the exact words of the user that say it; none if there are no such words", Accepts::Words);
+        return vec![words, value];
+    }
+    vec![value]
+}
+
+/// A small model fills every field, so an optional amount must come with the words that say it.
+fn needs_words(kind: ParamKind) -> bool {
+    matches!(kind, ParamKind::Minutes | ParamKind::Percent | ParamKind::Hour)
+}
+
+/// The command of a tool with the values the model read. None when they are not what the tool accepts.
+pub fn command(tool: &Tool, answers: &[String], request: &str, now: &ZonedDateTime) -> Option<Command> {
+    let mut answers = answers.iter().map(String::as_str);
+    let mut has_length = false;
+    let texts = tool.params.iter().map(|param| {
+        if param.kind == ParamKind::Moment {
+            let said: Vec<_> = answers.by_ref().take(moment::FIELDS).collect();
+            return Some(moment::read(&said, request, now).unwrap_or_else(|| NONE.into()));
+        }
+        let words = if needs_words(param.kind) { answers.next().filter(|words| quote::quote(words, request).is_some()) } else { Some(request) };
+        let read = answers.next()?;
+        Some(match param.kind {
+            _ if words.is_none() || quote::is_none(read) => NONE.into(),
+            // The user's own spelling is better than a copy of it.
+            ParamKind::Text | ParamKind::MaybeText => quote::quote(read, request).unwrap_or_else(|| read.to_owned()),
+            ParamKind::Site if !quote::names_site(read, request) => NONE.into(),
+            // "60 min" is sixty.
+            ParamKind::Minutes | ParamKind::Percent => {
+                has_length |= param.kind == ParamKind::Minutes;
+                read.trim().chars().take_while(char::is_ascii_digit).collect()
+            }
+            // "For two hours" is a length, even when a small model also makes up an hour.
+            ParamKind::Hour => {
+                let hour = moment::hour_of(read).filter(|hour| !has_length || moment::says_hour(words.unwrap_or_default(), *hour));
+                hour.map_or_else(|| NONE.into(), |hour| format!("{:02}:{:02}", hour.hour(), hour.minute()))
+            }
+            _ => read.to_owned(),
+        })
+    });
+    catalog::command(tool, &texts.collect::<Option<Vec<_>>>()?, now)
+}
+
+/// Puts the steps together, so "open Spotify and play jazz" plays it there. The same thing twice in a row is done once.
+pub fn verdict(mut steps: Vec<Step>, shape: AnswerShape) -> Verdict {
+    steps.dedup_by(|one, other| one.command == other.command);
+    if steps.is_empty() {
+        return Verdict::Answer { shape };
+    }
+    let commands = in_context(steps.iter().map(|step| step.command.clone()).collect());
+    Verdict::Act { steps: steps.into_iter().zip(commands).map(|(step, command)| Step { command, ..step }).collect() }
 }

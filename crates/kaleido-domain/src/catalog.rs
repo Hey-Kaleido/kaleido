@@ -1,21 +1,29 @@
-//! The one list of tools. The model's instructions are written from it, and its answers are checked against it.
-use crate::{Appearance, AwakeSpan, Browser, BrowserAction, CallAction, Command, HIGHEST_COUNT, MusicAction, MusicService, SearchPlace, StudioAction, SystemTool, Theme, VolumeChange, WidgetKind, When, parser::apps, parser::steps::{MOST_STEPS, in_context}, parser::tools::{is_site, open}};
-use jiff::{Timestamp, ToSpan, ZonedDateTime, civil::DateTime};
+//! The one list of tools. Every model chooses from it, in its own format, and every answer is checked against it.
+use crate::{Appearance, AppRole, AwakeSpan, Browser, BrowserAction, CallAction, Command, HIGHEST_COUNT, MissingDetail, MusicAction, MusicService, Repeat, SearchPlace, StudioAction, SystemTool, Theme, VolumeChange, WidgetKind, When, parser::calculator, parser::steps::{MOST_STEPS, in_context}, parser::tools::{VOLUME_STEP, is_site}};
+use jiff::{ToSpan, ZonedDateTime, civil::DateTime};
 
 const LONGEST_MINUTES: u32 = 24 * 60;
+const EVENT_MINUTES: u32 = 60;
+const FOCUS_MINUTES: u32 = 25;
+/// What a model writes for a value the user did not say.
+pub const NONE: &str = "none";
 
 /// What a parameter accepts.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ParamKind {
     /// Any text that is not blank.
     Text,
-    /// A date and time.
+    /// Any text, or none.
+    MaybeText,
+    /// Arithmetic or a change of units, in digits and signs.
+    Formula,
+    /// A date, with or without time, or none.
     Moment,
-    /// A date, with or without time, or a dash when there is none.
-    MaybeMoment,
-    /// Minutes, up to one day.
+    /// An hour of the day, or none.
+    Hour,
+    /// Minutes, up to one day, or none.
     Minutes,
-    /// From 0 to 100.
+    /// From 0 to 100, or none.
     Percent,
     /// A whole number to count from or to.
     Count,
@@ -30,6 +38,8 @@ pub enum ParamKind {
 pub struct Param {
     /// What it means.
     pub name: &'static str,
+    /// What to write in it, when its name is not enough.
+    pub about: &'static str,
     /// What it accepts.
     pub kind: ParamKind,
 }
@@ -37,7 +47,7 @@ pub struct Param {
 /// Something Kaleido can do.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Tool {
-    /// How a model names it.
+    /// How a model names it. Small models follow names more than explanations, so it says the result.
     pub id: &'static str,
     /// When it is the right one.
     pub purpose: &'static str,
@@ -45,116 +55,127 @@ pub struct Tool {
     pub params: &'static [Param],
 }
 
-const fn param(name: &'static str, kind: ParamKind) -> Param {
-    Param { name, kind }
+const fn param(name: &'static str, about: &'static str, kind: ParamKind) -> Param {
+    Param { name, about, kind }
 }
 
 const fn tool(id: &'static str, purpose: &'static str, params: &'static [Param]) -> Tool {
     Tool { id, purpose, params }
 }
 
-const SERVICES: ParamKind = ParamKind::OneOf(&["any", "spotify", "apple-music"]);
-const BROWSERS: ParamKind = ParamKind::OneOf(&["any", "safari", "chrome", "edge", "brave", "vivaldi", "firefox"]);
-const ON_OFF: ParamKind = ParamKind::OneOf(&["on", "off"]);
+const PLAYER: Param = param("player", "the app the user named, or any", ParamKind::OneOf(&["any", "spotify", "apple_music"]));
+const BROWSER: Param =
+    param("browser", "the browser the user named, or any", ParamKind::OneOf(&["any", "safari", "chrome", "edge", "brave", "vivaldi", "firefox"]));
+const TITLE: Param = param("title", "what to do or what happens, in the language and words of the user, without the moment; none if not said", ParamKind::MaybeText);
+const WHEN: Param = param("when", "the moment the user said", ParamKind::Moment);
+const REPEATS: Param =
+    param("repeats", "only when the user says it comes back", ParamKind::OneOf(&["never", "daily", "weekdays", "weekly", "monthly"]));
+const MINUTES: Param = param("minutes", "how long it lasts, in minutes; none if the user gave no length", ParamKind::Minutes);
+const APP_KIND: Param = param(
+    "kind",
+    "named when the user said the app's own name; otherwise the kind of app",
+    ParamKind::OneOf(&[
+        "named", "calendar", "browser", "mail", "music", "notes", "terminal", "files", "messages", "maps", "photos", "reminders", "calculator", "settings", "store",
+    ]),
+);
+const APP_NAME: Param = param("app", "the app as the user called it", ParamKind::Text);
+const CHANGE: Param = param("change", "", ParamKind::OneOf(&["louder", "softer", "silent", "sound_again", "exact"]));
+const LEVEL: Param = param("percent", "the level the user asked for; none if the user gave no level", ParamKind::Percent);
+const ON_OFF: Param = param("state", "", ParamKind::OneOf(&["on", "off"]));
+const START_STOP: Param = param("state", "", ParamKind::OneOf(&["start", "stop"]));
 
 /// Every tool, the most used first.
 pub const TOOLS: &[Tool] = &[
+    tool("play_music", "start music: a song, artist, genre, mood or playlist", &[param("what", "what to play, in the user's own words, without the app; none if they only want music", ParamKind::MaybeText), PLAYER]),
     tool(
-        "EVENT",
-        "add an event to the calendar",
-        &[param("start", ParamKind::Moment), param("minutes", ParamKind::Minutes), param("title", ParamKind::Text)],
+        "control_music",
+        "the music already playing: pause, resume, next song, previous song, again, shuffle, like",
+        &[param("action", "", ParamKind::OneOf(&["pause", "resume", "next", "previous", "repeat", "play_once", "shuffle", "in_order", "favorite"])), PLAYER],
     ),
-    tool("REMINDER", "remember to do something", &[param("when", ParamKind::MaybeMoment), param("title", ParamKind::Text)]),
-    tool("TIMER", "start a countdown or a focus session", &[param("minutes", ParamKind::Minutes)]),
-    tool("STOP_TIMER", "cancel the countdown", &[]),
-    tool("NOTE", "write something down", &[param("text", ParamKind::Text)]),
-    tool("DAY", "see today's events and reminders", &[]),
-    tool("WEATHER", "see the weather in the user's own town, now and tomorrow; not in other places", &[]),
+    tool("name_song", "tell which song is playing", &[]),
+    tool("show_lyrics", "show the words of the song", &[]),
+    tool("set_volume", "how loud the computer sounds: louder, softer, silent, a level", &[CHANGE, LEVEL]),
+    tool("set_app_volume", "how loud one single app sounds", &[APP_NAME, CHANGE, LEVEL]),
+    tool("show_mixer", "see the volume of each app", &[]),
+    tool("create_event", "a meeting or an appointment with a time", &[TITLE, WHEN, MINUTES, REPEATS]),
+    tool("create_reminder", "something the user must do or not forget", &[TITLE, WHEN, REPEATS]),
+    tool("create_note", "write down a fact or an idea, whatever it is about", &[param("text", "all of what to write down, in the user's own words", ParamKind::Text)]),
+    tool("show_day", "show the user's own events and pending things", &[]),
+    tool("start_timer", "a countdown, an alarm in some minutes, or a focus session", &[MINUTES]),
+    tool("stop_timer", "cancel the countdown", &[]),
+    tool("open_app", "open an app of this computer: calculator, mail, camera, any", &[APP_KIND, APP_NAME]),
+    tool("close_app", "close an app of this computer", &[APP_KIND, APP_NAME]),
+    tool("open_website", "go to a web address, such as example.com", &[param("address", "such as example.com", ParamKind::Site), BROWSER]),
     tool(
-        "OPEN",
-        "open an app; for a kind of app use calendar, browser, mail, music, notes, terminal, files, messages, maps, photos or settings",
-        &[param("app", ParamKind::Text)],
-    ),
-    tool("QUIT", "close an app", &[param("app", ParamKind::Text)]),
-    tool("SITE", "open a website the user named", &[param("address", ParamKind::Site)]),
-    tool(
-        "TAB",
-        "act on the page or the tab in front of the browser",
-        &[param("browser", BROWSERS), param("action", ParamKind::OneOf(&["new", "private", "reload", "back", "forward", "close", "copy-address"]))],
-    ),
-    tool("GO_TO_TAB", "bring a tab that is already open to the front", &[param("browser", BROWSERS), param("name", ParamKind::Text)]),
-    tool("SITE_IN", "open a website in the browser the user named", &[param("browser", BROWSERS), param("address", ParamKind::Site)]),
-    tool("SEARCH_IN", "look something up in the browser the user named", &[param("browser", BROWSERS), param("query", ParamKind::Text)]),
-    tool(
-        "SEARCH",
-        "look something up, find a video, a place or a file",
-        &[param("place", ParamKind::OneOf(&["web", "youtube", "maps", "files"])), param("query", ParamKind::Text)],
-    ),
-    tool(
-        "MUSIC",
-        "control what is playing; shuffle and repeat are turned off with in-order and play-once",
+        "search",
+        "find a page, video, place, route or file",
         &[
-            param("action", ParamKind::OneOf(&["play", "pause", "next", "previous", "shuffle", "in-order", "repeat", "play-once", "favorite"])),
-            param("service", SERVICES),
+            param("place", "", ParamKind::OneOf(&["web", "youtube", "maps", "files"])),
+            param("query", "what to look for, in the user's own words", ParamKind::Text),
+            BROWSER,
         ],
     ),
-    tool("NAME_SONG", "know which song is playing", &[]),
     tool(
-        "PLAY",
-        "play a song, an artist, an album or a playlist by its name",
-        &[param("service", SERVICES), param("name", ParamKind::Text)],
+        "browser_tab",
+        "the web page on screen: reload, go back, new tab, close the tab, copy its link",
+        &[param("action", "", ParamKind::OneOf(&["new", "private", "reload", "back", "forward", "close", "copy_link"])), BROWSER],
     ),
-    tool("VOLUME", "set the volume", &[param("percent", ParamKind::Percent)]),
-    tool("APP_VOLUME", "set the volume of one app; 0 silences it", &[param("app", ParamKind::Text), param("percent", ParamKind::Percent)]),
-    tool("MIXER", "see the volume of each app", &[]),
-    tool("SILENCE", "silence the speakers, or let them sound again", &[param("state", ON_OFF)]),
-    tool("MICROPHONE", "turn the microphone on or off for every app", &[param("state", ON_OFF)]),
-    tool("CALL", "act on the current voice call", &[param("action", ParamKind::OneOf(&["mute", "unmute", "deafen", "undeafen", "leave"]))]),
-    tool("LOOK", "switch windows to light or dark", &[param("look", ParamKind::OneOf(&["light", "dark"]))]),
-    tool("SCREEN_OFF", "turn the screen off", &[]),
-    tool("SCREENSHOT", "take a screenshot", &[]),
-    tool("READ_SCREEN", "copy the text or the QR code in a window", &[]),
-    tool("PICK_COLOR", "copy the color of a point on the screen", &[]),
-    tool("RECORD_SCREEN", "start or finish a recording of the screen", &[param("state", ParamKind::OneOf(&["start", "stop"]))]),
+    tool("go_to_tab", "show a browser tab that is already open", &[param("name", "the name of the tab or page", ParamKind::Text), BROWSER]),
+    tool("write_mail", "draft a mail to someone", &[param("text", "what the mail says, in the user's own words", ParamKind::Text)]),
     tool(
-        "OBS",
-        "use OBS, only when the user names it or wants to stream live",
-        &[param("action", ParamKind::OneOf(&["record", "stop-recording", "go-live", "end-stream"]))],
+        "keep_awake",
+        "stop the computer from sleeping",
+        &[MINUTES, param("until", "the hour of the clock when it ends, as 24-hour HH:MM; otherwise none", ParamKind::Hour)],
     ),
-    tool("CHAT", "show or hide the chat of the user's own stream", &[param("state", ParamKind::OneOf(&["show", "hide"]))]),
+    tool("let_sleep", "let the computer sleep again", &[]),
+    tool("set_appearance", "dark or light windows", &[param("look", "", ParamKind::OneOf(&["dark", "light"]))]),
+    tool("screen_off", "turn the display off", &[]),
+    tool("screenshot", "take a picture of the screen", &[]),
+    tool("copy_from_screen", "copy a text, a code or a color seen on the screen", &[param("what", "", ParamKind::OneOf(&["text", "color"]))]),
+    tool("record_screen", "record a video of the screen", &[START_STOP]),
+    tool("set_microphone", "microphone on or off, so nobody hears the user", &[ON_OFF]),
+    tool("voice_call", "the Discord call under way", &[param("action", "", ParamKind::OneOf(&["mute", "unmute", "deafen", "undeafen", "leave"]))]),
     tool(
-        "THEME",
-        "change the color of Kaleido itself",
-        &[param("theme", ParamKind::OneOf(&["black", "graphite", "dusk", "ocean", "forest", "orchid"]))],
+        "live_stream",
+        "OBS or the user's own live stream",
+        &[param("action", "", ParamKind::OneOf(&["record", "stop_recording", "go_live", "end_stream", "show_chat", "hide_chat"]))],
     ),
-    tool("CONTROLS", "see the quick controls: volume, microphone, Wi-Fi", &[]),
-    tool("WIFI", "turn Wi-Fi on or off", &[param("state", ON_OFF)]),
-    tool("BLUETOOTH", "open the Bluetooth settings", &[]),
+    tool("set_wifi", "Wi-Fi on or off", &[ON_OFF]),
+    tool("open_bluetooth", "open the Bluetooth settings", &[]),
+    tool("show_weather", "weather in the user's town", &[]),
+    tool("show_battery", "battery left", &[]),
+    tool("show_storage", "free disk space", &[]),
+    tool("show_load", "why the computer is slow or hot", &[]),
+    tool("show_copied", "show the texts copied before", &[]),
+    tool("use_copied", "explain, summarize or translate the text the user just copied", &[]),
+    tool("calculate", "arithmetic or a change of units", &[param("expression", "with digits and signs, such as 12*7, 80*15/100 or 10 km to mi", ParamKind::Formula)]),
+    tool("count_aloud", "count numbers out loud", &[param("from", "1 if not said", ParamKind::Count), param("to", "", ParamKind::Count)]),
     tool(
-        "WIDGET",
+        "set_widget",
         "show or hide a widget on the desktop",
-        &[param("widget", ParamKind::OneOf(&["clock", "day", "music", "focus", "load", "week", "weather"])), param("state", ON_OFF)],
+        &[param("widget", "", ParamKind::OneOf(&["clock", "day", "music", "focus", "load", "week", "weather"])), ON_OFF],
     ),
-    tool("DESKTOP", "choose widgets or a wallpaper", &[]),
-    tool("LYRICS", "see the words of the song that is playing", &[]),
-    tool("SHORTCUT", "run an automation the user made", &[param("name", ParamKind::Text)]),
-    tool("MAIL", "write a mail draft", &[param("text", ParamKind::Text)]),
-    tool("CLIPS", "see what was copied lately", &[]),
-    tool("BATTERY", "know how much battery is left", &[]),
-    tool("STORAGE", "know how much disk space is left", &[]),
-    tool("LOAD", "know how busy the processor, graphics and memory are", &[]),
-    tool("COUNT", "count numbers out loud; a very long count is only started", &[param("from", ParamKind::Count), param("to", ParamKind::Count)]),
-    tool("AWAKE", "keep the computer awake", &[param("minutes", ParamKind::Minutes)]),
-    tool("LET_SLEEP", "let the computer sleep again", &[]),
+    tool("choose_desktop", "choose widgets or a wallpaper", &[]),
+    tool("show_controls", "see the quick controls", &[]),
+    tool("set_color", "the color of Kaleido itself", &[param("color", "", ParamKind::OneOf(&["black", "graphite", "dusk", "ocean", "forest", "orchid"]))]),
+    tool("run_shortcut", "run a Shortcut the user made", &[param("name", "its name", ParamKind::Text)]),
+    tool("show_help", "show what Kaleido can do", &[]),
 ];
 
 enum Value {
     Text(String),
     Moment(Option<When>),
-    Number(u32),
+    /// Minutes since midnight.
+    Hour(Option<u16>),
+    Number(Option<u32>),
 }
 
-/// The list as a model reads it, one line per tool.
+/// The tool with that name.
+pub fn find(id: &str) -> Option<&'static Tool> {
+    TOOLS.iter().find(|tool| tool.id == id)
+}
+
+/// The list as a large model reads it, one line per tool.
 pub fn describe() -> String {
     let line = |tool: &Tool| {
         let params: String = tool.params.iter().map(|param| format!("|{}", hint(param))).collect();
@@ -170,13 +191,9 @@ pub fn read(answer: &str, now: &ZonedDateTime) -> Option<Command> {
         return None;
     }
     let (id, rest) = line.split_once('|').map_or((line, None), |(id, rest)| (id.trim(), Some(rest)));
-    let tool = TOOLS.iter().find(|tool| tool.id == id)?;
-    let parts: Vec<&str> = rest.map(|rest| rest.splitn(tool.params.len().max(1), '|').collect()).unwrap_or_default();
-    if parts.len() != tool.params.len() {
-        return None;
-    }
-    let values = tool.params.iter().zip(parts).map(|(param, part)| value(param.kind, part.trim(), now)).collect::<Option<Vec<_>>>()?;
-    command(tool.id, values)
+    let tool = find(id)?;
+    let parts: Vec<String> = rest.map(|rest| rest.splitn(tool.params.len().max(1), '|').map(str::to_owned).collect()).unwrap_or_default();
+    command(tool, &parts, now)
 }
 
 /// Reads one proposal per line, in order. One bad line spoils all of them.
@@ -188,190 +205,320 @@ pub fn read_steps(answer: &str, now: &ZonedDateTime) -> Option<Vec<Command>> {
     lines.into_iter().map(|line| read(line, now)).collect::<Option<Vec<_>>>().map(in_context)
 }
 
-fn service(name: &str) -> Option<MusicService> {
-    match name {
-        "spotify" => Some(MusicService::Spotify),
-        "apple-music" => Some(MusicService::AppleMusic),
-        _ => None,
+/// The command of a tool with one text per parameter. None when a value is not what the parameter accepts.
+pub fn command(tool: &Tool, texts: &[String], now: &ZonedDateTime) -> Option<Command> {
+    if texts.len() != tool.params.len() {
+        return None;
     }
+    let values = tool.params.iter().zip(texts).map(|(param, text)| value(param.kind, text.trim(), now)).collect::<Option<Vec<_>>>()?;
+    build(tool.id, values, now)
 }
 
 fn hint(param: &Param) -> String {
     match param.kind {
-        ParamKind::Text | ParamKind::Minutes | ParamKind::Count => param.name.into(),
-        ParamKind::Moment => "YYYY-MM-DDTHH:MM".into(),
-        ParamKind::MaybeMoment => "YYYY-MM-DDTHH:MM or YYYY-MM-DD or -".into(),
-        ParamKind::Percent => format!("{} from 0 to 100", param.name),
-        ParamKind::Site => "example.com".into(),
         ParamKind::OneOf(words) => words.join(" or "),
+        ParamKind::Moment => "YYYY-MM-DDTHH:MM or YYYY-MM-DD or none".into(),
+        ParamKind::Site => "example.com".into(),
+        _ if param.about.is_empty() => param.name.into(),
+        _ => format!("{} ({})", param.name, param.about),
     }
 }
 
 fn value(kind: ParamKind, text: &str, now: &ZonedDateTime) -> Option<Value> {
-    let number = |range: std::ops::RangeInclusive<u32>| text.parse::<u32>().ok().filter(|number| range.contains(number)).map(Value::Number);
+    let is_none = text.is_empty() || text.eq_ignore_ascii_case(NONE);
+    let number = |range: std::ops::RangeInclusive<u32>| text.parse::<u32>().ok().filter(|number| range.contains(number)).map(|number| Value::Number(Some(number)));
     match kind {
-        ParamKind::Text => (!text.is_empty()).then(|| Value::Text(text.into())),
-        ParamKind::Moment => moment(text, now).filter(|when| when.has_time).map(|when| Value::Moment(Some(when))),
-        ParamKind::MaybeMoment if text == "-" => Some(Value::Moment(None)),
-        ParamKind::MaybeMoment => Some(Value::Moment(Some(moment(text, now)?))),
+        ParamKind::Text | ParamKind::Formula => (!is_none).then(|| Value::Text(text.into())),
+        ParamKind::MaybeText => Some(Value::Text(if is_none { String::new() } else { text.into() })),
+        ParamKind::Moment if is_none => Some(Value::Moment(None)),
+        ParamKind::Moment => Some(Value::Moment(Some(moment(text, now)?))),
+        ParamKind::Hour if is_none => Some(Value::Hour(None)),
+        ParamKind::Hour => {
+            let hour: jiff::civil::Time = text.parse().ok()?;
+            Some(Value::Hour(Some(hour.hour() as u16 * 60 + hour.minute() as u16)))
+        }
+        ParamKind::Minutes | ParamKind::Percent if is_none => Some(Value::Number(None)),
         ParamKind::Minutes => number(1..=LONGEST_MINUTES),
         ParamKind::Percent => number(0..=100),
         ParamKind::Count => number(0..=HIGHEST_COUNT),
-        ParamKind::Site => is_site(text).then(|| Value::Text(text.to_lowercase())),
+        ParamKind::Site => {
+            let address = text.trim_start_matches("https://").trim_start_matches("http://").trim_end_matches('/').to_lowercase();
+            is_site(&address).then_some(Value::Text(address))
+        }
         ParamKind::OneOf(words) => words.contains(&text).then(|| Value::Text(text.into())),
     }
 }
 
 fn moment(text: &str, now: &ZonedDateTime) -> Option<When> {
-    let at: Timestamp = text.parse::<DateTime>().ok()?.to_zoned_datetime(now.time_zone().clone()).ok()?.timestamp();
+    let at = text.parse::<DateTime>().ok()?.to_zoned_datetime(now.time_zone().clone()).ok()?.timestamp();
     Some(When { at, has_time: text.contains('T') })
 }
 
-fn command(id: &str, values: Vec<Value>) -> Option<Command> {
-    let mut values = values.into_iter();
-    let system = |tool| Some(Command::System { tool });
-    let mut next = || values.next();
-    match (id, next(), next(), next()) {
-        ("EVENT", Some(Value::Moment(Some(when))), Some(Value::Number(minutes)), Some(Value::Text(title))) => {
-            Some(Command::CreateEvent { title, start: when.at, end: when.at.checked_add(i64::from(minutes).minutes()).ok()?, repeats: None })
+/// Values in the order of the parameters. Their kinds were already checked.
+struct Values(std::vec::IntoIter<Value>);
+
+impl Values {
+    fn text(&mut self) -> String {
+        if let Some(Value::Text(text)) = self.0.next() { text } else { String::new() }
+    }
+
+    fn number(&mut self) -> Option<u32> {
+        if let Some(Value::Number(number)) = self.0.next() { number } else { None }
+    }
+
+    fn moment(&mut self) -> Option<When> {
+        if let Some(Value::Moment(moment)) = self.0.next() { moment } else { None }
+    }
+
+    fn hour(&mut self) -> Option<u16> {
+        if let Some(Value::Hour(hour)) = self.0.next() { hour } else { None }
+    }
+}
+
+fn build(id: &str, values: Vec<Value>, now: &ZonedDateTime) -> Option<Command> {
+    let mut values = Values(values.into_iter());
+    let tool = match id {
+        "play_music" => {
+            let (query, service) = (values.text(), player(&values.text()));
+            // Without a name it is about what already plays.
+            return Some(if query.is_empty() { Command::Music { action: MusicAction::Play, service } } else { Command::PlayMusic { query, service } });
         }
-        ("REMINDER", Some(Value::Moment(when)), Some(Value::Text(title)), _) => Some(Command::CreateReminder { title, when, repeats: None }),
-        ("TIMER", Some(Value::Number(minutes)), ..) => Some(Command::StartTimer { minutes }),
-        ("STOP_TIMER", ..) => Some(Command::StopTimer),
-        ("NOTE", Some(Value::Text(text)), ..) => system(SystemTool::CreateNote { text }),
-        ("DAY", ..) => Some(Command::ShowDay),
-        ("OPEN", Some(Value::Text(name)), ..) => system(open(name)),
-        ("QUIT", Some(Value::Text(name)), ..) => system(SystemTool::QuitApp { role: apps::role(&name), name }),
-        ("SITE", Some(Value::Text(address)), ..) => system(SystemTool::OpenSite { address }),
-        ("SEARCH", Some(Value::Text(place)), Some(Value::Text(query)), _) => {
-            let place = match place.as_str() {
-                "web" => SearchPlace::Web,
-                "youtube" => SearchPlace::YouTube,
-                "maps" => SearchPlace::Maps,
-                "files" => SearchPlace::Files,
-                _ => return None,
+        "control_music" => return Some(Command::Music { action: music_action(&values.text())?, service: player(&values.text()) }),
+        "name_song" => return Some(Command::NameSong),
+        "show_lyrics" => return Some(Command::ShowLyrics),
+        "set_volume" => match (values.text().as_str(), values.number()) {
+            ("silent", _) => SystemTool::Mute { on: true },
+            ("sound_again", _) => SystemTool::Mute { on: false },
+            (_, Some(percent)) => SystemTool::SetVolume { percent: u8::try_from(percent).ok()? },
+            ("louder", None) => SystemTool::ChangeVolume { points: VOLUME_STEP },
+            ("softer", None) => SystemTool::ChangeVolume { points: -VOLUME_STEP },
+            _ => return None,
+        },
+        "set_app_volume" => {
+            let name = values.text();
+            let change = match (values.text().as_str(), values.number()) {
+                ("silent", _) => VolumeChange::Set { percent: 0 },
+                ("sound_again", _) => VolumeChange::Set { percent: 100 },
+                (_, Some(percent)) => VolumeChange::Set { percent: u8::try_from(percent).ok()? },
+                ("louder", None) => VolumeChange::Move { points: VOLUME_STEP },
+                ("softer", None) => VolumeChange::Move { points: -VOLUME_STEP },
+                _ => return Some(Command::ShowMixer),
             };
-            system(SystemTool::Search { place, query })
+            return Some(Command::SetAppVolume { name, change });
         }
-        ("TAB", Some(Value::Text(name)), Some(Value::Text(action)), _) => {
-            let action = match action.as_str() {
-                "new" => BrowserAction::NewTab,
-                "private" => BrowserAction::PrivateWindow,
-                "reload" => BrowserAction::Reload,
-                "back" => BrowserAction::Back,
-                "forward" => BrowserAction::Forward,
-                "close" => BrowserAction::CloseTab,
-                "copy-address" => BrowserAction::CopyAddress,
-                _ => return None,
+        "show_mixer" => return Some(Command::ShowMixer),
+        "create_event" => return event(&mut values),
+        "create_reminder" => {
+            let (title, when) = (capital(&values.text()), values.moment());
+            if title.is_empty() {
+                return Some(Command::Incomplete { missing: MissingDetail::Title });
+            }
+            let repeats = repeat(&values.text());
+            // What comes back needs a first time.
+            let when = when.or_else(|| repeats.as_ref().and_then(|_| Some(When { at: now.start_of_day().ok()?.timestamp(), has_time: false })));
+            return Some(Command::CreateReminder { title, when, repeats });
+        }
+        "create_note" => SystemTool::CreateNote { text: capital(&values.text()) },
+        "show_day" => return Some(Command::ShowDay),
+        "start_timer" => return Some(Command::StartTimer { minutes: values.number().unwrap_or(FOCUS_MINUTES) }),
+        "stop_timer" => return Some(Command::StopTimer),
+        "open_app" => {
+            let (role, name) = (role(&values.text()), values.text());
+            let address = name.to_lowercase();
+            // A browser with an address for a name is that page.
+            if role == Some(AppRole::Browser) && is_site(&address) { SystemTool::OpenSite { address } } else { SystemTool::OpenApp { role, name } }
+        }
+        "close_app" => {
+            let role = role(&values.text());
+            SystemTool::QuitApp { role, name: values.text() }
+        }
+        "open_website" => match (values.text(), Browser::named(&values.text())) {
+            (address, None) => SystemTool::OpenSite { address },
+            (address, browser) => return Some(Command::Browser { action: BrowserAction::Open { address }, browser }),
+        },
+        "search" => match (search_place(&values.text())?, values.text(), Browser::named(&values.text())) {
+            (SearchPlace::Web, query, Some(browser)) => return Some(Command::Browser { action: BrowserAction::Search { query }, browser: Some(browser) }),
+            (place, query, _) => SystemTool::Search { place, query },
+        },
+        "browser_tab" => return Some(Command::Browser { action: tab_action(&values.text())?, browser: Browser::named(&values.text()) }),
+        "go_to_tab" => return Some(Command::Browser { action: BrowserAction::FindTab { name: values.text() }, browser: Browser::named(&values.text()) }),
+        "write_mail" => SystemTool::DraftMail { text: capital(&values.text()) },
+        "keep_awake" => {
+            let span = match (values.number(), values.hour()) {
+                (_, Some(minute)) => AwakeSpan::UntilMinute(minute),
+                (Some(minutes), None) => AwakeSpan::Minutes(minutes),
+                (None, None) => AwakeSpan::Indefinite,
             };
-            Some(Command::Browser { action, browser: Browser::named(&name) })
+            return Some(Command::StartAwake { span });
         }
-        ("GO_TO_TAB", Some(Value::Text(browser)), Some(Value::Text(name)), _) => {
-            Some(Command::Browser { action: BrowserAction::FindTab { name }, browser: Browser::named(&browser) })
-        }
-        ("SITE_IN", Some(Value::Text(browser)), Some(Value::Text(address)), _) => {
-            Some(Command::Browser { action: BrowserAction::Open { address }, browser: Browser::named(&browser) })
-        }
-        ("SEARCH_IN", Some(Value::Text(browser)), Some(Value::Text(query)), _) => {
-            Some(Command::Browser { action: BrowserAction::Search { query }, browser: Browser::named(&browser) })
-        }
-        ("NAME_SONG", ..) => Some(Command::NameSong),
-        ("MUSIC", Some(Value::Text(action)), Some(Value::Text(name)), _) => {
-            let action = match action.as_str() {
-                "play" => MusicAction::Play,
-                "pause" => MusicAction::Pause,
-                "next" => MusicAction::Next,
-                "previous" => MusicAction::Previous,
-                "shuffle" => MusicAction::Shuffle,
-                "in-order" => MusicAction::InOrder,
-                "repeat" => MusicAction::Repeat,
-                "play-once" => MusicAction::PlayOnce,
-                "favorite" => MusicAction::Favorite,
-                _ => return None,
-            };
-            Some(Command::Music { action, service: service(&name) })
-        }
-        ("PLAY", Some(Value::Text(service)), Some(Value::Text(query)), _) => {
-            Some(Command::PlayMusic { query, service: self::service(&service) })
-        }
-        ("VOLUME", Some(Value::Number(percent)), ..) => system(SystemTool::SetVolume { percent: u8::try_from(percent).ok()? }),
-        ("SILENCE", Some(Value::Text(state)), ..) => system(SystemTool::Mute { on: state == "on" }),
+        "let_sleep" => return Some(Command::StopAwake),
+        "set_appearance" => SystemTool::SetAppearance { look: if values.text() == "dark" { Appearance::Dark } else { Appearance::Light } },
+        "screen_off" => SystemTool::SleepDisplay,
+        "screenshot" => SystemTool::Screenshot,
+        "copy_from_screen" if values.text() == "color" => SystemTool::PickColor,
+        "copy_from_screen" => SystemTool::ReadScreen,
+        "record_screen" => SystemTool::RecordScreen { on: values.text() == "start" },
         // The microphone is on when it is not muted.
-        ("MICROPHONE", Some(Value::Text(state)), ..) => system(SystemTool::MuteMicrophone { on: state == "off" }),
-        ("CALL", Some(Value::Text(action)), ..) => {
-            let action = match action.as_str() {
-                "mute" => CallAction::Mute,
-                "unmute" => CallAction::Unmute,
-                "deafen" => CallAction::Deafen,
-                "undeafen" => CallAction::Undeafen,
-                "leave" => CallAction::Leave,
-                _ => return None,
-            };
-            Some(Command::Call { action })
-        }
-        ("LOOK", Some(Value::Text(look)), ..) => {
-            system(SystemTool::SetAppearance { look: if look == "dark" { Appearance::Dark } else { Appearance::Light } })
-        }
-        ("SCREEN_OFF", ..) => system(SystemTool::SleepDisplay),
-        ("SCREENSHOT", ..) => system(SystemTool::Screenshot),
-        ("READ_SCREEN", ..) => system(SystemTool::ReadScreen),
-        ("PICK_COLOR", ..) => system(SystemTool::PickColor),
-        ("RECORD_SCREEN", Some(Value::Text(state)), ..) => system(SystemTool::RecordScreen { on: state == "start" }),
-        ("OBS", Some(Value::Text(action)), ..) => {
-            let action = match action.as_str() {
-                "record" => StudioAction::StartRecording,
-                "stop-recording" => StudioAction::StopRecording,
-                "go-live" => StudioAction::StartStream,
-                "end-stream" => StudioAction::StopStream,
-                _ => return None,
-            };
-            Some(Command::Studio { action })
-        }
-        ("APP_VOLUME", Some(Value::Text(name)), Some(Value::Number(percent)), _) => {
-            Some(Command::SetAppVolume { name, change: VolumeChange::Set { percent: u8::try_from(percent).ok()? } })
-        }
-        ("MIXER", ..) => Some(Command::ShowMixer),
-        ("CHAT", Some(Value::Text(state)), ..) => Some(Command::ShowChat { on: state == "show" }),
-        ("THEME", Some(Value::Text(theme)), ..) => {
-            let theme = match theme.as_str() {
-                "black" => Theme::Black,
-                "graphite" => Theme::Graphite,
-                "dusk" => Theme::Dusk,
-                "ocean" => Theme::Ocean,
-                "forest" => Theme::Forest,
-                "orchid" => Theme::Orchid,
-                _ => return None,
-            };
-            Some(Command::SetTheme { theme })
-        }
-        ("CONTROLS", ..) => Some(Command::ShowControls),
-        ("WIFI", Some(Value::Text(state)), ..) => system(SystemTool::SetWifi { on: state == "on" }),
-        ("BLUETOOTH", ..) => system(SystemTool::OpenBluetooth),
-        ("WIDGET", Some(Value::Text(kind)), Some(Value::Text(state)), _) => {
-            let kind = match kind.as_str() {
-                "clock" => WidgetKind::Clock,
-                "day" => WidgetKind::Day,
-                "music" => WidgetKind::Music,
-                "focus" => WidgetKind::Focus,
-                "load" => WidgetKind::Load,
-                "week" => WidgetKind::Week,
-                "weather" => WidgetKind::Weather,
-                _ => return None,
-            };
-            Some(Command::SetWidget { kind, on: state == "on" })
-        }
-        ("DESKTOP", ..) => Some(Command::ShowDesktop),
-        ("WEATHER", ..) => Some(Command::ShowWeather),
-        ("LYRICS", ..) => Some(Command::ShowLyrics),
-        ("SHORTCUT", Some(Value::Text(name)), ..) => system(SystemTool::RunShortcut { name }),
-        ("MAIL", Some(Value::Text(text)), ..) => system(SystemTool::DraftMail { text }),
-        ("CLIPS", ..) => Some(Command::ShowClips),
-        ("BATTERY", ..) => system(SystemTool::Battery),
-        ("STORAGE", ..) => system(SystemTool::Storage),
-        ("LOAD", ..) => system(SystemTool::Load),
-        ("COUNT", Some(Value::Number(from)), Some(Value::Number(to)), _) => Some(Command::Count { from, to }),
-        ("AWAKE", Some(Value::Number(minutes)), ..) => Some(Command::StartAwake { span: AwakeSpan::Minutes(minutes) }),
-        ("LET_SLEEP", ..) => Some(Command::StopAwake),
+        "set_microphone" => SystemTool::MuteMicrophone { on: values.text() == "off" },
+        "voice_call" => return Some(Command::Call { action: call_action(&values.text())? }),
+        "live_stream" => return stream(&values.text()),
+        "set_wifi" => SystemTool::SetWifi { on: values.text() == "on" },
+        "open_bluetooth" => SystemTool::OpenBluetooth,
+        "show_weather" => return Some(Command::ShowWeather),
+        "show_battery" => SystemTool::Battery,
+        "show_storage" => SystemTool::Storage,
+        "show_load" => SystemTool::Load,
+        "show_copied" => return Some(Command::ShowClips),
+        "use_copied" => return Some(Command::AskAboutClipboard),
+        "calculate" => return Some(Command::Show { text: calculator::answer(&values.text())? }),
+        "count_aloud" => return Some(Command::Count { from: values.number()?, to: values.number()? }),
+        "set_widget" => return Some(Command::SetWidget { kind: widget(&values.text())?, on: values.text() == "on" }),
+        "choose_desktop" => return Some(Command::ShowDesktop),
+        "show_controls" => return Some(Command::ShowControls),
+        "set_color" => return Some(Command::SetTheme { theme: theme(&values.text())? }),
+        "run_shortcut" => SystemTool::RunShortcut { name: values.text() },
+        "show_help" => return Some(Command::Help),
+        _ => return None,
+    };
+    Some(Command::System { tool })
+}
+
+fn event(values: &mut Values) -> Option<Command> {
+    let title = capital(&values.text());
+    if title.is_empty() {
+        return Some(Command::Incomplete { missing: MissingDetail::Title });
+    }
+    let Some(start) = values.moment().filter(|when| when.has_time) else { return Some(Command::Incomplete { missing: MissingDetail::Time }) };
+    let minutes = values.number().unwrap_or(EVENT_MINUTES);
+    let end = start.at.checked_add(i64::from(minutes).minutes()).ok()?;
+    Some(Command::CreateEvent { title, start: start.at, end, repeats: repeat(&values.text()) })
+}
+
+fn capital(text: &str) -> String {
+    let mut letters = text.chars();
+    letters.next().map(|first| first.to_uppercase().chain(letters).collect()).unwrap_or_default()
+}
+
+fn player(name: &str) -> Option<MusicService> {
+    match name {
+        "spotify" => Some(MusicService::Spotify),
+        "apple_music" => Some(MusicService::AppleMusic),
         _ => None,
     }
+}
+
+fn repeat(name: &str) -> Option<Repeat> {
+    match name {
+        "daily" => Some(Repeat::Daily),
+        "weekdays" => Some(Repeat::Days { days: (1..=5).collect() }),
+        "weekly" => Some(Repeat::Weekly),
+        "monthly" => Some(Repeat::Monthly),
+        _ => None,
+    }
+}
+
+fn role(kind: &str) -> Option<AppRole> {
+    Some(match kind {
+        "calendar" => AppRole::Calendar,
+        "browser" => AppRole::Browser,
+        "mail" => AppRole::Mail,
+        "music" => AppRole::Music,
+        "notes" => AppRole::Notes,
+        "terminal" => AppRole::Terminal,
+        "files" => AppRole::Files,
+        "messages" => AppRole::Messages,
+        "maps" => AppRole::Maps,
+        "photos" => AppRole::Photos,
+        "reminders" => AppRole::Reminders,
+        "calculator" => AppRole::Calculator,
+        "settings" => AppRole::SystemSettings,
+        "store" => AppRole::Store,
+        _ => return None,
+    })
+}
+
+fn search_place(name: &str) -> Option<SearchPlace> {
+    Some(match name {
+        "web" => SearchPlace::Web,
+        "youtube" => SearchPlace::YouTube,
+        "maps" => SearchPlace::Maps,
+        "files" => SearchPlace::Files,
+        _ => return None,
+    })
+}
+
+fn tab_action(name: &str) -> Option<BrowserAction> {
+    Some(match name {
+        "new" => BrowserAction::NewTab,
+        "private" => BrowserAction::PrivateWindow,
+        "reload" => BrowserAction::Reload,
+        "back" => BrowserAction::Back,
+        "forward" => BrowserAction::Forward,
+        "close" => BrowserAction::CloseTab,
+        "copy_link" => BrowserAction::CopyAddress,
+        _ => return None,
+    })
+}
+
+fn music_action(name: &str) -> Option<MusicAction> {
+    Some(match name {
+        "pause" => MusicAction::Pause,
+        "resume" => MusicAction::Play,
+        "next" => MusicAction::Next,
+        "previous" => MusicAction::Previous,
+        "shuffle" => MusicAction::Shuffle,
+        "in_order" => MusicAction::InOrder,
+        "repeat" => MusicAction::Repeat,
+        "play_once" => MusicAction::PlayOnce,
+        "favorite" => MusicAction::Favorite,
+        _ => return None,
+    })
+}
+
+fn call_action(name: &str) -> Option<CallAction> {
+    Some(match name {
+        "mute" => CallAction::Mute,
+        "unmute" => CallAction::Unmute,
+        "deafen" => CallAction::Deafen,
+        "undeafen" => CallAction::Undeafen,
+        "leave" => CallAction::Leave,
+        _ => return None,
+    })
+}
+
+fn stream(name: &str) -> Option<Command> {
+    let action = match name {
+        "record" => StudioAction::StartRecording,
+        "stop_recording" => StudioAction::StopRecording,
+        "go_live" => StudioAction::StartStream,
+        "end_stream" => StudioAction::StopStream,
+        "show_chat" | "hide_chat" => return Some(Command::ShowChat { on: name == "show_chat" }),
+        _ => return None,
+    };
+    Some(Command::Studio { action })
+}
+
+fn widget(name: &str) -> Option<WidgetKind> {
+    Some(match name {
+        "clock" => WidgetKind::Clock,
+        "day" => WidgetKind::Day,
+        "music" => WidgetKind::Music,
+        "focus" => WidgetKind::Focus,
+        "load" => WidgetKind::Load,
+        "week" => WidgetKind::Week,
+        "weather" => WidgetKind::Weather,
+        _ => return None,
+    })
+}
+
+fn theme(name: &str) -> Option<Theme> {
+    Some(match name {
+        "black" => Theme::Black,
+        "graphite" => Theme::Graphite,
+        "dusk" => Theme::Dusk,
+        "ocean" => Theme::Ocean,
+        "forest" => Theme::Forest,
+        "orchid" => Theme::Orchid,
+        _ => return None,
+    })
 }

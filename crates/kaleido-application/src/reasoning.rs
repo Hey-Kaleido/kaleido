@@ -1,26 +1,20 @@
-//! Thinks before acting: the model of this computer reasons, and the evidence in the sentence decides.
+//! Thinks before acting: the model of this computer chooses the tools, reads what each one needs, and changes nothing itself.
 use crate::LocalModel;
 use jiff::ZonedDateTime;
-use kaleido_domain::{Step, Verdict, reason};
+use kaleido_domain::{AnswerShape, Step, Verdict, reason};
 
-/// Works out what a sentence asks for, one request after another. None when the model could not answer.
-pub async fn think(model: &impl LocalModel, sentence: &str, now: &ZonedDateTime) -> Option<Verdict> {
-    let (mut steps, mut is_doubtful) = (Vec::new(), false);
-    for words in reason::requests(sentence, now) {
-        let answers = model.fill(&reason::choice_form(&words)).await?;
-        let choice = reason::deliberate(&words, &answers, now)?;
-        // A part that needs an answer takes the whole sentence with it: whoever answers must read all of it.
-        if choice.is_answer() {
-            return Some(Verdict::Answer);
-        }
-        let values = match choice.values_form(&words) {
-            // What the sentence says by itself may be enough.
-            Some(form) => model.fill(&form).await.unwrap_or_default(),
+/// Works out what a request asks for, one thing after another. None when the model could not think.
+pub async fn think(model: &impl LocalModel, request: &str, now: &ZonedDateTime) -> Option<Verdict> {
+    let plan = model.fill(&reason::plan_form(request)).await?;
+    let mut steps = Vec::new();
+    for intent in reason::intents(&plan)? {
+        let values = match reason::values_form(&intent, request) {
+            Some(form) => model.fill(&form).await?.into_iter().next()?,
             None => Vec::new(),
         };
-        let Some(command) = choice.command(&words, &values, now) else { return Some(Verdict::Answer) };
-        is_doubtful |= choice.is_doubtful(&words, &command);
-        steps.push(Step { command, words });
+        // Doing half of a request without a word about the rest would mislead.
+        let Some(command) = reason::command(intent.tool, &values, request, now) else { return Some(Verdict::Answer { shape: AnswerShape::Words }) };
+        steps.push(Step { command, words: request.into() });
     }
-    Some(reason::verdict(steps, is_doubtful))
+    Some(reason::verdict(steps, reason::shape(&plan)))
 }

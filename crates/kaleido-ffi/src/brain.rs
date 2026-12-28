@@ -3,8 +3,24 @@ use crate::KaleidoCore;
 use crate::reasoning::{Lent, LocalModel};
 use kaleido_application::{Brain, BrainError, consult};
 use kaleido_brain::Brains;
-use kaleido_domain::{BrainSettings, Prompt, Reply, Turn};
+use kaleido_domain::{BrainSettings, Prompt, Question, Reply, AnswerShape, Turn};
 use std::sync::Arc;
+
+#[uniffi::remote(Enum)]
+pub enum AnswerShape {
+    Words,
+    Steps,
+    List,
+    Table,
+}
+
+#[uniffi::remote(Record)]
+pub struct Question {
+    pub text: String,
+    pub copied: Option<String>,
+    pub by_voice: bool,
+    pub shape: AnswerShape,
+}
 
 #[uniffi::remote(Record)]
 pub struct Turn {
@@ -102,12 +118,10 @@ impl From<uniffi::UnexpectedUniFFICallbackError> for BrainFailure {
 impl KaleidoCore {
     /// Sends a question to the chosen provider. The key is used for this call and not kept.
     /// `model` is the one of this computer, used only when the user chose it.
-    /// `copied` is the text the user copied, only when the question is about it.
-    /// `by_voice` tells whether the user said it instead of typing it.
-    pub async fn ask(&self, question: String, copied: Option<String>, by_voice: bool, key: String, model: Arc<dyn LocalModel>) -> Result<Reply, BrainFailure> {
-        let prompt = self.lock().ask(question.clone(), copied.as_deref(), by_voice);
+    pub async fn ask(&self, question: Question, key: String, model: Arc<dyn LocalModel>) -> Result<Reply, BrainFailure> {
+        let prompt = self.lock().ask(question.clone());
         let answer = consult(&Brains, &Lent(model), &prompt, &key).await?;
-        Ok(self.lock().answer(question, &answer, copied.is_some()))
+        Ok(self.lock().answer(question.text, &answer, question.copied.is_some()))
     }
 
     /// Forgets the conversation.

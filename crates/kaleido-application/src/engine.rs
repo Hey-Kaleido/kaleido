@@ -3,7 +3,7 @@ use crate::crew::{Crew, CrewNews};
 use crate::ports::{Clock, JournalStore, PresenceKeeper, RunningApps, SettingsStore, SleepGuard};
 use jiff::{Timestamp, ToSpan};
 use std::collections::VecDeque;
-use kaleido_domain::{AgentAsk, AgentSession, AgentStatus, Todo, Call, Clip, Clips, SpeechMoment, in_meeting, spoken, Conversation, Prompt, Reply, DayMosaic, Journal, PieceKind, Inbox, Notice, NoticeKind, AwakeReason, AwakeSpan, AwakeState, Command, MediaReading, Meeting, MissingDetail, NowPlaying, PillFocus, PillInputs, Settings, TimerState, interpret, next_meeting, pill_focus, remaining_today};
+use kaleido_domain::{AgentAsk, AgentSession, AgentStatus, Todo, Call, Clip, Clips, SpeechMoment, in_meeting, spoken, Conversation, Prompt, Question, Reply, DayMosaic, Journal, PieceKind, Inbox, Notice, NoticeKind, AwakeReason, AwakeSpan, AwakeState, Command, MediaReading, Meeting, MissingDetail, NowPlaying, PillFocus, PillInputs, Settings, TimerState, interpret, next_meeting, pill_focus, remaining_today};
 
 /// How long the closed island spells the latest news out.
 const FLASH_SECONDS: i64 = 6;
@@ -201,9 +201,9 @@ impl<P: Clock + SleepGuard + PresenceKeeper + RunningApps + SettingsStore + Jour
     }
 
     /// Builds the request for a question the commands do not cover.
-    pub fn ask(&mut self, question: String, copied: Option<&str>, by_voice: bool) -> Prompt {
-        let is_heard = by_voice && self.settings.speech.enabled;
-        self.conversation.ask(question, copied, is_heard, &self.settings.brain, &self.ports.now())
+    pub fn ask(&mut self, question: Question) -> Prompt {
+        let by_voice = question.by_voice && self.settings.speech.enabled;
+        self.conversation.ask(Question { by_voice, ..question }, &self.settings.brain, &self.ports.now())
     }
 
     /// Reads the model's answer. A proposal is returned, never carried out.

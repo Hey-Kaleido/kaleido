@@ -114,10 +114,16 @@ final class AssistantModel {
     func tick() { if view.feedback != nil { step(.ticked) } }
 
     /// Reads the text; commands that write data wait in `pending`.
-    func submit() async { await handle(.submitted(text: input, byVoice: false, canAsk: brain.isReady, canReason: reasoner.isReady)) }
+    func submit() async { await handle(.submitted(text: input, byVoice: false, mind: brain.mind)) }
+
+    /// Sends a text the user chose instead of writing it.
+    func send(_ text: String) async {
+        input = text
+        await submit()
+    }
 
     /// Reads the text, or accepts the proposal.
-    func pressReturn() async { await handle(.returned(text: input, canAsk: brain.isReady, canReason: reasoner.isReady)) }
+    func pressReturn() async { await handle(.returned(text: input, mind: brain.mind)) }
 
     /// Carries out the pending request.
     func confirm() async { await handle(.confirmed) }
@@ -199,7 +205,7 @@ final class AssistantModel {
             guard !discardsSpeech else { return }
             guard !input.isEmpty else { return report(.nothingHeard) }
             onHeard()
-            await handle(.submitted(text: input, byVoice: true, canAsk: brain.isReady, canReason: reasoner.isReady))
+            await handle(.submitted(text: input, byVoice: true, mind: brain.mind))
         } catch VoiceError.notAllowed {
             report(problem: String(localized: "Allow the microphone in Settings to talk to Kaleido."))
         } catch VoiceError.unavailable {
@@ -223,6 +229,11 @@ final class AssistantModel {
     private func handle(_ event: AssistantEvent) async {
         for effect in take(event) { await carryOut(effect) }
     }
+
+    #if DEBUG
+        /// Shows an answer that no model wrote, to look at how it is drawn.
+        func pretend(answer: String) { step(.counted(text: answer)) }
+    #endif
 
     /// For events that only need something done at once.
     private func step(_ event: AssistantEvent) { for effect in take(event) { carryOutNow(effect) } }
@@ -254,9 +265,9 @@ final class AssistantModel {
         case .readCopied(let question): await handle(.copiedRead(question: question, text: copied()))
         case .reason(let attempt, let request):
             await handle(.reasoned(attempt: attempt, verdict: await core.reason(request: request, model: reasoner)))
-        case .ask(let attempt, let question, let copied, let byVoice):
+        case .ask(let attempt, let question):
             do {
-                await handle(.answered(attempt: attempt, reply: try await brain.ask(question, about: copied, byVoice: byVoice)))
+                await handle(.answered(attempt: attempt, reply: try await brain.ask(question)))
             } catch { await handle(.answerFailed(attempt: attempt, reason: BrainModel.explain(error))) }
         case .perform(let command, let request): await handle(.performed(outcome: await perform(command, asked: request)))
         default: break

@@ -6,6 +6,7 @@ mod call;
 mod chat;
 mod desks;
 mod desktop;
+mod drawing;
 mod locale;
 mod lyrics;
 mod music;

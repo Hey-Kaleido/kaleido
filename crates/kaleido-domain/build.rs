@@ -11,8 +11,8 @@ fn main() {
         let about = file("language.toml");
         // A language can start with only its interface.
         let maybe = |name: &str| if entry.path().join(name).exists() { format!("Some(include_str!({:?}))", file(name)) } else { "None".into() };
-        let [commands, examples, loose] = ["commands.toml", "examples.toml", "loose.toml"].map(maybe);
-        format!("Pack {{ code: {:?}, about: include_str!({about:?}), commands: {commands}, examples: {examples}, loose: {loose} }},\n", entry.file_name().to_string_lossy())
+        let commands = maybe("commands.toml");
+        format!("Pack {{ code: {:?}, about: include_str!({about:?}), commands: {commands} }},\n", entry.file_name().to_string_lossy())
     });
     let code = format!("/// Every language, as written.\npub(super) const PACKS: &[Pack] = &[\n{}];\n", packs.collect::<String>());
     fs::write(Path::new(&env::var("OUT_DIR").unwrap()).join("packs.rs"), code).unwrap();
