@@ -44,7 +44,8 @@ Two patterns stand out. Most of them are panels to look at and click, with one t
 | Chat of your Twitch stream | Next | Appears with the stream. To read only, without an account |
 | Volume of each app, and where sound comes out | Next | macOS asks you to allow the sound of other apps. Volumes return to normal when Kaleido quits |
 | Quick controls: volume, Wi-Fi, microphone, dark mode, screen off, screenshot | Next | macOS has no public switch for Bluetooth, so its button opens the settings |
-| Desktop widgets | Next | Clock, day, music, focus, processor with graphics and memory, week. Drag them anywhere |
+| Desktop widgets | Next | Clock, day, music, focus, processor with graphics and memory, week, weather. Drag them anywhere |
+| Weather | Next | By asking, or in a widget. Off until you write a town. From [MET Norway](https://api.met.no), without a key; it gets rounded coordinates, never your location |
 | Wallpaper | Next | Lights with the color of the theme, or your own picture or video. It stops while windows cover it and in Low Power Mode |
 | Themes | Next | Six colors for the open island. Closed it is always black |
 | Text and QR codes from the screen, color picker | Next | Read on the computer. The result is copied |
@@ -66,7 +67,6 @@ Mostly from [De-Bland](https://debland.app/), the most complete of them.
 
 | Feature | What it would take |
 | --- | --- |
-| Weather in a widget | A weather service, and telling it your town. It would be off until you turn it on |
 | Frames per second and temperatures | macOS has no public way to read either for other apps, so this suits Windows better |
 | A dock with your own icons, and Steam games | macOS has a Dock. A candidate for the Windows version |
 | Reviewed languages | 13 as well, but only English and Spanish were read by someone who speaks them. Nine translate the interface only. See [languages.md](languages.md) |
