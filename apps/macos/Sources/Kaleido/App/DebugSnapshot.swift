@@ -20,7 +20,7 @@
             }
             if arguments.last == "greeting" {
                 Task {
-                    await captureGreeting(folder)
+                    await captureGreeting(model, folder)
                     NSApp.terminate(nil)
                 }
                 return true
@@ -58,8 +58,8 @@
                 await captureDesktop(model, folder)
                 await captureSettings(model, folder)
                 await captureAsk(model, controller, folder)
-                await captureGreeting(folder)
-                for page in OnboardingPage.allCases {
+                await captureGreeting(model, folder)
+                for page in OnboardingPage.allCases where page != .hello {
                     let window = offstage(OnboardingView(model: model, page: page, finish: {}), width: 640, height: 560)
                     try? await Task.sleep(for: .seconds(1.6))
                     if let view = window.contentView { save(view, folder, "3\(page.rawValue)-onboarding") }
@@ -71,8 +71,8 @@
         }
 
         /// The greeting while it is written and when it ends.
-        private static func captureGreeting(_ folder: URL) async {
-            let window = offstage(GreetingView {}, width: 1440, height: 900)
+        private static func captureGreeting(_ model: AppModel, _ folder: URL) async {
+            let window = offstage(OnboardingView(model: model, finish: {}), width: 640, height: 560)
             for (name, delay) in [("29-greeting", 2.2), ("30-greeting", 3.5)] {
                 try? await Task.sleep(for: .seconds(delay))
                 if let view = window.contentView { save(view, folder, name) }

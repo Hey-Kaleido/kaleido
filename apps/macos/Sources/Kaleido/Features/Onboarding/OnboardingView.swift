@@ -4,8 +4,10 @@ import SwiftUI
 
 /// Steps of the welcome window, in order.
 enum OnboardingPage: Int, CaseIterable {
+    /// The greeting.
+    case hello
     /// Name and pieces.
-    case you = 1
+    case you
     /// Calendar and reminders.
     case day
     /// Awake and chat presence.
@@ -15,10 +17,10 @@ enum OnboardingPage: Int, CaseIterable {
     /// First request.
     case ready
 
-    /// Where the user left off; nil before the greeting.
-    static var saved: OnboardingPage? {
-        get { OnboardingPage(rawValue: UserDefaults.standard.integer(forKey: "onboarding.page")) }
-        set { UserDefaults.standard.set(newValue?.rawValue ?? 0, forKey: "onboarding.page") }
+    /// Where the user left off.
+    static var saved: OnboardingPage {
+        get { OnboardingPage(rawValue: UserDefaults.standard.integer(forKey: "onboarding.page")) ?? .hello }
+        set { UserDefaults.standard.set(newValue.rawValue, forKey: "onboarding.page") }
     }
 }
 
@@ -27,14 +29,14 @@ struct OnboardingView: View {
     /// Whole app state.
     let model: AppModel
     /// Page on screen.
-    @State var page = OnboardingPage.you
+    @State var page: OnboardingPage
     /// Called after the last page.
     let finish: () -> Void
     @State private var forward = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// Creates the window's content, starting at `page`.
-    init(model: AppModel, page: OnboardingPage = .you, finish: @escaping () -> Void) {
+    init(model: AppModel, page: OnboardingPage = .hello, finish: @escaping () -> Void) {
         self.model = model
         self.finish = finish
         _page = State(initialValue: page)
@@ -43,7 +45,7 @@ struct OnboardingView: View {
     var body: some View {
         ZStack {
             Color.black
-            Aurora().opacity(page == .ready ? 0.7 : 0).animation(.smooth(duration: 1), value: page)
+            Aurora().opacity(page == .hello ? 1 : page == .ready ? 0.7 : 0).animation(.smooth(duration: 1), value: page)
             VStack(spacing: 0) {
                 content
                     .id(page)
@@ -65,6 +67,7 @@ struct OnboardingView: View {
 
     @ViewBuilder private var content: some View {
         switch page {
+        case .hello: GreetingView()
         case .you: YouPage(model: model.presence)
         case .day:
             StepPage(
@@ -140,8 +143,8 @@ struct OnboardingView: View {
             Button("Back") { move(-1) }
                 .buttonStyle(.plain)
                 .foregroundStyle(.secondary)
-                .opacity(page == .you ? 0 : 1)
-                .disabled(page == .you)
+                .opacity(page == .hello ? 0 : 1)
+                .disabled(page == .hello)
                 .frame(width: 90, alignment: .leading)
             Spacer()
             HStack(spacing: 7) {
@@ -166,7 +169,7 @@ struct OnboardingView: View {
         let kept = model.presence.settings.modules
         return OnboardingPage.allCases.filter { step in
             switch step {
-            case .you, .ready: true
+            case .hello, .you, .ready: true
             case .day: kept.contains(.today)
             case .presence: kept.contains(.presence)
             case .agents: kept.contains(.agents)
