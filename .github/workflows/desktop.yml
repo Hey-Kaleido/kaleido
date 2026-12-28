@@ -1,0 +1,109 @@
+# Checks, builds and packs the app for Windows and Linux. A published release receives the packages.
+name: Desktop
+
+on:
+  push:
+    branches: [main]
+    paths: [apps/desktop/**, crates/**, locale/**, design/**, Cargo.lock, Cargo.toml, .github/workflows/desktop.yml]
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_INCREMENTAL: 0
+  CARGO_PROFILE_DEV_DEBUG: 0
+  PACKAGER: 0.11.8
+
+jobs:
+  check:
+    name: Check on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, windows-latest]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/desktop
+        with:
+          kind: check
+      - name: Lint
+        run: cargo clippy --locked --workspace --all-targets
+      - name: Test
+        run: cargo test --locked --workspace
+
+  package:
+    name: Package on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-22.04, system: linux, formats: "appimage,deb" }
+          - { os: windows-latest, system: windows, formats: nsis }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/desktop
+        with:
+          kind: package
+      - name: Build
+        run: cargo build --locked --release -p kaleido-desktop -p kaleido-agents --bin kaleido-desktop --bin kaleido-hook
+      - name: Open it
+        shell: bash
+        run: ./scripts/try-desktop.sh pictures
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: pictures-${{ matrix.system }}
+          path: pictures
+      - name: Pack
+        shell: bash
+        run: |
+          command -v cargo-packager || cargo install --locked cargo-packager --version "$PACKAGER"
+          cargo packager --release --packages kaleido-desktop --formats ${{ matrix.formats }}
+          mkdir packages
+          for file in dist/desktop/*.{AppImage,deb,exe}; do
+            [[ ! -f "$file" ]] || mv "$file" "packages/Kaleido-${{ matrix.system }}-x86_64.${file##*.}"
+          done
+          ls -l packages
+          test -n "$(ls packages)"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: packages-${{ matrix.system }}
+          path: packages
+
+  publish:
+    name: Add to the release
+    if: github.event_name == 'release'
+    needs: [check, package]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: packages-*
+          merge-multiple: true
+          path: packages
+      - uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: packages/*
+      - name: Upload
+        working-directory: packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          sha256sum -- * > SHA256SUMS-desktop.txt
+          gh release upload "$TAG" -- * --repo "$GITHUB_REPOSITORY" --clobber

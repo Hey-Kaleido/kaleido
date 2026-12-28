@@ -1,0 +1,26 @@
+name: Prepare the desktop app
+description: Restores what was built before and installs what Linux needs to build it.
+
+inputs:
+  kind:
+    description: What the job does, so each kind keeps its own build.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/cache@v6
+      with:
+        path: |
+          ~/.cargo/registry
+          ~/.cargo/bin/cargo-packager*
+          target
+        key: desktop-${{ inputs.kind }}-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
+        restore-keys: desktop-${{ inputs.kind }}-${{ runner.os }}-
+    - name: Libraries
+      if: runner.os == 'Linux'
+      shell: bash
+      run: |
+        sudo apt-get update -qq
+        sudo apt-get install -y -qq --no-install-recommends libasound2-dev libfontconfig1-dev libxkbcommon-dev libxkbcommon-x11-0 libdbus-1-dev \
+          libegl1 libgles2 libgl1-mesa-dri xvfb xauth dbus-x11 x11-apps imagemagick libfuse2

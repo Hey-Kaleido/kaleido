@@ -1,7 +1,9 @@
 [package]
 name = "kaleido-desktop"
-version = "0.1.0"
+version = "0.4.0"
 edition = "2024"
+description = "An assistant at the top of your screen"
+homepage = "https://heykaleido.com"
 license = "GPL-3.0-only"
 publish = false
 
@@ -52,3 +54,22 @@ arboard = { version = "3", default-features = false, features = ["wayland-data-c
 secret-service = { version = "5", default-features = false, features = ["rt-async-io-crypto-rust"] }
 x11rb = { version = "0.13", features = ["screensaver", "xtest"] }
 zbus = "5"
+
+# Read by cargo-packager. The hook of the agents travels next to the app.
+[package.metadata.packager]
+product-name = "Kaleido"
+identifier = "com.heykaleido.desktop"
+category = "Productivity"
+copyright = "Copyright © 2026 Eduardo Gonzalez Gonzalez"
+license-file = "../../LICENSE"
+icons = ["../../brand/out/icon-512.png", "../../brand/out/favicon.ico"]
+binaries = [{ path = "kaleido-desktop", main = true }, { path = "kaleido-hook" }]
+binaries-dir = "../../target/release"
+out-dir = "../../dist/desktop"
+
+[package.metadata.packager.nsis]
+installer-mode = "currentUser"
+
+[package.metadata.packager.deb]
+depends = ["libasound2 | libasound2t64", "libfontconfig1", "libxkbcommon0", "libxkbcommon-x11-0"]
+section = "utils"

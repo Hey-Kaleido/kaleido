@@ -19,7 +19,7 @@ const MOST_LENGTHS: usize = 4;
 const SUPPORT: &str = "https://buy.stripe.com/fZucN66v69rX6ohf5Hg3600";
 const RELEASES: &str = "https://github.com/Hey-Kaleido/kaleido/releases/latest";
 /// What each system downloads.
-const PACKAGE: &str = if cfg!(windows) { "kaleido-windows-x64.zip" } else { "kaleido-linux-x64.tar.gz" };
+const PACKAGE: &str = if cfg!(windows) { "Kaleido-windows-x86_64.exe" } else { "Kaleido-linux-x86_64.AppImage" };
 
 const DOCUMENTS: [(&str, &str, &str); 5] = [
     ("Privacy", include_str!("../../../../legal/privacy.en.md"), include_str!("../../../../legal/privacy.es.md")),
