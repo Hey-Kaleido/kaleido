@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/kaleido-agents","crates/kaleido-application", "crates/kaleido-brain", "crates/kaleido-chat", "crates/kaleido-discord","crates/kaleido-domain", "crates/kaleido-ffi", "crates/kaleido-lyrics", "crates/kaleido-music", "crates/kaleido-studio", "crates/kaleido-updates", "crates/kaleido-voice"]
+members = ["crates/kaleido-agents","crates/kaleido-application", "crates/kaleido-brain", "crates/kaleido-chat", "crates/kaleido-discord","crates/kaleido-domain", "crates/kaleido-ffi", "crates/kaleido-lyrics", "crates/kaleido-music", "crates/kaleido-studio", "crates/kaleido-updates", "crates/kaleido-voice", "crates/kaleido-weather"]
 
 [workspace.lints.rust]
 missing_docs = "deny"

@@ -134,6 +134,8 @@ pub struct AssistantState {
     pub choices: Vec<AppOption>,
     /// Whether the texts copied lately are on screen.
     pub shows_clips: bool,
+    /// Whether to show the weather.
+    pub shows_weather: bool,
     /// Whether the list of abilities is on screen.
     pub shows_help: bool,
     /// A question that no command covers and no model can answer yet.
@@ -156,7 +158,7 @@ impl AssistantState {
     }
 
     fn shows_card(&self) -> bool {
-        self.answer.is_some() || self.unanswered.is_some() || !self.files.is_empty() || !self.choices.is_empty() || self.shows_help || self.shows_clips
+        self.answer.is_some() || self.unanswered.is_some() || !self.files.is_empty() || !self.choices.is_empty() || self.shows_help || self.shows_clips || self.shows_weather
     }
 }
 
@@ -547,6 +549,7 @@ impl Assistant {
             }
             Command::Help => self.view.shows_help = true,
             Command::ShowClips => self.view.shows_clips = true,
+            Command::ShowWeather => self.view.shows_weather = true,
             _ => {}
         }
         if has_doubt {

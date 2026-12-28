@@ -63,6 +63,7 @@ pub struct AssistantState {
     pub files: Vec<String>,
     pub choices: Vec<AppOption>,
     pub shows_clips: bool,
+    pub shows_weather: bool,
     pub shows_help: bool,
     pub unanswered: Option<String>,
     pub is_working: bool,

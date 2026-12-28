@@ -1,6 +1,6 @@
-use jiff::ZonedDateTime;
+use jiff::{Timestamp, ZonedDateTime};
 use std::{collections::HashSet, path::Path};
-use kaleido_domain::{BrainSettings, Call, CallAction, ChatMessage, Questionnaire, Journal, Lyrics, Prompt, Release, SavedMusic, Settings, SongQuery, Studio, StudioAction};
+use kaleido_domain::{BrainSettings, Call, CallAction, ChatMessage, Forecast, Questionnaire, Journal, Lyrics, Prompt, Release, SavedMusic, Settings, SongQuery, Studio, StudioAction, Town};
 
 /// Tells the time in the user's time zone.
 pub trait Clock {
@@ -129,6 +129,32 @@ pub enum LyricsError {
 pub trait LyricsSource {
     /// Sends only what the query holds. None when nobody has written them down, or the song has no words.
     fn find(&self, song: &SongQuery) -> impl Future<Output = Result<Option<Lyrics>, LyricsError>> + Send;
+}
+
+/// Why the weather did not arrive.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WeatherError {
+    /// Too many questions; wait a long time before asking again.
+    Busy,
+    /// The service could not be reached or did not make sense.
+    Unreachable,
+}
+
+/// What a weather service answers.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct WeatherAnswer {
+    /// The forecast; none when it is still the one that was already known.
+    pub forecast: Option<Forecast>,
+    /// Mark to send with the next question.
+    pub stamp: Option<String>,
+    /// There is nothing new before this moment.
+    pub expires: Option<Timestamp>,
+}
+
+/// Knows the weather.
+pub trait WeatherSource {
+    /// Sends only the coordinates of the town, never its name, and the stamp of the last answer.
+    fn read(&self, town: &Town, stamp: Option<&str>) -> impl Future<Output = Result<WeatherAnswer, WeatherError>> + Send;
 }
 
 /// Why something from Spotify could not be looked up.

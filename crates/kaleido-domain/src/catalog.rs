@@ -69,6 +69,7 @@ pub const TOOLS: &[Tool] = &[
     tool("STOP_TIMER", "cancel the countdown", &[]),
     tool("NOTE", "write something down", &[param("text", ParamKind::Text)]),
     tool("DAY", "see today's events and reminders", &[]),
+    tool("WEATHER", "see the weather in the user's own town, now and tomorrow; not in other places", &[]),
     tool(
         "OPEN",
         "open an app; for a kind of app use calendar, browser, mail, music, notes, terminal, files, messages, maps, photos or settings",
@@ -132,7 +133,7 @@ pub const TOOLS: &[Tool] = &[
     tool(
         "WIDGET",
         "show or hide a widget on the desktop",
-        &[param("widget", ParamKind::OneOf(&["clock", "day", "music", "focus", "load", "week"])), param("state", ON_OFF)],
+        &[param("widget", ParamKind::OneOf(&["clock", "day", "music", "focus", "load", "week", "weather"])), param("state", ON_OFF)],
     ),
     tool("DESKTOP", "choose widgets or a wallpaper", &[]),
     tool("LYRICS", "see the words of the song that is playing", &[]),
@@ -354,11 +355,13 @@ fn command(id: &str, values: Vec<Value>) -> Option<Command> {
                 "focus" => WidgetKind::Focus,
                 "load" => WidgetKind::Load,
                 "week" => WidgetKind::Week,
+                "weather" => WidgetKind::Weather,
                 _ => return None,
             };
             Some(Command::SetWidget { kind, on: state == "on" })
         }
         ("DESKTOP", ..) => Some(Command::ShowDesktop),
+        ("WEATHER", ..) => Some(Command::ShowWeather),
         ("LYRICS", ..) => Some(Command::ShowLyrics),
         ("SHORTCUT", Some(Value::Text(name)), ..) => system(SystemTool::RunShortcut { name }),
         ("MAIL", Some(Value::Text(text)), ..) => system(SystemTool::DraftMail { text }),

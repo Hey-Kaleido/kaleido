@@ -1173,6 +1173,7 @@ dependencies = [
  "kaleido-studio",
  "kaleido-updates",
  "kaleido-voice",
+ "kaleido-weather",
  "serde_json",
  "thiserror",
  "tokio",
@@ -1242,6 +1243,18 @@ dependencies = [
  "tokio",
  "toml",
  "unicode-normalization",
+]
+
+[[package]]
+name = "kaleido-weather"
+version = "0.1.0"
+dependencies = [
+ "jiff",
+ "kaleido-application",
+ "kaleido-domain",
+ "reqwest",
+ "serde",
+ "tokio",
 ]
 
 [[package]]

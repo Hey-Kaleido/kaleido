@@ -1,4 +1,4 @@
-//! Requests about the desktop and the quick controls, in every language at once.
+//! Requests about the desktop, the quick controls and the weather, in every language at once.
 use super::lexicon::lexicon;
 use super::tools::{after, trim};
 use super::{Token, joined};
@@ -7,8 +7,12 @@ use crate::Command;
 pub(super) fn interpret(tokens: &[Token]) -> Option<Command> {
     let say = &lexicon().requests;
     let shown = after(tokens, &say.open).or_else(|| after(tokens, &say.want)).unwrap_or_else(|| tokens.to_vec());
-    if say.controls.has(&joined(&trim(shown))) {
+    let shown = joined(&trim(shown));
+    if say.controls.has(&shown) {
         return Some(Command::ShowControls);
+    }
+    if say.weather.has(&shown) {
+        return Some(Command::ShowWeather);
     }
     if tokens.len() > 9 || after(tokens, &say.search).is_some() || after(tokens, &say.mentions).is_some() {
         return None;

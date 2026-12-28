@@ -4,7 +4,7 @@ use kaleido_application::{Link, LinkState, LyricsDesk, LyricsState, Shelf, Volum
 use kaleido_domain::{Lyrics, NowPlaying};
 use std::{collections::HashMap, sync::{Mutex, MutexGuard, PoisonError}};
 
-fn lock<T>(value: &Mutex<T>) -> MutexGuard<'_, T> {
+pub(crate) fn lock<T>(value: &Mutex<T>) -> MutexGuard<'_, T> {
     value.lock().unwrap_or_else(PoisonError::into_inner)
 }
 

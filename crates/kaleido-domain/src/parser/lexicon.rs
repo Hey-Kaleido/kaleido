@@ -142,7 +142,7 @@ section!(merged Requests {
     undeafen, load, listen, battery, storage, dark, light, screen_off, screenshot, mute, unmute, screen, record, stop_recording, read_screen,
     pick_color, go_live, end_stream, lyrics, volume, up, down, maximum, shortcut, note, note_leading, mail, mail_leading, route, files, search, open,
     want, quit, place_link, mixer, put, put_up, put_down, softer, louder, r#move, of_volume, percent, level_link, generic_sound, chat, theme, hide,
-    controls, wallpaper, widget, remove, mentions, count, count_from, count_to, million, then, browser_link, new_tab,
+    controls, weather, wallpaper, widget, remove, mentions, count, count_from, count_to, million, then, browser_link, new_tab,
     private_window, close_tab, reload, page_back, page_forward, find_tab, copy_address,
 });
 section!(merged Math { ask, plus, minus, times, divided, percent_of, to, degrees });

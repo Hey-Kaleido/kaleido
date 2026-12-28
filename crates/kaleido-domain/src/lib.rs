@@ -57,6 +57,8 @@ pub mod theme;
 pub mod timer;
 /// What the operating system can do on request.
 pub mod tools;
+/// The weather of the user's town.
+pub mod weather;
 
 pub use agenda::{Meeting, Todo, find_call_link, in_meeting, next_meeting, remaining_today};
 pub use agents::{AgentAsk, AgentBoard, AgentChange, AgentDecision, AgentEvent, AgentKind, AgentQuestion, AgentSession, AgentStatus};
@@ -91,3 +93,4 @@ pub use studio::{Studio, StudioAction};
 pub use theme::Theme;
 pub use timer::TimerState;
 pub use tools::{Appearance, SearchPlace, SystemTool};
+pub use weather::{Forecast, Sky, Town, WeatherReport, WeatherSpan, WeatherStep};

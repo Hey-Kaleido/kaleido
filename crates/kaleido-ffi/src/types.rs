@@ -1,6 +1,6 @@
 //! Restates domain types for UniFFI so the domain never depends on it.
 use jiff::Timestamp;
-use kaleido_domain::{Browser, BrowserAction, MusicService, SavedMusic, Release, AppMatch, AppRole, Call, CallAction, LyricLine, Lyrics, Studio, StudioAction, ChatMessage, Theme, Wallpaper, WallpaperMoment, Widget, WidgetKind, VolumeChange, Clip, SpeechSettings, Appearance, SearchPlace, SystemTool, BrainProvider, BrainSettings, Reply, DayMosaic, Module, PieceKind, Notice, NoticeKind, MediaKind, MediaReading, Meeting, NowPlaying, Todo, AgentAsk, AgentDecision, AgentKind, AgentQuestion, AgentSession, AgentStatus, TimerState, AppRule, AwakeReason, AwakeSpan, AwakeState, Command, MissingDetail, MusicAction, Repeat, PillFocus, Settings, When, WorkHours};
+use kaleido_domain::{Browser, BrowserAction, MusicService, SavedMusic, Release, AppMatch, AppRole, Call, CallAction, LyricLine, Lyrics, Studio, StudioAction, ChatMessage, Theme, Sky, Town, WeatherReport, WeatherSpan, WeatherStep, Wallpaper, WallpaperMoment, Widget, WidgetKind, VolumeChange, Clip, SpeechSettings, Appearance, SearchPlace, SystemTool, BrainProvider, BrainSettings, Reply, DayMosaic, Module, PieceKind, Notice, NoticeKind, MediaKind, MediaReading, Meeting, NowPlaying, Todo, AgentAsk, AgentDecision, AgentKind, AgentQuestion, AgentSession, AgentStatus, TimerState, AppRule, AwakeReason, AwakeSpan, AwakeState, Command, MissingDetail, MusicAction, Repeat, PillFocus, Settings, When, WorkHours};
 
 uniffi::custom_type!(Timestamp, i64, {
     remote,
@@ -77,6 +77,7 @@ pub struct Settings {
     pub widgets: Vec<Widget>,
     pub wallpaper: Wallpaper,
     pub saved_music: Vec<SavedMusic>,
+    pub town: Option<Town>,
 }
 
 #[uniffi::remote(Record)]
@@ -222,6 +223,7 @@ pub enum Command {
     ShowClips,
     Count { from: u32, to: u32 },
     ShowDay,
+    ShowWeather,
     System { tool: SystemTool },
     Show { text: String },
     AskAboutClipboard,
@@ -545,6 +547,52 @@ pub enum WidgetKind {
     Focus,
     Load,
     Week,
+    Weather,
+}
+
+#[uniffi::remote(Record)]
+pub struct Town {
+    pub name: String,
+    pub latitude: i32,
+    pub longitude: i32,
+}
+
+#[uniffi::remote(Enum)]
+pub enum Sky {
+    Clear,
+    PartlyCloudy,
+    Cloudy,
+    Fog,
+    LightRain,
+    Rain,
+    HeavyRain,
+    Sleet,
+    Snow,
+    Thunder,
+}
+
+#[uniffi::remote(Record)]
+pub struct WeatherStep {
+    pub at: Timestamp,
+    pub sky: Sky,
+    pub is_night: bool,
+    pub celsius: f64,
+}
+
+#[uniffi::remote(Record)]
+pub struct WeatherSpan {
+    pub sky: Sky,
+    pub low: f64,
+    pub high: f64,
+}
+
+#[uniffi::remote(Record)]
+pub struct WeatherReport {
+    pub now: WeatherStep,
+    pub ahead: Vec<WeatherStep>,
+    pub day: WeatherSpan,
+    pub tomorrow: Option<WeatherSpan>,
+    pub wet: Option<WeatherStep>,
 }
 
 #[uniffi::remote(Record)]

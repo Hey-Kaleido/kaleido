@@ -20,17 +20,19 @@ pub enum WidgetKind {
     Load,
     /// What got done this week.
     Week,
+    /// The weather of the user's town.
+    Weather,
 }
 
 impl WidgetKind {
     /// Every widget, in the order they are offered.
-    pub const ALL: [Self; 6] = [Self::Clock, Self::Day, Self::Music, Self::Focus, Self::Load, Self::Week];
+    pub const ALL: [Self; 7] = [Self::Clock, Self::Day, Self::Music, Self::Focus, Self::Load, Self::Week, Self::Weather];
 
     /// Width and height in points.
     pub fn size(self) -> (i32, i32) {
         match self {
             Self::Clock | Self::Focus | Self::Load => (UNIT, UNIT),
-            Self::Day | Self::Music | Self::Week => (UNIT * 2 + GAP, UNIT),
+            Self::Day | Self::Music | Self::Week | Self::Weather => (UNIT * 2 + GAP, UNIT),
         }
     }
 }

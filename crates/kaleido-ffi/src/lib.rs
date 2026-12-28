@@ -15,6 +15,7 @@ mod studio;
 mod types;
 mod updates;
 mod voice;
+mod weather;
 
 use jiff::ZonedDateTime;
 use std::{collections::HashSet, sync::{Arc, Mutex, MutexGuard, PoisonError}};

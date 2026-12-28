@@ -47,6 +47,7 @@ pub(super) fn command(way: &str, request: &str, values: &[String], now: &ZonedDa
         }
         "write_note" => system(SystemTool::CreateNote { text: evidence::note(first, request)? }),
         "show_day" => Some(Command::ShowDay),
+        "weather" => Some(Command::ShowWeather),
         "start_timer" => {
             let said = evidence::said(request, now);
             // "Wake me up at seven" is also a length once the clock is known.
@@ -205,6 +206,7 @@ fn widget(name: &str) -> Option<WidgetKind> {
         "focus" => WidgetKind::Focus,
         "load" => WidgetKind::Load,
         "week" => WidgetKind::Week,
+        "weather" => WidgetKind::Weather,
         _ => return None,
     })
 }

@@ -1,4 +1,4 @@
-use crate::{BrainSettings, SavedMusic, SpeechSettings, Theme, Wallpaper, Widget};
+use crate::{BrainSettings, SavedMusic, SpeechSettings, Theme, Town, Wallpaper, Widget};
 use jiff::{Timestamp, ToSpan, ZonedDateTime, civil::Weekday};
 use serde::{Deserialize, Serialize};
 
@@ -159,6 +159,8 @@ pub struct Settings {
     pub wallpaper: Wallpaper,
     /// Music from Spotify kept at hand.
     pub saved_music: Vec<SavedMusic>,
+    /// Where the user wants to know the weather; none until they say it, and then nothing is asked.
+    pub town: Option<Town>,
 }
 
 impl Settings {
@@ -207,6 +209,7 @@ impl Default for Settings {
             widgets: Vec::new(),
             wallpaper: Wallpaper::default(),
             saved_music: Vec::new(),
+            town: None,
         }
     }
 }

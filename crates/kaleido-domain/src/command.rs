@@ -188,6 +188,8 @@ pub enum Command {
     },
     /// Show today's agenda.
     ShowDay,
+    /// Tell the weather of the user's town, now and tomorrow.
+    ShowWeather,
     /// Use the operating system.
     System {
         /// What to do.

@@ -190,6 +190,7 @@ fn way_of(command: &Command) -> Option<&'static str> {
         Command::ShowClips => "copied_before",
         Command::Count { .. } => "count_numbers",
         Command::ShowDay => "show_day",
+        Command::ShowWeather => "weather",
         Command::Show { .. } => ANSWER,
         Command::Browser { action, .. } => match action {
             BrowserAction::Open { .. } => "open_website",
