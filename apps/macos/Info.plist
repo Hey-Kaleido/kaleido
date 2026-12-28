@@ -2,43 +2,43 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<key>CFBundleIdentifier</key>
-	<string>com.heykaleido.mac</string>
-	<key>CFBundleName</key>
-	<string>Kaleido</string>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>en</string>
 	<key>CFBundleDisplayName</key>
 	<string>Kaleido</string>
 	<key>CFBundleExecutable</key>
 	<string>Kaleido</string>
 	<key>CFBundleIconFile</key>
 	<string>AppIcon</string>
+	<key>CFBundleIdentifier</key>
+	<string>com.heykaleido.mac</string>
+	<key>CFBundleName</key>
+	<string>Kaleido</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
-	<key>CFBundleDevelopmentRegion</key>
-	<string>en</string>
 	<key>CFBundleShortVersionString</key>
-	<string>0.3.0</string>
+	<string>0.3.1</string>
 	<key>CFBundleVersion</key>
-	<string>4</string>
+	<string>5</string>
+	<key>LSApplicationCategoryType</key>
+	<string>public.app-category.productivity</string>
 	<key>LSMinimumSystemVersion</key>
 	<string>26.0</string>
 	<key>LSUIElement</key>
 	<true/>
-	<key>LSApplicationCategoryType</key>
-	<string>public.app-category.productivity</string>
-	<key>NSHumanReadableCopyright</key>
-	<string>© 2026 Eduardo Gonzalez Gonzalez, heykaleido.com. GPL-3.0.</string>
-	<key>NSCalendarsFullAccessUsageDescription</key>
-	<string>Kaleido shows your next meetings and adds the ones you ask for. Your calendar never leaves this Mac.</string>
-	<key>NSRemindersFullAccessUsageDescription</key>
-	<string>Kaleido shows what you have to do and saves what you ask for. Your reminders never leave this Mac.</string>
 	<key>NSAppleEventsUsageDescription</key>
 	<string>Kaleido controls Music, Spotify and your browser, shows the cover of what plays, saves notes and changes light or dark mode, only when you ask.</string>
-	<key>NSMicrophoneUsageDescription</key>
-	<string>Kaleido listens only while you dictate. Speech is transcribed on this Mac.</string>
-	<key>NSCameraUsageDescription</key>
-	<string>Kaleido shows you a mirror before a call. Nothing is recorded.</string>
 	<key>NSAudioCaptureUsageDescription</key>
 	<string>Kaleido takes the sound of an app only to play it again at the volume you choose. Nothing is recorded.</string>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>Kaleido shows your next meetings and adds the ones you ask for. Your calendar never leaves this Mac.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Kaleido shows you a mirror before a call. Nothing is recorded.</string>
+	<key>NSHumanReadableCopyright</key>
+	<string>© 2026 Eduardo Gonzalez Gonzalez, heykaleido.com. GPL-3.0.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Kaleido listens only while you dictate. Speech is transcribed on this Mac.</string>
+	<key>NSRemindersFullAccessUsageDescription</key>
+	<string>Kaleido shows what you have to do and saves what you ask for. Your reminders never leave this Mac.</string>
 </dict>
 </plist>
