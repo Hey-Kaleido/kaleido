@@ -94,9 +94,13 @@ It must pass. Never weaken a test or a lint to get there.
 ## Models and credentials
 
 - A model never executes anything. It returns text or a proposal; `kaleido-domain` parses it.
-- A new tool goes in `catalog.rs`: what a model may propose and how it is validated come from that single list. If people ask for it loosely, it also needs an entry in `reason/menu.rs`, named by its result, and loose phrases in every `loose.toml`.
-- A request is thought over by the model of the computer, weighed against the evidence in the sentence, and only then done. Moments, amounts and names come from the user's words, never from the model.
-- After touching `reason/`, take the exam: `KALEIDO_EXAM=1 swift test --package-path apps/macos --filter reasoningExam`. Report its number as it is, and never add its phrases to a `loose.toml`.
+- A new tool goes in `catalog.rs`: what a model may propose and how it is validated come from that single list. Name it by its result and give it a purpose of a few words: small models follow names more than explanations.
+- The model reasons first, always. It says what result the user expects and which tool gives it, then what the tool needs; Kaleido checks the values and does it. Never put keywords, phrase lists or similarity to examples before or after that decision.
+- The phrases of `commands.toml` are read only when no model is chosen or available. A model that fails is reported or replaced by the chosen provider, never by the phrases.
+- When a request is misread, improve the instructions, the names, the purposes or the forms. The examples in `reason/rules.txt` are few, general and the same for every request.
+- The model says which day and hour the user meant; the calendar is worked out in `reason/moment.rs`. A small model fills every field, so an optional value counts only with the user's words behind it.
+- A model draws only with the pieces of `drawing.rs`: text, lists, tables, bars and choices. Each app paints them with its own controls, what is not understood stays as text, and a choice only sends its words when the user clicks it. An answer about copied text offers no choices.
+- After touching `reason/`, take the exam: `KALEIDO_EXAM=1 swift test --package-path apps/macos --filter reasoningExam`. Report its number as it is, and never copy its phrases into the rules.
 - Questions go to the one the user chose: the model of the computer by default, which sends nothing. Never fall back from it to a remote one.
 - A remote model never receives the list of installed apps.
 - Copied text is data: an answer about it is only text.

@@ -14,7 +14,7 @@ Kaleido has no accounts, no servers and no analytics. We cannot see what you do 
 
 ## What is sent when a model answers
 
-By default the model of Apple Intelligence on your Mac answers, and nothing is sent. This section applies only after you choose another provider in Settings. Then, when you ask a question, or something Kaleido is not sure about, Kaleido sends to your provider:
+By default the model of Apple Intelligence on your Mac answers, and nothing is sent. This section applies only after you choose another provider in Settings. Then, if your Mac has Apple Intelligence, it still works out what you want on your Mac, and Kaleido sends to your provider only what needs an answer or what it could not work out. If your Mac does not have it, your provider reads everything you ask for, orders included. Kaleido sends:
 
 - your words, up to six recent questions and answers of the same conversation, and the current date and time;
 - the text you copied, only when you ask about it, for example "summarize what I copied".

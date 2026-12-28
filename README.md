@@ -73,16 +73,17 @@ Kaleido thinks before it acts, and it does so on your Mac:
 
 ```mermaid
 flowchart LR
-  request[Your words] --> order{Known order?}
-  order -->|yes| act[Do it, or ask for a yes]
-  order -->|no| reason[Model on your Mac:<br>what result do you expect?]
-  reason --> weigh{Does the sentence<br>support it?}
-  weigh -->|yes| act
-  weigh -->|not sure| ask[Whoever you chose to answer,<br>or a question to you]
-  reason -->|a question| ask
+  request[Your words] --> reason[Model on your Mac:<br>what result do you expect?]
+  reason -->|an answer is enough| answer[Whoever you chose answers]
+  reason -->|a tool gives it| values[Same model:<br>what does the tool need?]
+  values --> check{Kaleido checks<br>every value}
+  check -->|valid| act[Do it, or ask for a yes]
+  check -->|not valid| answer
 ```
 
-The model is the one that comes with Apple Intelligence: free, without a key, and nothing leaves the computer. To act, it only fills in a form; dates, amounts and names are read from your words. Without Apple Intelligence, or on Intel, requests are read word for word.
+The model is the one that comes with Apple Intelligence: free, without a key, and nothing leaves the computer. It never runs anything: it names a tool from a fixed list and fills in a form, and Kaleido works out the dates, checks each value and does the rest. There are no keywords in between.
+
+On a Mac without Apple Intelligence, the provider you choose does the thinking. With no model at all, or with "Only built-in commands" in Settings, Kaleido understands a fixed set of phrases word for word.
 
 For questions, Settings, Assistant offers four ways:
 
@@ -90,6 +91,8 @@ For questions, Settings, Assistant offers four ways:
 - **Claude Code on this Mac**: runs the copy you installed, with its own session or a `CLAUDE_CODE_OAUTH_TOKEN` made with `claude setup-token`. Kaleido never sees that token.
 - **Claude, with an API key**, kept in the Keychain and sent only to `api.anthropic.com`.
 - **OpenAI or another server**, including Ollama and LM Studio.
+
+Answers are drawn, not only written: steps, lists, tables, bars, and buttons to go on. The model says what to show and Kaleido paints it with controls of the system; no code from a model ever runs.
 
 Short answers can be read aloud with the voices of your Mac: Settings, Assistant.
 

@@ -14,7 +14,7 @@ Kaleido no tiene cuentas, servidores ni analítica. No podemos ver lo que haces 
 
 ## Qué se envía cuando responde un modelo
 
-De forma predeterminada responde el modelo de Apple Intelligence de tu Mac y no se envía nada. Esta sección aplica solo si eliges otro proveedor en Ajustes. En ese caso, cuando haces una pregunta, o pides algo de lo que Kaleido no está seguro, Kaleido envía a tu proveedor:
+De forma predeterminada responde el modelo de Apple Intelligence de tu Mac y no se envía nada. Esta sección aplica solo si eliges otro proveedor en Ajustes. En ese caso, si tu Mac tiene Apple Intelligence, lo que quieres se sigue interpretando en tu Mac, y Kaleido envía a tu proveedor solo lo que necesita una respuesta o lo que no pudo interpretar. Si tu Mac no lo tiene, tu proveedor lee todo lo que pides, también las órdenes. Kaleido envía:
 
 - tus palabras, hasta seis preguntas y respuestas recientes de la misma conversación, y la fecha y hora;
 - el texto que copiaste, solo cuando preguntas por él, por ejemplo "resume lo que copié".

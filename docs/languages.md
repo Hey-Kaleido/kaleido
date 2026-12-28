@@ -31,7 +31,7 @@ Languages that write without spaces, or from right to left, need work in the gra
 
 ## A language with only its interface
 
-Leave out `commands.toml`, `examples.toml` and `loose.toml`. Kaleido shows its texts in that language, Settings says in which ones requests can be written, and the examples on screen stay in English so that they work. Adding them later is all it takes to understand it.
+Leave out `commands.toml` and `examples.toml`. Kaleido shows its texts in that language, Settings says in which ones requests can be written, and the examples on screen stay in English so that they work. Adding them later is all it takes to understand it.
 
 ## Voices
 
