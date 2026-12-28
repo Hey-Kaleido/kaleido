@@ -1,5 +1,7 @@
 # Kaleido: rules for agents
 
+Start with `docs/status.md`: what is done, what is next and what waits for the owner. Update it before you finish.
+
 These rules apply to every file in this repository. A nested `AGENTS.md` may add rules, never relax them.
 
 ## Product
@@ -60,6 +62,7 @@ Never hand-write a file that a tool can generate.
 | Rust crate, dependency | `cargo new`, `cargo add` |
 | Swift package | `swift package init` |
 | Swift bindings, XCFramework | `scripts/build-core-macos.sh` |
+| C# bindings | `scripts/build-core-windows.ps1` |
 | Interface keys | `scripts/sync-strings.sh`, then `scripts/sync-languages.sh back` |
 | Languages and voices | `scripts/sync-languages.sh` |
 | Entries of `examples.toml` | `cargo run -p kaleido-domain --example understand -- "<sentence>"` |
@@ -68,7 +71,7 @@ Never hand-write a file that a tool can generate.
 | Logos, icons, favicons | `swift brand/scripts/render.swift` |
 | Web or Node project | The framework's official CLI |
 
-Never edit generated output: `apps/macos/Generated`, `brand/out`, `dist`, lockfiles.
+Never edit generated output: `apps/macos/Generated`, `apps/windows/Generated`, `brand/out`, `dist`, lockfiles.
 
 ## Interface
 
@@ -84,12 +87,20 @@ Never edit generated output: `apps/macos/Generated`, `brand/out`, `dist`, lockfi
 ./scripts/check.sh
 ```
 
+On Windows, `./scripts/check-windows.ps1`.
+
 It must pass. Never weaken a test or a lint to get there.
 
 ## Git
 
 - Sign every commit. Never bypass hooks. Never credit tools or AI.
 - Commit or push only when the owner asks.
+
+## Ways of working
+
+- Study real references before designing a view, and name them. Never copy their code, assets or text.
+- Never wait in a loop or block on a long command. Run it in the background and be told when it ends.
+- Try models with short batches, of about a minute.
 
 ## Models and credentials
 

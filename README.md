@@ -39,7 +39,9 @@ Download the early preview for [Apple silicon](https://github.com/Hey-Kaleido/ka
 | `apps/macos` | SwiftUI app (macOS 26+, Apple silicon and Intel) |
 | `design/tokens.json` | Shared colors, sizes and motion |
 | `docs/notch.md` | How big the closed island may be, measured on real Macs |
+| `docs/status.md` | Where the work stands and what is next |
 | `docs/platforms.md` | The plan for Windows and Linux |
+| `docs/windows-port.md` | The steps to bring Kaleido to Windows |
 | `docs/landscape.md` | What similar apps offer and what Kaleido leaves out |
 | `brand` | Logo generator, its open font and rendered assets |
 
