@@ -320,7 +320,7 @@ public protocol TownFinder: Sendable {
     func towns(named name: String) async throws -> [Town]
 }
 
-/// Thinks requests over with a model of this Mac. Never uses the network.
+/// Thinks requests over and answers questions with a model of this Mac. Never uses the network.
 public protocol Reasoner: LocalModel {
     /// Whether this Mac has a model that can answer now.
     var isReady: Bool { get }

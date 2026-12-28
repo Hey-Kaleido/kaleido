@@ -67,6 +67,8 @@ pub enum BrainError {
     Unreachable,
     /// The model declined to answer.
     Declined,
+    /// The question does not fit in what the model can read at once.
+    TooLong,
     /// Anything else, in the server's own words.
     Failed(String),
 }
@@ -83,6 +85,8 @@ pub trait Brain {
 pub trait LocalModel {
     /// Fills in a form, one answer per field and in order. Several choices come separated by commas. None when it cannot.
     fn fill(&self, form: &Questionnaire) -> impl Future<Output = Option<Vec<String>>> + Send;
+    /// Answers a question in its own words, following the instructions and the recent turns of the prompt.
+    fn write(&self, prompt: &Prompt) -> impl Future<Output = Result<String, BrainError>> + Send;
 }
 
 /// Why a chat app could not be reached or did not obey.

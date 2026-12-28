@@ -59,6 +59,7 @@ private actor FakeReasoner: Reasoner {
     }
     nonisolated func prepare() {}
     func fill(form: Questionnaire) -> [String]? { answers.isEmpty ? nil : answers.removeFirst() }
+    func write(prompt: Prompt) -> String { "Here: \(prompt.question)" }
 }
 
 /// A player the user has not been asked about yet.
@@ -250,7 +251,8 @@ private func assistant(
     return AssistantModel(
         core: core, presence: presence, day: DayModel(core: core, store: agenda),
         music: music, library: LibraryModel(presence: presence, library: library),
-        timer: TimerModel(core: core), brain: BrainModel(core: core, presence: presence, secrets: MemorySecrets()), tools: tools, browser: browser,
+        timer: TimerModel(core: core), brain: BrainModel(core: core, presence: presence, secrets: MemorySecrets(), local: reasoner), tools: tools,
+        browser: browser,
         reasoner: reasoner,
         copied: { nil },
         voice: voice,
@@ -365,10 +367,19 @@ private func assistant(
     #expect(model.cancel() && model.unanswered == nil)
 }
 
+@Test func thisMacAnswersWithoutAKey() async throws {
+    let core = KaleidoCore(host: QuietHost()), presence = PresenceModel(core: core)
+    let brain = BrainModel(core: core, presence: presence, secrets: MemorySecrets(), local: FakeReasoner([nil]))
+    #expect(brain.isReady && brain.host == nil && !brain.hasKey)
+    #expect(try await brain.ask("why?") == .say(text: "Here: why?", aloud: false))
+    brain.settings.provider = .off
+    #expect(!brain.isReady)
+}
+
 @Test func aKeyBelongsToOneHostAndNeverToTheSettings() {
     let core = KaleidoCore(host: QuietHost()), presence = PresenceModel(core: core), secrets = MemorySecrets()
     secrets.items = ["api.openai.com": "sk-secret"]
-    let brain = BrainModel(core: core, presence: presence, secrets: secrets)
+    let brain = BrainModel(core: core, presence: presence, secrets: secrets, local: FakeReasoner())
     #expect(!brain.isReady)
     brain.settings.provider = .compatible
     brain.settings.compatibleModel = "any"

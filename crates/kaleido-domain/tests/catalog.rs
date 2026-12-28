@@ -1,6 +1,6 @@
 //! What a model may propose: only the listed tools, only with values they accept.
 use jiff::{ZonedDateTime, civil::date, tz::TimeZone};
-use kaleido_domain::{AppRole, BrainSettings, CallAction, Command, Conversation, SystemTool, catalog::{ParamKind, TOOLS, read}};
+use kaleido_domain::{AppRole, BrainProvider, BrainSettings, CallAction, Command, Conversation, SystemTool, catalog::{ParamKind, TOOLS, read}};
 
 fn now() -> ZonedDateTime {
     date(2026, 12, 25).at(15, 0, 0, 0).to_zoned_datetime(TimeZone::UTC).unwrap()
@@ -19,7 +19,7 @@ fn sample(kind: ParamKind) -> &'static str {
 
 #[test]
 fn every_tool_is_described_and_understood() {
-    let prompt = Conversation::default().ask("hi".into(), None, false, &BrainSettings::default(), &now()).instructions;
+    let prompt = Conversation::default().ask("hi".into(), None, false, &BrainSettings { provider: BrainProvider::Claude, ..Default::default() }, &now()).instructions;
     for tool in TOOLS {
         let line = tool.params.iter().fold(tool.id.to_string(), |line, param| format!("{line}|{}", sample(param.kind)));
         assert!(read(&line, &now()).is_some(), "{line}");

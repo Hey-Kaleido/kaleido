@@ -19,12 +19,11 @@ impl Brain for Brains {
         if prompt.settings.model().is_empty() {
             return Err(BrainError::NotReady);
         }
-        let answer = match prompt.settings.provider {
-            BrainProvider::Claude => claude::complete(prompt, key).await?,
-            BrainProvider::ClaudeCode => claude_code::complete(prompt, &claude_code::shell()).await?,
-            _ => compatible::complete(prompt, key).await?,
-        };
-        if answer.trim().is_empty() { Err(BrainError::Declined) } else { Ok(answer) }
+        match prompt.settings.provider {
+            BrainProvider::Claude => claude::complete(prompt, key).await,
+            BrainProvider::ClaudeCode => claude_code::complete(prompt, &claude_code::shell()).await,
+            _ => compatible::complete(prompt, key).await,
+        }
     }
 
     async fn models(&self, settings: &BrainSettings, key: &str) -> Result<Vec<String>, BrainError> {

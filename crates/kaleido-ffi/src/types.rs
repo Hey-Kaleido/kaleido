@@ -120,6 +120,7 @@ pub enum MusicService {
 #[uniffi::remote(Enum)]
 pub enum BrainProvider {
     Off,
+    OnDevice,
     Claude,
     ClaudeCode,
     Compatible,

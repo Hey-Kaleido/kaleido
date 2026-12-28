@@ -1,6 +1,8 @@
 //! The model of the computer, lent by each native app, and what the core does with it.
 use crate::KaleidoCore;
-use kaleido_domain::{Accepts, Command, Field, Questionnaire, Step, Verdict};
+use crate::brain::BrainFailure;
+use kaleido_application::BrainError;
+use kaleido_domain::{Accepts, Command, Field, Prompt, Questionnaire, Step, Verdict};
 use std::sync::Arc;
 
 #[uniffi::remote(Enum)]
@@ -43,13 +45,19 @@ pub enum Verdict {
 pub trait LocalModel: Send + Sync {
     /// Fills in a form, one answer per field and in order. Several choices come separated by commas. None when it cannot.
     async fn fill(&self, form: Questionnaire) -> Option<Vec<String>>;
+    /// Answers a question in its own words, following the instructions and the recent turns of the prompt.
+    async fn write(&self, prompt: Prompt) -> Result<String, BrainFailure>;
 }
 
-struct Lent(Arc<dyn LocalModel>);
+pub(crate) struct Lent(pub(crate) Arc<dyn LocalModel>);
 
 impl kaleido_application::LocalModel for Lent {
     async fn fill(&self, form: &Questionnaire) -> Option<Vec<String>> {
         self.0.fill(form.clone()).await
+    }
+
+    async fn write(&self, prompt: &Prompt) -> Result<String, BrainError> {
+        Ok(self.0.write(prompt.clone()).await?)
     }
 }
 

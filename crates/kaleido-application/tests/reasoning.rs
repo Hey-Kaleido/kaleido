@@ -1,7 +1,7 @@
 //! A request is thought over before it is done.
 use jiff::{ZonedDateTime, civil::date, tz::TimeZone};
-use kaleido_application::{Assistant, AssistantEffect as Effect, AssistantEvent as Event, LocalModel, think};
-use kaleido_domain::{Command, MusicAction, MusicService, Questionnaire, Step, SystemTool, Verdict};
+use kaleido_application::{Assistant, AssistantEffect as Effect, AssistantEvent as Event, Brain, BrainError, LocalModel, consult, think};
+use kaleido_domain::{BrainProvider, BrainSettings, Command, Conversation, MusicAction, MusicService, Prompt, Questionnaire, Step, SystemTool, Verdict};
 use std::{collections::VecDeque, sync::Mutex};
 
 /// Answers each form with what the test wrote.
@@ -17,6 +17,35 @@ impl LocalModel for Scripted {
     async fn fill(&self, _: &Questionnaire) -> Option<Vec<String>> {
         self.0.lock().unwrap().pop_front().flatten()
     }
+
+    async fn write(&self, _: &Prompt) -> Result<String, BrainError> {
+        Ok("from this computer".into())
+    }
+}
+
+/// A provider that is not on this computer.
+struct Outside;
+
+impl Brain for Outside {
+    async fn complete(&self, _: &Prompt, _: &str) -> Result<String, BrainError> {
+        Ok("from outside".into())
+    }
+
+    async fn models(&self, _: &BrainSettings, _: &str) -> Result<Vec<String>, BrainError> {
+        Err(BrainError::NotReady)
+    }
+}
+
+#[test]
+fn a_question_goes_only_to_the_chosen_model() {
+    let answer = |provider| {
+        let settings = BrainSettings { provider, ..Default::default() };
+        let prompt = Conversation::default().ask("why?".into(), None, false, &settings, &now());
+        let runtime = tokio::runtime::Builder::new_current_thread().build().unwrap();
+        runtime.block_on(consult(&Outside, &Scripted::new(&[]), &prompt, "")).unwrap()
+    };
+    assert_eq!(answer(BrainProvider::OnDevice), "from this computer");
+    assert_eq!(answer(BrainProvider::Claude), "from outside");
 }
 
 fn now() -> ZonedDateTime {

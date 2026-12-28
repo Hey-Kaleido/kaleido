@@ -1,5 +1,6 @@
 //! Use cases. Talks to the outside world only through the ports below.
 mod assistant;
+mod consult;
 mod crew;
 mod desk;
 mod engine;
@@ -12,6 +13,7 @@ mod volume_desk;
 mod weather_desk;
 
 pub use assistant::{AppOption, Assistant, AssistantEffect, AssistantEvent, AssistantState, Outcome, listening_seconds};
+pub use consult::consult;
 pub use crew::CrewNews;
 pub use desk::{AgentDesk, Closing};
 pub use engine::Engine;

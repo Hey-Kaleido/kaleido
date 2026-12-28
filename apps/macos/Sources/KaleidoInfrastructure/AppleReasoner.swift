@@ -2,13 +2,19 @@ import FoundationModels
 import KaleidoCore
 import KaleidoPorts
 
-/// Reasons with the model that comes with Apple Intelligence. Nothing leaves this Mac.
+import struct KaleidoCore.Prompt
+
+/// Reasons and answers with the model that comes with Apple Intelligence. Nothing leaves this Mac.
 public final class AppleReasoner: Reasoner {
     /// Longer than this and the literal reading is a better answer.
     private static let patience = Duration.seconds(12)
+    /// An answer has nothing to fall back on, so it may take longer.
+    private static let answerPatience = Duration.seconds(60)
 
     // The usual filter refuses harmless slang, and here the model can only pick from a list.
     private let model = SystemLanguageModel(guardrails: .permissiveContentTransformations)
+    // Free answers keep the usual filter.
+    private let writer = SystemLanguageModel.default
 
     /// Loads nothing until it is needed.
     public init() {}
@@ -23,14 +29,59 @@ public final class AppleReasoner: Reasoner {
 
     /// Fills in a form in a session of its own, so requests never mix.
     public func fill(form: Questionnaire) async -> [String]? {
-        await withTaskGroup(of: [String]?.self) { group in
-            group.addTask { try? await self.answers(to: form) }
+        try? await Self.wait(atMost: Self.patience) { try await self.answers(to: form) }
+    }
+
+    /// Answers in a session that knows only the instructions and turns of the prompt.
+    public func write(prompt: Prompt) async throws -> String {
+        guard writer.isAvailable else { throw BrainFailure.NotReady }
+        do {
+            return try await Self.wait(atMost: Self.answerPatience) {
+                let session = LanguageModelSession(model: self.writer, transcript: Self.transcript(of: prompt))
+                return try await session.respond(to: prompt.question).content
+            }
+        } catch { throw Self.failure(error) }
+    }
+
+    /// Gives up when the time is over, and stops the work.
+    private static func wait<Value: Sendable>(atMost limit: Duration, for work: @escaping @Sendable () async throws -> Value) async throws -> Value {
+        try await withThrowingTaskGroup(of: Value.self) { group in
+            group.addTask { try await work() }
             group.addTask {
-                try? await Task.sleep(for: Self.patience)
-                return nil
+                try await Task.sleep(for: limit)
+                throw BrainFailure.Declined
             }
             defer { group.cancelAll() }
-            return await group.next() ?? nil
+            guard let first = try await group.next() else { throw BrainFailure.Declined }
+            return first
+        }
+    }
+
+    private static func transcript(of prompt: Prompt) -> Transcript {
+        func text(_ content: String) -> [Transcript.Segment] { [.text(Transcript.TextSegment(content: content))] }
+        let turns = prompt.turns.flatMap { turn -> [Transcript.Entry] in
+            [
+                .prompt(Transcript.Prompt(segments: text(turn.question))),
+                .response(Transcript.Response(assetIDs: [], segments: text(turn.answer))),
+            ]
+        }
+        return Transcript(entries: [.instructions(Transcript.Instructions(segments: text(prompt.instructions), toolDefinitions: []))] + turns)
+    }
+
+    private static func failure(_ error: any Error) -> BrainFailure {
+        if let failure = error as? BrainFailure { return failure }
+        if #available(macOS 27, *), let failure = error as? LanguageModelError {
+            return switch failure {
+            case .contextSizeExceeded: .TooLong
+            case .guardrailViolation, .refusal, .timeout: .Declined
+            default: .Failed(detail: failure.localizedDescription)
+            }
+        }
+        return switch error as? LanguageModelSession.GenerationError {
+        case .exceededContextWindowSize: .TooLong
+        case .guardrailViolation, .refusal: .Declined
+        case .assetsUnavailable: .NotReady
+        default: .Failed(detail: error.localizedDescription)
         }
     }
 
