@@ -1,6 +1,6 @@
 [package]
 name = "kaleido-desktop"
-version = "0.4.0"
+version = "0.4.1"
 edition = "2024"
 description = "An assistant at the top of your screen"
 homepage = "https://heykaleido.com"
@@ -12,18 +12,18 @@ dirs = "7.0.0"
 icu = "2.4.0"
 jiff = "1.1.1"
 jiff-icu = "1.0.1"
-kaleido-agents = { version = "0.1.0", path = "../../crates/kaleido-agents" }
-kaleido-application = { version = "0.1.0", path = "../../crates/kaleido-application" }
-kaleido-brain = { version = "0.1.0", path = "../../crates/kaleido-brain" }
-kaleido-chat = { version = "0.1.0", path = "../../crates/kaleido-chat" }
-kaleido-discord = { version = "0.1.0", path = "../../crates/kaleido-discord" }
-kaleido-domain = { version = "0.1.0", path = "../../crates/kaleido-domain" }
-kaleido-lyrics = { version = "0.1.0", path = "../../crates/kaleido-lyrics" }
-kaleido-music = { version = "0.1.0", path = "../../crates/kaleido-music" }
-kaleido-studio = { version = "0.1.0", path = "../../crates/kaleido-studio" }
-kaleido-updates = { version = "0.1.0", path = "../../crates/kaleido-updates" }
-kaleido-voice = { version = "0.1.0", path = "../../crates/kaleido-voice" }
-kaleido-weather = { version = "0.1.0", path = "../../crates/kaleido-weather" }
+kaleido-agents.workspace = true
+kaleido-application.workspace = true
+kaleido-brain.workspace = true
+kaleido-chat.workspace = true
+kaleido-discord.workspace = true
+kaleido-domain.workspace = true
+kaleido-lyrics.workspace = true
+kaleido-music.workspace = true
+kaleido-studio.workspace = true
+kaleido-updates.workspace = true
+kaleido-voice.workspace = true
+kaleido-weather.workspace = true
 open = "5.4.5"
 png = "0.18.1"
 serde = "1.0.230"

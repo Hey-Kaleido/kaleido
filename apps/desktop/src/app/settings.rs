@@ -143,8 +143,10 @@ impl App {
         when!(self, state.on_channel_saved, |app| {
             let is_channel = app.use_channel(&read(|state| state.get_channel()));
             app.updates.borrow_mut().is_wrong_channel = !is_channel;
+            if is_channel { let _ = app.show_chat(true); }
             app.refresh()
         });
+        when!(self, state.on_channel_disconnected, |app| { let _ = app.show_chat(false); });
         when!(self, state.on_town_searched, |app| app.find_town(&field(|state| state.get_town())));
         when!(self, state.on_town_picked, |app, index| {
             let town = match &app.weather.borrow().search { Search::Found(towns) => towns.get(index as usize).cloned(), _ => None };
@@ -377,6 +379,9 @@ impl App {
         state.set_obs(link(part.obs.state()));
         state.set_obs_problem(part.obs.problem().into());
         state.set_kept_channel(settings.chat_channel.as_str().into());
+        state.set_chat_open(self.engine.borrow().is_chat_open());
+        state.set_twitch(link(part.twitch.state()));
+        state.set_twitch_problem(part.twitch.problem().into());
         state.set_is_wrong_channel(self.updates.borrow().is_wrong_channel);
         state.set_kept_town(settings.town.map(|town| town.name).unwrap_or_default().into());
         let search = &self.weather.borrow().search;

@@ -20,10 +20,10 @@ Hexagonal with Clean Architecture. Dependencies point inward only.
 
 | Layer | Rust | macOS | May depend on |
 | --- | --- | --- | --- |
-| Domain | `crates/kaleido-domain` | Shared from Rust through `KaleidoCore` | Nothing in this repo |
-| Application | `crates/kaleido-application` | `KaleidoPorts`, `KaleidoBoard` (what the widgets show), feature models | Domain |
-| Infrastructure | `crates/kaleido-agents`, `crates/kaleido-brain`, `crates/kaleido-chat`, `crates/kaleido-discord`, `crates/kaleido-lyrics`, `crates/kaleido-music`, `crates/kaleido-studio`, `crates/kaleido-updates`, `crates/kaleido-voice`, `crates/kaleido-weather` | `KaleidoInfrastructure` | Domain, application ports |
-| Entry points | `crates/kaleido-ffi`, `apps/desktop` for Windows and Linux | `Kaleido/App`, `KaleidoWidgets` (only `KaleidoBoard`) | Everything |
+| Domain | `crates/core/kaleido-domain` | Shared from Rust through `KaleidoCore` | Nothing in this repo |
+| Application | `crates/core/kaleido-application` | `KaleidoPorts`, `KaleidoBoard` (what the widgets show), feature models | Domain |
+| Infrastructure | `crates/adapters/kaleido-agents`, `crates/adapters/kaleido-brain`, `crates/adapters/kaleido-chat`, `crates/adapters/kaleido-discord`, `crates/adapters/kaleido-lyrics`, `crates/adapters/kaleido-music`, `crates/adapters/kaleido-studio`, `crates/adapters/kaleido-updates`, `crates/adapters/kaleido-voice`, `crates/adapters/kaleido-weather` | `KaleidoInfrastructure` | Domain, application ports |
+| Entry points | `crates/entrypoints/kaleido-ffi`, `apps/desktop` for Windows and Linux | `Kaleido/App`, `KaleidoWidgets` (only `KaleidoBoard`) | Everything |
 
 - Rules and entities shared by all platforms live in Rust, never twice. Native apps hold UI, operating system ports and their adapters.
 - The domain has no I/O, no clock and no framework types. Pass time in.

@@ -10,7 +10,7 @@ No tienes que creernos. Esta página dice cómo protege Kaleido tus claves y có
 
 ## Compruébalo
 
-- Lee el código: "crates/kaleido-brain" contiene todas las conexiones con un modelo, y "KeychainStore.swift" todo el uso del Llavero.
+- Lee el código: "crates/adapters/kaleido-brain" contiene todas las conexiones con un modelo, y "KeychainStore.swift" todo el uso del Llavero.
 - Abre Acceso a Llaveros y busca "Kaleido" para ver o borrar tus claves.
 - Usa un monitor de red. Con las respuestas apagadas, Kaleido no contacta a ningún proveedor de modelos.
 

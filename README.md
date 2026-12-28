@@ -21,21 +21,23 @@ Download the early preview for [Apple silicon](https://github.com/Hey-Kaleido/ka
 
 ## Layout
 
+The root is a [Cargo virtual workspace](https://doc.rust-lang.org/cargo/reference/workspaces.html). Core business rules live in `crates/core`, provider adapters in `crates/adapters`, and the Swift bridge in `crates/entrypoints`. Native applications are in `apps`. Each package keeps its own source, tests and manifest, while internal dependencies are defined once in the root.
+
 | Path | What it is |
 | --- | --- |
-| `crates/kaleido-domain` | Pure rules: commands in every language of `locale/`, agenda, media, agents, timer, awake sessions, weekly journal, pill priority |
-| `crates/kaleido-application` | Use cases and ports |
-| `crates/kaleido-agents` | Local bridge with the hooks of Claude Code, Codex, Cursor and Antigravity, and a plugin for OpenCode |
-| `crates/kaleido-brain` | Optional answers: the user's Claude Code, the Claude API or any compatible server |
-| `crates/kaleido-discord` | Your Discord call, through the Discord app on the same computer |
-| `crates/kaleido-lyrics` | Optional lyrics from LRCLIB |
-| `crates/kaleido-weather` | Optional weather from MET Norway |
-| `crates/kaleido-music` | Titles and covers of public Spotify links |
-| `crates/kaleido-studio` | OBS on the same computer: record, go live and their state |
-| `crates/kaleido-chat` | The chat of a Twitch channel, to read without an account |
-| `crates/kaleido-voice` | The optional natural voice, on the computer |
-| `crates/kaleido-updates` | New versions, from the public releases |
-| `crates/kaleido-ffi` | UniFFI bridge for the native apps |
+| `crates/core/kaleido-domain` | Pure rules: commands in every language of `locale/`, agenda, media, agents, timer, awake sessions, weekly journal, pill priority |
+| `crates/core/kaleido-application` | Use cases and ports |
+| `crates/adapters/kaleido-agents` | Local bridge with the hooks of Claude Code, Codex, Cursor and Antigravity, and a plugin for OpenCode |
+| `crates/adapters/kaleido-brain` | Optional answers: the user's Claude Code, the Claude API or any compatible server |
+| `crates/adapters/kaleido-discord` | Your Discord call, through the Discord app on the same computer |
+| `crates/adapters/kaleido-lyrics` | Optional lyrics from LRCLIB |
+| `crates/adapters/kaleido-weather` | Optional weather from MET Norway |
+| `crates/adapters/kaleido-music` | Titles and covers of public Spotify links |
+| `crates/adapters/kaleido-studio` | OBS on the same computer: record, go live and their state |
+| `crates/adapters/kaleido-chat` | The chat of a Twitch channel, to read without an account |
+| `crates/adapters/kaleido-voice` | The optional natural voice, on the computer |
+| `crates/adapters/kaleido-updates` | New versions, from the public releases |
+| `crates/entrypoints/kaleido-ffi` | UniFFI bridge for the native apps |
 | `apps/macos` | SwiftUI app (macOS 26+, Apple silicon and Intel) |
 | `apps/desktop` | Rust and Slint app for Windows and Linux, in progress |
 | `design/tokens.json` | Shared colors, sizes and motion |

@@ -69,7 +69,8 @@ final class SpeechModel {
 
     /// Says the short version of an answer to a spoken question, or all of it when the user asked to hear it whole.
     func answer(_ text: String, askedByVoice: Bool, isWhole: Bool = false) async {
-        await say(core.spoken(text: text, askedByVoice: askedByVoice, askedAloud: isWhole, isMuted: output.isMuted)) { _ in }
+        let language = output.language(of: text)
+        await say(core.spoken(text: text, askedByVoice: askedByVoice, askedAloud: isWhole, isMuted: output.isMuted), language: language) { _ in }
     }
 
     /// Counts out loud in the language of the request. Returns false when the rules ask for silence.

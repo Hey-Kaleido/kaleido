@@ -13,6 +13,8 @@ final class ChatModel {
     @ObservationIgnored private let read: Reader
     @ObservationIgnored private let connection = Connection(pause: 15)
     @ObservationIgnored private var chat: AnyObject?
+    /// Brings the island into view when the chat opens.
+    @ObservationIgnored var onOpen: () -> Void = {}
     /// Last messages, oldest first.
     private(set) var messages: [ChatMessage] = []
     /// Whether the chat is on screen. A stream opens it and closes it again.
@@ -36,7 +38,8 @@ final class ChatModel {
         if name != channel {
             presence.settings.chatChannel = name
             leave()
-            if name.isEmpty { _ = show(false) }
+            sync()
+            connect()
         }
         return true
     }
@@ -67,7 +70,7 @@ final class ChatModel {
         let next = core.isChatOpen()
         guard next != isOpen else { return }
         isOpen = next
-        if !next { leave() }
+        if next { onOpen() } else { leave() }
     }
 
     private func connect() {

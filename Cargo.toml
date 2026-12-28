@@ -1,6 +1,25 @@
 [workspace]
 resolver = "3"
-members = ["apps/desktop","crates/kaleido-agents","crates/kaleido-application", "crates/kaleido-brain", "crates/kaleido-chat", "crates/kaleido-discord","crates/kaleido-domain", "crates/kaleido-ffi", "crates/kaleido-lyrics", "crates/kaleido-music", "crates/kaleido-studio", "crates/kaleido-updates", "crates/kaleido-voice", "crates/kaleido-weather"]
+members = [
+    "apps/desktop",
+    "crates/core/*",
+    "crates/adapters/*",
+    "crates/entrypoints/*",
+]
+
+[workspace.dependencies]
+kaleido-agents = { version = "0.1.0", path = "crates/adapters/kaleido-agents" }
+kaleido-application = { version = "0.1.0", path = "crates/core/kaleido-application" }
+kaleido-brain = { version = "0.1.0", path = "crates/adapters/kaleido-brain" }
+kaleido-chat = { version = "0.1.0", path = "crates/adapters/kaleido-chat" }
+kaleido-discord = { version = "0.1.0", path = "crates/adapters/kaleido-discord" }
+kaleido-domain = { version = "0.1.0", path = "crates/core/kaleido-domain" }
+kaleido-lyrics = { version = "0.1.0", path = "crates/adapters/kaleido-lyrics" }
+kaleido-music = { version = "0.1.0", path = "crates/adapters/kaleido-music" }
+kaleido-studio = { version = "0.1.0", path = "crates/adapters/kaleido-studio" }
+kaleido-updates = { version = "0.1.0", path = "crates/adapters/kaleido-updates" }
+kaleido-voice = { version = "0.1.0", path = "crates/adapters/kaleido-voice" }
+kaleido-weather = { version = "0.1.0", path = "crates/adapters/kaleido-weather" }
 
 [workspace.lints.rust]
 missing_docs = "deny"

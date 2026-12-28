@@ -122,3 +122,7 @@ por qué se calienta tanto la máquina => system.load/answer
 cuánto disco me queda => system.storage
 quién inventó el teléfono => answer
 abre Spotify y ponme algo de Shakira => system.openApp + playMusic
+activa el widget de Twitch => showChat
+quiero ver el chat del directo sin OBS => showChat
+oculta el chat de Twitch => showChat
+show my Twitch chat => showChat

@@ -2,21 +2,26 @@
 
 Read this first in a new session, then `AGENTS.md`. Keep it short: replace what is no longer true instead of adding to it.
 
-Last updated: 2026-12-27.
+Last updated: 2026-12-28.
 
 ## Now
 
-- macOS is at 0.4.0. Its packages for Windows and Linux are built by the owner on another computer: see Packages in [desktop-port.md](desktop-port.md).
+- macOS 0.4.0 is published; 0.4.1 is being prepared. Its packages for Windows and Linux are built by the owner on another computer: see Packages in [desktop-port.md](desktop-port.md).
 - **The next job is one app in Rust with Slint for Windows and Linux**, in `apps/desktop`. macOS stays in Swift. The steps are in [desktop-port.md](desktop-port.md).
 - `apps/desktop` has every view of macOS except the wallpaper, the mirror, the widgets and the calendar: ask, day, music, lyrics, mixer, computer, agents, notices, strips, settings and welcome. Pictures: `cargo run -p kaleido-desktop -- --snapshots <folder>`.
 - Its adapters for Windows and Linux (player, sound, apps, clipboard, secrets, switches, voice, towns) are written and pass clippy for both targets from a Mac. **Nobody has run them.** Linux was checked with stand-ins for the C libraries, so it has not been linked either.
 - Its voice needs a download: it does not use the voices of the system. Without speech to text, its switch says every answer out loud, not only those asked by voice.
 - Still different from macOS: the mark does not travel from the closed island to the open one, and the last line of the lyrics does not fade.
-- Kaleido knows who it is, who made it and the user's name: `crates/kaleido-domain/src/soul`. Only a model on this computer reads the name; a remote one writes `{name}` and Kaleido fills it in. Copied text is fenced, and while a model remembers it, whatever it proposes waits for a yes.
+- Kaleido knows who it is, who made it and the user's name: `crates/core/kaleido-domain/src/soul`. Only a model on this computer reads the name; a remote one writes `{name}` and Kaleido fills it in. Copied text is fenced, and while a model remembers it, whatever it proposes waits for a yes.
 - `desktop.yml` packs Windows and Linux on GitHub, only by hand. It has never finished a run.
 - After touching `soul/`, take its exam and read the answers: `KALEIDO_EXAM=1 swift test --package-path apps/macos --filter soulExam`. The model of Apple sometimes refuses to answer.
 - The user chooses the voice: Supertonic 3 everywhere, and Qwen3-TTS or VoxCPM2 on Macs with Apple silicon, through `apps/macos/VoiceEngine`. Measured on an M4: Qwen3-TTS makes 8 s of sound in 6 s, VoxCPM2 takes longer than what it says. Nobody has judged by ear how they sound. Supertonic 2 stays only for who has it.
 - The commands that connect each agent are written for Windows too, and tested as text. Nobody has run them on Windows.
+
+- The Rust workspace separates core, external adapters and entry points; see the layout in the README. The web workspace separates apps from shared packages.
+- Twitch has its own show and hide tools and a Connect button. Saving a channel opens its chat immediately, including without OBS. The Apple reasoning exam understood all four Twitch requests, and a real public Twitch channel accepted the anonymous connection.
+- Supertonic and Qwen no longer receive written laughter in Spanish. Qwen gets a performance instruction, and Supertonic uses native reactions only in languages with training support. A listening test of the large voices is still needed.
+- Discord and OBS reuse saved credentials when Connect is pressed. Telegram and Matrix are candidates for messaging, while WhatsApp Business requires cloud infrastructure. See [integrations.md](integrations.md).
 
 ## Never run on Windows
 

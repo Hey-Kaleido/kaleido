@@ -153,6 +153,7 @@ final class AppModel {
 
     private func connect() {
         assistant.onShow = { [weak self] in self?.show($0) }
+        chat.onOpen = { [weak self] in self?.onAttention() }
         // A finished recording waits on the island, ready to be dragged somewhere.
         recording.onFile = { [weak self] file in
             self?.shelf.add([file])

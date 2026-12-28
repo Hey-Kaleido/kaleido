@@ -43,7 +43,7 @@ final class CallModel {
     func connect(asking: Bool) async {
         guard let attempt = connection.begin() else { return }
         do {
-            let permit = asking ? nil : try secrets.read(Self.secret)
+            let permit = try secrets.read(Self.secret)
             guard asking || permit != nil else { return connection.failed(attempt) }
             let made = try await connectDiscord(appId: appID, permit: permit, listener: Relay(model: self, attempt: attempt))
             if connection.opened(attempt) { discord = made }

@@ -8,5 +8,9 @@ trap 'rm -rf "$STAGE"' EXIT
 ditto "$APP" "$STAGE/Kaleido.app"
 ln -s /Applications "$STAGE/Applications"
 hdiutil create -quiet -ov -volname Kaleido -fs HFS+ -format UDZO -srcfolder "$STAGE" "$OUT"
+if [[ -n "${SIGN_IDENTITY:-}" ]]; then
+  codesign --force --sign "$SIGN_IDENTITY" "$OUT"
+  codesign --verify --strict "$OUT"
+fi
 hdiutil verify -quiet "$OUT"
 echo "Built $OUT"

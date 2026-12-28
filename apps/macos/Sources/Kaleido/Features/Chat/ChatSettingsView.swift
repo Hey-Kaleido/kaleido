@@ -6,7 +6,6 @@ struct ChatSettingsView: View {
     let model: ChatModel
     @State private var text: String
     @State private var isWrong = false
-    @FocusState private var isWriting: Bool
 
     /// Starts from the channel in use.
     init(model: ChatModel) {
@@ -16,8 +15,21 @@ struct ChatSettingsView: View {
 
     var body: some View {
         Section {
-            TextField("Your channel", text: $text, prompt: Text("Name or link")).focused($isWriting).onSubmit(save)
-                .onChange(of: isWriting) { if !isWriting { save() } }
+            TextField("Your channel", text: $text, prompt: Text("Name or link")).onSubmit(connect)
+            LabeledContent {
+                if model.isOpen && text == model.channel {
+                    Button("Disconnect", role: .destructive) { _ = model.show(false) }
+                } else {
+                    Button("Connect", action: connect).disabled(text.trimmingCharacters(in: .whitespaces).isEmpty)
+                }
+            } label: {
+                switch model.link {
+                case .off: Text(verbatim: "Twitch")
+                case .connecting: ProgressView().controlSize(.small)
+                case .on: Label("Connected", systemImage: "checkmark.circle.fill").foregroundStyle(Palette.mint)
+                case .failed(let reason): Text(verbatim: reason).foregroundStyle(Palette.ember)
+                }
+            }
             if isWrong { Text("That is not a Twitch channel.").foregroundStyle(Palette.ember) }
         } footer: {
             Text(
@@ -26,8 +38,11 @@ struct ChatSettingsView: View {
         }
     }
 
-    private func save() {
+    private func connect() {
         isWrong = !model.use(channel: text)
-        if !isWrong { text = model.channel }
+        if !isWrong {
+            text = model.channel
+            _ = model.show(true)
+        }
     }
 }

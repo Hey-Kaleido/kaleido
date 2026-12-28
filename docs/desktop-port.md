@@ -68,7 +68,7 @@ Swift files are under `apps/macos/Sources/Kaleido/`, adapters under `apps/macos/
 | Music, lyrics and library | `Features/Music`, `SystemMusicPlayer`, `MusicApps` | `12`, `49-lyrics` | `GlobalSystemMediaTransportControlsSessionManager`, which also gives the cover |
 | Mixer | `Features/Mixer`, `SystemSoundMixer` | `49-mixer` | `IAudioSessionManager2`, `ISimpleAudioVolume` |
 | Quick controls | `Features/Controls`, `MacControls`, `MacTools` | `13` | `IAudioEndpointVolume`, `Windows.Devices.Radios` |
-| Agents | `Features/Agents`, `AgentLink`, `crates/kaleido-agents` | `14`, `34` | Named pipe and the command of each agent, done. Try each one by hand: see below |
+| Agents | `Features/Agents`, `AgentLink`, `crates/adapters/kaleido-agents` | `14`, `34` | Named pipe and the command of each agent, done. Try each one by hand: see below |
 | Shelf, clips, downloads | `Features/Shelf`, `Clips`, `Downloads` | `43-clips`, `49-call-and-shelf`, `49-downloads` | OLE drag and drop, clipboard listener |
 | Discord, OBS, Twitch, weather | `Features/Calls`, `Recording`, `Chat`, `Weather` | `43-weather`, `49-*` | Same crates |
 | Recording, text on screen, mirror | `Features/Recording`, `Mirror`, `ScreenReader` | `49-on-air` | `Windows.Graphics.Capture`, `Windows.Media.Ocr`, `MediaCapture` |

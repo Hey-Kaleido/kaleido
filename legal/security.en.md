@@ -10,7 +10,7 @@ You do not have to take our word for it. This page says how Kaleido protects you
 
 ## Check it yourself
 
-- Read the code: "crates/kaleido-brain" holds every connection to a model, and "KeychainStore.swift" holds every use of the Keychain.
+- Read the code: "crates/adapters/kaleido-brain" holds every connection to a model, and "KeychainStore.swift" holds every use of the Keychain.
 - Open Keychain Access and search for "Kaleido" to see or delete your keys.
 - Use a network monitor. With answers off, Kaleido contacts no model provider.
 

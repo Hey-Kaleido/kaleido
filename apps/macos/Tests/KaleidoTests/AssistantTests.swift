@@ -640,10 +640,11 @@ private func assistant(
     #expect(!chat.isOpen && chat.show(true) != nil)
     #expect(!chat.use(channel: "not a channel") && chat.use(channel: "https://twitch.tv/Someone"))
     chat.tick(isLive: false)
-    #expect(asked.isEmpty)
-    chat.tick(isLive: true)
+    #expect(chat.isOpen)
     for _ in 0..<100 where chat.messages.isEmpty { try await Task.sleep(for: .milliseconds(10)) }
     #expect(asked == ["someone"] && chat.messages == [line] && chat.link == .on)
+    _ = chat.show(false)
+    chat.tick(isLive: true)
     chat.tick(isLive: false)
     #expect(!chat.isOpen && chat.messages.isEmpty && chat.link == .off)
 }

@@ -1,0 +1,16 @@
+[package]
+name = "kaleido-application"
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-only"
+publish = false
+
+[dependencies]
+jiff = "1.1.1"
+kaleido-domain.workspace = true
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+tokio = { version = "1.55.0", features = ["macros", "rt"] }

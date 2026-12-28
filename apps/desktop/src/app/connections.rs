@@ -226,7 +226,7 @@ impl App {
         let (app_id, secrets) = (self.engine.borrow().settings().discord_app_id.clone(), self.system.secrets.clone());
         let relay = Arc::new(Relay(self.news.clone(), attempt));
         let work = async move {
-            let permit = if is_asking { None } else { tokio::task::spawn_blocking(move || secrets.read(DISCORD)).await.ok().flatten() };
+            let permit = tokio::task::spawn_blocking(move || secrets.read(DISCORD)).await.ok().flatten();
             if !is_asking && permit.is_none() {
                 return Err(CallError::NotAllowed);
             }
@@ -293,7 +293,8 @@ impl App {
     /// Saves the password of OBS and connects.
     pub(super) fn follow_obs(self: &Rc<Self>, port: Option<u16>, password: String) {
         let secrets = self.system.secrets.clone();
-        self.aside(move || if password.is_empty() { secrets.erase(OBS) } else { secrets.save(OBS, &password) }, move |app, result| {
+        let has_saved = self.engine.borrow().settings().follows_studio;
+        self.aside(move || if !password.is_empty() { secrets.save(OBS, &password) } else if has_saved { Ok(()) } else { secrets.erase(OBS) }, move |app, result| {
             if let Err(refusal) = result {
                 let problem = app.explain(&refusal);
                 let mut part = app.connections.borrow_mut();
@@ -366,12 +367,10 @@ impl App {
         let name = if text.trim().is_empty() { Some(String::new()) } else { chat_channel(text) };
         let Some(name) = name else { return false };
         if name != self.engine.borrow().settings().chat_channel {
-            let is_empty = name.is_empty();
             self.prefer(|settings| settings.chat_channel = name);
             self.leave_chat();
-            if is_empty {
-                self.engine.borrow_mut().show_chat(false);
-            }
+            self.connect_chat();
+            if self.engine.borrow().is_chat_open() { self.expand(false); }
         }
         self.refresh();
         true
@@ -384,6 +383,7 @@ impl App {
             self.connections.borrow_mut().twitch.link.retry();
         }
         self.connect_chat();
+        if on && is_done { self.expand(false); }
         self.refresh();
         (!is_done).then(|| self.words().say("Write your Twitch channel in Settings, Connections."))
     }

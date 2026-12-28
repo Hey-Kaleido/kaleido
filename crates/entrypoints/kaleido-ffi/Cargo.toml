@@ -1,0 +1,37 @@
+[package]
+name = "kaleido-ffi"
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-only"
+publish = false
+
+[dependencies]
+jiff = "1.1.1"
+serde_json = "1.0.157"
+kaleido-agents.workspace = true
+kaleido-application.workspace = true
+kaleido-domain.workspace = true
+thiserror = "2.0.24"
+uniffi = { version = "0.32.2", features = ["cli", "tokio"] }
+kaleido-brain.workspace = true
+kaleido-discord.workspace = true
+kaleido-lyrics.workspace = true
+kaleido-studio.workspace = true
+kaleido-chat.workspace = true
+kaleido-voice.workspace = true
+tokio = { version = "1.55.1", features = ["rt"] }
+kaleido-updates.workspace = true
+kaleido-music.workspace = true
+async-trait = "0.1.95"
+kaleido-weather.workspace = true
+
+[lib]
+name = "kaleido_core"
+crate-type = ["staticlib", "cdylib", "lib"]
+
+[[bin]]
+name = "uniffi-bindgen"
+path = "src/bin/uniffi-bindgen.rs"
+
+[lints]
+workspace = true

@@ -92,6 +92,9 @@ export global SettingsState {
     in-out property <string> channel;
     in property <string> kept-channel;
     in property <bool> is-wrong-channel;
+    in property <bool> chat-open;
+    in property <Link> twitch;
+    in property <string> twitch-problem;
     in-out property <string> town;
     in property <string> kept-town;
     in property <[string]> towns;
@@ -137,6 +140,7 @@ export global SettingsState {
     callback obs-connected();
     callback obs-left();
     callback channel-saved();
+    callback channel-disconnected();
     callback town-searched();
     callback town-picked(int);
     callback town-removed();
@@ -490,7 +494,11 @@ component Twitch inherits VerticalLayout {
             placeholder: @tr("Name or link");
             value <=> SettingsState.channel;
             accepted => { SettingsState.channel-saved(); }
-            Pill { text: @tr("Save"); clicked => { SettingsState.channel-saved(); } }
+        }
+        FormRow {
+            LinkState { link: SettingsState.twitch; idle: "Twitch"; waiting: "Twitch…"; problem: SettingsState.twitch-problem; }
+            if SettingsState.chat-open && SettingsState.channel == SettingsState.kept-channel: Pill { text: @tr("Disconnect"); clicked => { SettingsState.channel-disconnected(); } }
+            if !SettingsState.chat-open || SettingsState.channel != SettingsState.kept-channel: Pill { text: @tr("Connect"); enabled: SettingsState.channel != ""; clicked => { SettingsState.channel-saved(); } }
         }
         if SettingsState.is-wrong-channel: FormRow { Problem { text: @tr("That is not a Twitch channel."); } }
     }

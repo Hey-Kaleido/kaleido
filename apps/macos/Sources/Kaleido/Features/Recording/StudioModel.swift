@@ -39,7 +39,13 @@ final class StudioModel {
 
     /// Connects with a new password and remembers it.
     func connect(password: String) async {
-        do { if password.isEmpty { try secrets.delete(Self.secret) } else { try secrets.save(password, for: Self.secret) } } catch {
+        do {
+            if !password.isEmpty {
+                try secrets.save(password, for: Self.secret)
+            } else if !presence.settings.followsStudio {
+                try secrets.delete(Self.secret)
+            }
+        } catch {
             connection.refuse(error.localizedDescription)
             return
         }
