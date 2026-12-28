@@ -65,9 +65,9 @@ private struct ControlButton: View {
     var body: some View {
         Button(action: action) {
             VStack(spacing: 5) {
-                Image(systemName: symbol).font(.system(size: 16, weight: .semibold)).foregroundStyle(isOn == true ? .black : .white)
+                Image(systemName: symbol).font(.system(size: 16, weight: .semibold)).foregroundStyle(.white)
                     .contentTransition(.symbolEffect(.replace)).frame(width: 42, height: 42)
-                    .background(isOn == true ? AnyShapeStyle(Palette.sky) : AnyShapeStyle(.white.opacity(0.12)), in: .circle)
+                    .background(isOn == true ? AnyShapeStyle(.blue) : AnyShapeStyle(.white.opacity(0.12)), in: .circle)
                 Text(title).font(.caption).foregroundStyle(.secondary).lineLimit(1)
             }
             .frame(maxWidth: .infinity)
