@@ -205,6 +205,26 @@ private final class FakeControls: SystemControls {
     func set(volume: Double) { state.volume = volume }
 }
 
+/// Knows some towns and one forecast, and counts the questions.
+private final class FakeWeather: TownFinder, @unchecked Sendable {
+    var known: [Town] = []
+    var town: Town?
+    var isWorking = true
+    private(set) var questions = 0
+    func towns(named name: String) async throws -> [Town] { known }
+    @MainActor func model(_ presence: PresenceModel) -> WeatherModel {
+        presence.settings.town = town
+        return WeatherModel(presence: presence, finder: self) { [self] _, _ in
+            questions += 1
+            let steps = (0..<30).map { hour in
+                WeatherStep(
+                    at: Date.now.addingTimeInterval(Double(hour) * 3600 - 60).timestamp, sky: hour == 3 ? .rain : .clear, isNight: false, celsius: 20)
+            }
+            return .sample(steps: isWorking ? steps : [])
+        }
+    }
+}
+
 private final class MemorySecrets: SecretStore, @unchecked Sendable {
     var items: [String: String] = [:]
     func contains(_ name: String) -> Bool { items[name] != nil }
@@ -218,7 +238,8 @@ private func assistant(_ agenda: MemoryAgenda, hearing words: [String] = []) -> 
 private func assistant(
     _ agenda: MemoryAgenda, voice: ScriptedVoice, tools: FakeTools = FakeTools(), speech output: QuietVoice? = nil,
     recorder: FakeRecorder = FakeRecorder(), mixer: FakeMixer = FakeMixer(), library: FakeLibrary = FakeLibrary(), saved: [SavedMusic] = [],
-    browser: FakeBrowser = FakeBrowser(), reasoner: FakeReasoner = FakeReasoner(), player: SilentPlayer = SilentPlayer()
+    browser: FakeBrowser = FakeBrowser(), weather: FakeWeather = FakeWeather(), reasoner: FakeReasoner = FakeReasoner(),
+    player: SilentPlayer = SilentPlayer()
 )
     -> AssistantModel
 {
@@ -236,7 +257,37 @@ private func assistant(
         speech: SpeechModel(core: core, presence: presence, music: music, output: output ?? QuietVoice(), library: output ?? QuietVoice()),
         calls: CallModel(core: core, presence: presence, secrets: MemorySecrets()), recording: RecordingModel(recorder: recorder),
         studio: StudioModel(presence: presence, secrets: MemorySecrets()), mixer: MixerModel(mixer: mixer),
-        desktop: DesktopModel(presence: presence, tools: tools), chat: ChatModel(core: core, presence: presence) { _, _ in NSObject() })
+        desktop: DesktopModel(presence: presence, tools: tools), chat: ChatModel(core: core, presence: presence) { _, _ in NSObject() },
+        weather: weather.model(presence))
+}
+
+@Test func theWeatherIsToldOnlyForTheChosenTown() async {
+    let without = FakeWeather(), model = assistant(MemoryAgenda(), voice: ScriptedVoice([]), weather: without)
+    model.input = "qué clima hace"
+    await model.submit()
+    #expect(model.feedback?.isProblem == true && without.questions == 0 && !model.showsWeather)
+
+    let weather = FakeWeather()
+    weather.town = Town(name: "Nowhere", latitude: 0, longitude: 0)
+    let other = assistant(MemoryAgenda(), voice: ScriptedVoice([]), weather: weather)
+    for _ in 0..<2 {
+        other.input = "qué clima hace"
+        await other.submit()
+        #expect(other.showsWeather && other.feedback?.text.contains("Nowhere") == true)
+    }
+    #expect(weather.questions == 1)
+}
+
+@Test func aTownIsChosenWhenSeveralShareItsName() async {
+    let fake = FakeWeather(), presence = PresenceModel(core: KaleidoCore(host: QuietHost())), model = fake.model(presence)
+    await model.find("nowhere")
+    #expect(model.search == .missing)
+    fake.known = [Town(name: "A", latitude: 1, longitude: 1), Town(name: "B", latitude: 2, longitude: 2)]
+    await model.find("nowhere")
+    #expect(model.search == .found(fake.known) && model.town == nil)
+    fake.known.removeLast()
+    await model.find("nowhere")
+    #expect(model.town?.name == "A" && fake.questions == 0)
 }
 
 @Test func nothingIsWrittenBeforeConfirming() async {

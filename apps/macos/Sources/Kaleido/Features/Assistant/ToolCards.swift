@@ -113,6 +113,7 @@ struct Ability {
             case .createReminder: "checklist"
             case .createEvent, .showDay: "calendar"
             case .startTimer, .stopTimer: "timer"
+            case .showWeather: "cloud.sun"
             case .startAwake, .stopAwake: "sun.max"
             case .playMusic: "shuffle"
             case .browser: "safari"
@@ -151,6 +152,7 @@ struct Ability {
         Ability(
             symbol: "note.text", color: Palette.sun, name: String(localized: "Notes"),
             example: String(localized: "Note ideas for the new logo")),
+        Ability(symbol: "cloud.sun", color: Palette.sky, name: String(localized: "Weather"), example: String(localized: "Will it rain tomorrow?")),
         Ability(symbol: "macwindow", color: Palette.sky, name: String(localized: "Open and close apps"), example: String(localized: "Open Calendar")),
         Ability(
             symbol: "magnifyingglass", color: Palette.sky, name: String(localized: "Search the web, YouTube or Maps"),

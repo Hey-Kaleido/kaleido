@@ -314,6 +314,12 @@ public protocol WebBrowser: Sendable {
     func run(_ action: BrowserAction, in browser: Browser?) async throws -> ToolOutcome
 }
 
+/// Finds places by name.
+public protocol TownFinder: Sendable {
+    /// Towns that match, the best first; empty when there is none. Sends only the name.
+    func towns(named name: String) async throws -> [Town]
+}
+
 /// Thinks requests over with a model of this Mac. Never uses the network.
 public protocol Reasoner: LocalModel {
     /// Whether this Mac has a model that can answer now.

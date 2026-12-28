@@ -38,6 +38,8 @@ final class AppModel {
     let controls: ControlsModel
     /// Widgets and wallpaper.
     let desktop: DesktopModel
+    /// Weather of the user's town.
+    let weather: WeatherModel
     /// Chat of the user's stream.
     let chat: ChatModel
     /// What the browser is downloading.
@@ -92,6 +94,7 @@ final class AppModel {
         mixer = MixerModel(mixer: adapters.mixer)
         controls = ControlsModel(controls: adapters.controls, tools: adapters.tools)
         desktop = DesktopModel(presence: presence, tools: adapters.tools)
+        weather = WeatherModel(presence: presence, finder: adapters.towns, read: adapters.weather)
         chat = ChatModel(core: core, presence: presence, read: adapters.chat)
         downloads = DownloadsModel(core: core, presence: presence, source: adapters.downloads)
         updates = UpdatesModel(presence: presence, updater: adapters.updater)
@@ -100,7 +103,7 @@ final class AppModel {
             core: core, presence: presence, day: day, music: music, library: library, timer: timer, brain: brain, tools: adapters.tools,
             browser: adapters.browser, reasoner: adapters.reasoner,
             copied: { NSPasteboard.general.string(forType: .string) }, voice: adapters.voice, speech: speech,
-            calls: calls, recording: recording, studio: studio, mixer: mixer, desktop: desktop, chat: chat)
+            calls: calls, recording: recording, studio: studio, mixer: mixer, desktop: desktop, chat: chat, weather: weather)
         connect()
         tasks = [
             Task { [weak self] in
@@ -192,6 +195,7 @@ final class AppModel {
             island.show(.music)
         case .showControls: island.show(.mac)
         case .showDesktop: island.requestedSettings = .appearance
+        case .showWeather: island.requestedSettings = .connections
         default: break
         }
     }
@@ -247,6 +251,7 @@ final class AppModel {
         mixer.tick()
         controls.tick()
         desktop.tick()
+        weather.tick()
         onTick()
         lyrics.follow(music.media)
         core.setOnAir(onAir: recording.startedAt != nil || studio.state.isRecording || studio.state.isLive)

@@ -41,6 +41,7 @@ final class AssistantModel {
     @ObservationIgnored private let mixer: MixerModel
     @ObservationIgnored private let desktop: DesktopModel
     @ObservationIgnored private let chat: ChatModel
+    @ObservationIgnored private let weather: WeatherModel
     @ObservationIgnored private var discardsSpeech = false
 
     /// Connects the features the assistant can act on.
@@ -48,7 +49,7 @@ final class AssistantModel {
         core: KaleidoCore, presence: PresenceModel, day: DayModel, music: MusicModel, library: LibraryModel, timer: TimerModel, brain: BrainModel,
         tools: any SystemTools, browser: any WebBrowser, reasoner: any Reasoner,
         copied: @escaping () -> String?, voice: any VoiceInput, speech: SpeechModel, calls: CallModel, recording: RecordingModel, studio: StudioModel,
-        mixer: MixerModel, desktop: DesktopModel, chat: ChatModel
+        mixer: MixerModel, desktop: DesktopModel, chat: ChatModel, weather: WeatherModel
     ) {
         self.core = core
         view = core.assistant()
@@ -70,6 +71,7 @@ final class AssistantModel {
         self.mixer = mixer
         self.desktop = desktop
         self.chat = chat
+        self.weather = weather
     }
 
     /// Request waiting for a yes.
@@ -84,6 +86,8 @@ final class AssistantModel {
     var choices: [AppChoice] { view.choices.map { AppChoice(name: $0.name, url: URL(filePath: $0.path)) } }
     /// True while the texts copied lately are on screen.
     var showsClips: Bool { view.showsClips }
+    /// Whether to show the weather.
+    var showsWeather: Bool { view.showsWeather }
     /// True while the list of abilities is on screen.
     var showsHelp: Bool { view.showsHelp }
     /// A request that no command covers and no model can answer yet.
@@ -330,6 +334,15 @@ final class AssistantModel {
             await day.reload()
             onShow(command)
             return .dayShown
+        case .showWeather:
+            guard weather.town != nil else {
+                onShow(command)
+                return .problem(text: String(localized: "Tell me your town first, in Settings."))
+            }
+            guard let text = await weather.tell() else {
+                return .problem(text: String(localized: "The weather did not arrive. Try again in a while."))
+            }
+            return .told(text: text)
         case .system(.recordScreen(let on)): return await record(on)
         case .system(let tool): return try await use(tool)
         default:

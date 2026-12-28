@@ -34,7 +34,7 @@ enum SettingsPage: String, CaseIterable {
 
 /// A screen inside an area, reached from one of its rows.
 private enum SettingsDetail: Hashable {
-    case discord, obs, twitch
+    case discord, obs, twitch, weather
     case document(LegalDocument)
 
     var title: Text {
@@ -42,6 +42,7 @@ private enum SettingsDetail: Hashable {
         case .discord: Text(verbatim: "Discord")
         case .obs: Text(verbatim: "OBS")
         case .twitch: Text(verbatim: "Twitch")
+        case .weather: Text("Weather")
         case .document(let document): Text(document.title)
         }
     }
@@ -126,6 +127,7 @@ struct SettingsView: View {
         case .discord: Form { CallSettingsView(model: model.calls) }
         case .obs: Form { StudioSettingsView(model: model.studio) }
         case .twitch: Form { ChatSettingsView(model: model.chat) }
+        case .weather: Form { WeatherSettingsView(model: model.weather) }
         case .document(let document): LegalView(document: document)
         case nil: area
         }
@@ -326,6 +328,9 @@ private struct ConnectionSettings: View {
                     symbol: "bubble.left.and.bubble.right", title: Text(verbatim: "Twitch"),
                     value: model.chat.channel.isEmpty ? Text("Set Up") : Text(verbatim: model.chat.channel)
                 ) { open(.twitch) }
+                SettingsRow(
+                    symbol: "cloud.sun", title: Text("Weather"), value: model.weather.town.map { Text(verbatim: $0.name) } ?? Text("Set Up")
+                ) { open(.weather) }
             }
         }
     }

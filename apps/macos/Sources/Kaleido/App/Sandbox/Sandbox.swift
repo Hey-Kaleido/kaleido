@@ -27,7 +27,8 @@
                 storage: storage(), agenda: SampleAgenda(), player: player, artwork: SampleArtwork(), library: SampleLibrary(), voice: SampleVoice(),
                 speech: speech,
                 voiceLibrary: speech, controls: SampleControls(), tools: MacTools(), browser: SampleBrowser(), reasoner: AppleReasoner(),
-                clipboard: SampleClipboard(), recorder: SampleRecorder(), lyrics: { _ in sampleLyrics },
+                clipboard: SampleClipboard(), recorder: SampleRecorder(), lyrics: { _ in sampleLyrics }, towns: SampleTowns(),
+                weather: { _, _ in sampleWeather },
                 mixer: SampleMixer(), chat: { SampleChat(listener: $1) }, downloads: downloads, updater: SampleUpdater(), secrets: SampleSecrets())
         }
 
@@ -43,12 +44,25 @@
             return Lyrics(lines: lines.map { LyricLine(at: $0.0, text: $0.1) }, isTimed: true)
         }
 
+        /// An invented afternoon that ends in rain.
+        nonisolated private static var sampleWeather: WeatherNews {
+            let skies: [Sky] = [.partlyCloudy, .clear, .partlyCloudy, .cloudy, .lightRain, .rain, .cloudy]
+            let start = Date(timeIntervalSince1970: (Date.now.timeIntervalSince1970 / 3600).rounded(.down) * 3600)
+            return .sample(
+                steps: (0..<48).map { hour in
+                    WeatherStep(
+                        at: start.addingTimeInterval(Double(hour) * 3600).timestamp, sky: skies[hour % skies.count],
+                        isNight: (11...21).contains(hour),
+                        celsius: 21 + 6 * sin(Double(hour) / 24 * 2 * .pi))
+                })
+        }
+
         private static func storage() -> UserDefaults {
             let suite = "com.heykaleido.snapshots"
             guard let samples = UserDefaults(suiteName: suite) else { return .standard }
             samples.removePersistentDomain(forName: suite)
             samples.set(
-                #"{"name":"\#(say("Sofia", "Sofía"))","sounds":false,"daily_brief":false,"awake_shortcut":false,"microphone_shortcut":false,"keeps_clips":true,"shows_lyrics":true,"chat_channel":"marea_norte"}"#,
+                #"{"name":"\#(say("Sofia", "Sofía"))","sounds":false,"daily_brief":false,"awake_shortcut":false,"microphone_shortcut":false,"keeps_clips":true,"shows_lyrics":true,"chat_channel":"marea_norte","town":{"name":"\#(say("Porto Claro", "Puerto Claro"))","latitude":0,"longitude":0}}"#,
                 forKey: "settings.v1")
             samples.set(journal, forKey: "journal.v1")
             return samples
@@ -136,6 +150,11 @@
             renderer.scale = 4
             return renderer.nsImage?.tiffRepresentation
         }
+    }
+
+    /// Knows one invented town.
+    struct SampleTowns: TownFinder {
+        func towns(named name: String) async throws -> [Town] { [Town(name: name, latitude: 0, longitude: 0)] }
     }
 
     /// Touches no real tab.

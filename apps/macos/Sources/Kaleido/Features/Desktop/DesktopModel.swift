@@ -90,6 +90,7 @@ extension WidgetKind {
         case .focus: "Focus timer"
         case .load: "Processor and memory"
         case .week: "Your week"
+        case .weather: "Weather"
         }
     }
 }

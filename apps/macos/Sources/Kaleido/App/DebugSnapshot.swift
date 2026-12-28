@@ -104,6 +104,7 @@
             await shoot("40-unanswered")
             for (name, request) in [
                 ("41-help", "ayuda"), ("42-files", "busca el archivo README"), ("43-calculator", "cuánto es 15% de 340"), ("43-clips", "qué copié"),
+                ("43-weather", "qué clima hace"),
             ] {
                 assistant.cancel()
                 assistant.input = request
@@ -212,6 +213,15 @@
             for kind in allWidgets() { model.desktop.set(kind, on: false) }
             model.desktop.wallpaper = .system
             desktop.sync()
+            let town = model.weather.town
+            for (name, next) in [("chosen", town), ("empty", nil)] {
+                model.weather.town = next
+                let window = offstage(Form { WeatherSettingsView(model: model.weather) }.formStyle(.grouped), width: 480, height: 260)
+                try? await Task.sleep(for: .seconds(1))
+                if let view = window.contentView { save(view, folder, "40-weather-\(name)") }
+                window.close()
+            }
+            model.weather.town = town
         }
 
         /// Opens the real settings window and visits each page.

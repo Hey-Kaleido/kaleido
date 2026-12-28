@@ -372,7 +372,8 @@ private struct ExpandedIsland: View {
         switch model.island.tab {
         case .assistant:
             AssistantView(
-                model: model.assistant, agents: model.agents, clips: model.clips, mood: model.mood, gaze: model.island.gaze, namespace: namespace)
+                model: model.assistant, agents: model.agents, clips: model.clips, weather: model.weather, mood: model.mood,
+                gaze: model.island.gaze, namespace: namespace)
         case .day:
             DayView(
                 model: model.day, timer: model.timer, week: model.week, name: model.presence.settings.name, kept: model.presence.settings.modules)

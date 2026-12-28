@@ -35,6 +35,10 @@ struct Adapters {
     let recorder: any ScreenRecorder
     /// Finds the words of what plays.
     let lyrics: LyricsModel.Search
+    /// Finds the town of the user.
+    let towns: any TownFinder
+    /// Asks for the weather.
+    let weather: WeatherModel.Read
     /// Volume of each app.
     let mixer: any SoundMixer
     /// Reads the chat of a stream.
@@ -57,7 +61,8 @@ struct Adapters {
             voice: LocalVoiceInput(),
             speech: speech,
             voiceLibrary: speech, controls: MacControls(), tools: MacTools(), browser: ScriptedBrowser(), reasoner: AppleReasoner(),
-            clipboard: PasteboardWatcher(), recorder: SystemScreenRecorder(), lyrics: findLyrics(media:), mixer: SystemSoundMixer(),
+            clipboard: PasteboardWatcher(), recorder: SystemScreenRecorder(), lyrics: findLyrics(media:), towns: MapTownFinder(),
+            weather: readWeather(town:stamp:), mixer: SystemSoundMixer(),
             chat: { try await readTwitchChat(channel: $0, listener: $1) }, downloads: PublishedDownloads(),
             updater: BundleUpdater(), secrets: KeychainStore())
     }

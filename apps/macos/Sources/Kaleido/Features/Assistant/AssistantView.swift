@@ -10,6 +10,8 @@ struct AssistantView: View {
     let agents: AgentsModel
     /// Texts copied lately.
     let clips: ClipsModel
+    /// Weather of the user's town.
+    let weather: WeatherModel
     /// Expression of the mark.
     let mood: MarkMood
     /// Where the mark leans.
@@ -37,6 +39,7 @@ struct AssistantView: View {
         .animation(Motion.content, value: model.files)
         .animation(Motion.content, value: model.showsHelp)
         .animation(Motion.content, value: model.showsClips)
+        .animation(Motion.content, value: model.showsWeather)
         .animation(Motion.content, value: model.choices)
         .animation(Motion.content, value: model.isSpeaking)
         .animation(Motion.content, value: model.input.isEmpty)
@@ -69,6 +72,8 @@ struct AssistantView: View {
                 HelpCard(choose: write).transition(.blurReplace)
             } else if model.showsClips {
                 ClipsCard(model: clips).transition(.blurReplace)
+            } else if model.showsWeather {
+                WeatherCard(model: weather).transition(.blurReplace)
             } else if !model.choices.isEmpty {
                 ChoicesCard(apps: model.choices) { app in Task { await model.choose(app) } }.transition(.blurReplace)
             } else if !model.files.isEmpty {
@@ -78,7 +83,8 @@ struct AssistantView: View {
             } else if model.input.isEmpty, model.feedback == nil {
                 suggestions.transition(.blurReplace)
             }
-            if let feedback = model.feedback {
+            // The card already says it.
+            if let feedback = model.feedback, !model.showsWeather || feedback.isProblem {
                 Label(feedback.text, systemImage: feedback.isProblem ? "questionmark.circle.fill" : "checkmark.circle.fill")
                     .font(.body)
                     .foregroundStyle(feedback.isProblem ? Palette.ember : Palette.mint)
