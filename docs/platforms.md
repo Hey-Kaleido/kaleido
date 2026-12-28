@@ -45,7 +45,7 @@ The core defines what it needs and each system provides it.
 | Installed apps, and the default one of each kind | Launch Services | Start menu shortcuts, packaged apps, default associations | Desktop entries, `xdg-mime` |
 | Calendar and reminders | EventKit | To decide | Evolution Data Server |
 | Speech to text, on the device | Speech framework | To decide | To decide |
-| Desktop widgets and wallpaper | Windows at the level of the desktop | Child windows of the desktop, to prove | Layer shell, background and bottom layers |
+| Desktop widgets and wallpaper | WidgetKit for widgets, a window at the level of the desktop for the wallpaper | Child windows of the desktop, to prove | Layer shell, background and bottom layers |
 | Wi-Fi switch | CoreWLAN | `Windows.Devices.Radios`, also for Bluetooth | NetworkManager |
 | Natural voice | `kaleido-voice` | The same crate, unchanged | The same crate, unchanged |
 | Thinking and answering without a key (`LocalModel`) | FoundationModels | Phi Silica, or a local server | A local server |

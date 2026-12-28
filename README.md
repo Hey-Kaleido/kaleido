@@ -6,10 +6,10 @@ All your little tools in one piece, at the top of your screen. Ask in English, S
 
 - **Ask** by voice or keyboard. Say what you want, not its exact name: "open the calendar". Events, reminders and notes wait for your yes.
 - **Your day**, your music, a focus timer and a mosaic of your week.
-- **What you need now**: spoken answers, a shelf for files, an optional clipboard history, lyrics and your Discord call. Built, not in a release yet.
-- **Your screen**: record it, copy its text or a QR code, pick a color, or run OBS with your Twitch chat in view. Also for the next release.
-- **Your sound**: a volume for each app, and where it plays. Also for the next release.
-- **Your desktop**: quick controls, widgets, the weather and a wallpaper that moves. Also for the next version.
+- **What you need now**: spoken answers, a shelf for files, an optional clipboard history, lyrics and your Discord call.
+- **Your screen**: record it, copy its text or a QR code, pick a color, or run OBS with your Twitch chat in view.
+- **Your sound**: a volume for each app, and where it plays.
+- **Your desktop**: quick controls, widgets, the weather and a wallpaper that moves.
 - **Your coding agents** report here: Claude Code, Codex, Cursor, Antigravity and OpenCode.
 - **No account, no servers, no analytics.** Keys stay in your Keychain.
 
