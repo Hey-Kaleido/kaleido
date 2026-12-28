@@ -45,7 +45,7 @@ The core defines what it needs and each system provides it.
 | Installed apps, and the default one of each kind | Launch Services | Start menu shortcuts, packaged apps, default associations | Desktop entries, `xdg-mime` |
 | Calendar and reminders | EventKit | To decide | Evolution Data Server |
 | Speech to text, on the device | Speech framework | To decide | To decide |
-| Desktop widgets and wallpaper | WidgetKit for widgets, a window at the level of the desktop for the wallpaper | Child windows of the desktop, to prove | Layer shell, background and bottom layers |
+| Desktop widgets and wallpaper | WidgetKit for widgets, a window at the level of the desktop for the wallpaper | A widget provider for the widgets of Windows; the wallpaper as a child window of the desktop, to prove | Layer shell, background and bottom layers |
 | Wi-Fi switch | CoreWLAN | `Windows.Devices.Radios`, also for Bluetooth | NetworkManager |
 | Natural voice | `kaleido-voice` | The same crate, unchanged | The same crate, unchanged |
 | Thinking and answering without a key (`LocalModel`) | FoundationModels | Phi Silica, or a local server | A local server |
@@ -75,9 +75,11 @@ These need a small prototype before anything is built on top.
 2. **Speech without a cloud.** Whatever is chosen must run on the device, understand the languages of `locale/languages`, and detect which one is spoken.
 3. **GNOME on Wayland.** Its compositor does not offer layer shell, so the surface may need a Shell extension.
 4. **Presence on Wayland.** Simulated input needs a portal and the user's consent. If it is not honest and simple, that piece stays out.
-5. **C# bindings.** The generator is a community project and has to support the UniFFI version this workspace uses.
+5. **C# bindings.** The generator is a community project, so this workspace stays on the UniFFI version it supports, 0.32. The generated code has not been compiled yet.
 
 ## Milestones
+
+The steps for Windows are in [windows-port.md](windows-port.md).
 
 1. **Portable core.** Every crate builds and passes its tests on the three systems. The agent bridge moves behind a transport with a Unix socket and a named pipe.
 2. **Windows, first light.** The closed and open surface, the shortcut, asking by keyboard and the built-in commands that need no permission.
@@ -85,6 +87,6 @@ These need a small prototype before anything is built on top.
 4. **Linux, first light.** The same as milestone 2, on one Wayland compositor with layer shell and on X11.
 5. **Linux, the pieces.** The same as milestone 3.
 
-Progress on milestone 1: every crate compiles and passes the lints for Windows, and the agent bridge has its named pipe. The tests of the Discord crate and of that pipe have not run on Windows yet. The commands written into each agent's configuration use the syntax of a Unix shell, so milestone 3 has to adapt them.
+Progress on milestone 1: every crate compiles and passes the lints for Windows, and the agent bridge has its named pipe. The tests of the Discord crate and of that pipe have not run on Windows yet. The commands written into each agent's configuration have a version for Windows that has not run there either.
 
 A milestone is done when its behavior matches macOS, its tests pass on that system and every language is complete.
