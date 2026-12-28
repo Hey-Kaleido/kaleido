@@ -30,7 +30,7 @@ final class CallModel {
     /// Identifier of the user's Discord application.
     var appID: String {
         get { presence.settings.discordAppId }
-        set { presence.settings.discordAppId = newValue.filter(\.isNumber) }
+        set { presence.settings.discordAppId = callAppId(text: newValue) }
     }
 
     /// Reconnects by itself once Discord opens. Call about once per second.
@@ -50,7 +50,8 @@ final class CallModel {
         } catch {
             guard connection.takes(attempt) else { return }
             if case CallFailure.NotAllowed = error { forgetPermit() }
-            connection.failed(attempt, !asking && Self.isPassing(error) ? nil : Self.explain(error))
+            if case CallFailure.NotNow = error { return connection.failed(attempt) }
+            connection.failed(attempt, Self.explain(error))
         }
     }
 
@@ -101,21 +102,13 @@ final class CallModel {
         isAllowed = secrets.contains(Self.secret)
     }
 
-    /// A closed Discord is normal; anything else needs the user.
-    private static func isPassing(_ error: any Error) -> Bool {
-        switch error as? CallFailure {
-        case .NotRunning, .Unreachable: true
-        default: false
-        }
-    }
-
     private static func explain(_ error: any Error) -> String {
         guard let failure = error as? CallFailure else { return error.localizedDescription }
         return switch failure {
         case .NotRunning: String(localized: "Open Discord first.")
         case .NotAllowed: String(localized: "Discord did not allow the connection.")
         case .UnknownApp: String(localized: "Discord does not know that application ID.")
-        case .Unreachable: String(localized: "Discord did not answer in time.")
+        case .Unreachable, .NotNow: String(localized: "Discord did not answer in time.")
         case .Failed(let detail): String(localized: "Discord answered: \(detail)")
         }
     }

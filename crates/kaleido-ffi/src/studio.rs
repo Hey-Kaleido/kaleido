@@ -1,6 +1,6 @@
 //! The studio app exposed to the native apps.
 use kaleido_application::{StudioError, StudioLink, StudioObserver};
-use kaleido_domain::{Studio, StudioAction};
+use kaleido_domain::{Recorder, Studio, StudioAction};
 use kaleido_studio::ObsLink;
 use std::sync::Arc;
 
@@ -71,4 +71,16 @@ impl ObsStudio {
 #[uniffi::export(async_runtime = "tokio")]
 pub async fn connect_obs(port: u16, password: Option<String>, listener: Arc<dyn StudioListener>) -> Result<Arc<ObsStudio>, StudioFailure> {
     Ok(Arc::new(ObsStudio(ObsLink::connect(port, password.as_deref(), Arc::new(Relay(listener))).await?)))
+}
+
+#[uniffi::remote(Enum)]
+pub enum Recorder {
+    Kaleido,
+    Studio,
+}
+
+/// Whose recording "stop recording" is about. None when nobody records.
+#[uniffi::export]
+pub fn recorder_to_stop(kaleido_records: bool, studio_records: bool) -> Option<Recorder> {
+    kaleido_domain::recorder_to_stop(kaleido_records, studio_records)
 }

@@ -30,7 +30,7 @@ struct SpeechSettingsView: View {
     }
 
     private func name(_ voice: VoiceChoice) -> Text {
-        voice.language.isEmpty ? Text("Natural \(voice.name)") : Text(verbatim: "\(voice.name) (\(voice.language))")
+        Text(verbatim: voice.language.isEmpty ? voice.name : "\(voice.name) (\(voice.language))")
     }
 
     private func row(_ pack: VoicePack) -> some View {

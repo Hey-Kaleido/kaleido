@@ -19,6 +19,9 @@ pub enum CallFailure {
     /// Discord did not answer in time.
     #[error("unreachable")]
     Unreachable,
+    /// Nobody asked and it solves itself, so the user is not told. Try again later.
+    #[error("not now")]
+    NotNow,
     /// Anything else, in Discord's own words.
     #[error("{detail}")]
     Failed {
@@ -76,8 +79,20 @@ impl DiscordCall {
     }
 }
 
+/// The identifier of a Discord application in what the user typed: it has only digits.
+#[uniffi::export]
+pub fn call_app_id(text: &str) -> String {
+    kaleido_domain::call_app_id(text)
+}
+
 /// Connects as `app_id`. With a saved `permit` nobody is asked; without one, Discord asks the user.
+/// Fails with `NotNow` only when there is a permit.
 #[uniffi::export(async_runtime = "tokio")]
 pub async fn connect_discord(app_id: String, permit: Option<String>, listener: Arc<dyn CallListener>) -> Result<Arc<DiscordCall>, CallFailure> {
-    Ok(Arc::new(DiscordCall(DiscordLink::connect(&app_id, permit, Arc::new(Relay(listener))).await?)))
+    let is_asking = permit.is_none();
+    match DiscordLink::connect(&app_id, permit, Arc::new(Relay(listener))).await {
+        Ok(link) => Ok(Arc::new(DiscordCall(link))),
+        Err(error) if !is_asking && error.is_passing() => Err(CallFailure::NotNow),
+        Err(error) => Err(error.into()),
+    }
 }

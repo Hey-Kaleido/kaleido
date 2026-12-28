@@ -115,6 +115,13 @@ pub fn agent_name(kind: AgentKind) -> String {
     kind.name().into()
 }
 
+/// Program and arguments that open an agent in a terminal, with a question if there is one.
+/// The words are not quoted: quote each one for the shell that will read them.
+#[uniffi::export]
+pub fn agent_launch(kind: AgentKind, question: Option<String>) -> Vec<String> {
+    kind.launch(question.as_deref())
+}
+
 /// What to call a session: its own name, else its folder, else its agent.
 #[uniffi::export]
 pub fn session_name(session: &AgentSession) -> String {

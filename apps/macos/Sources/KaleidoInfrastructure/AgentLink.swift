@@ -46,24 +46,10 @@ public enum AgentFiles {
         return script
     }
 
-    /// The question is quoted, so the shell never reads it as code.
+    /// Every word is quoted, so the shell never reads the question as code.
     static func launchScript(for kind: AgentKind, asking question: String?) -> String {
-        let agent =
-            switch kind {
-            case .claudeCode: "claude"
-            case .codex: "codex"
-            case .cursor: "cursor-agent"
-            case .antigravity: "agy"
-            case .openCode: "opencode"
-            }
-        let flag =
-            switch kind {
-            case .claudeCode, .codex, .cursor: "--"
-            case .antigravity: "-i"
-            case .openCode: "--prompt"
-            }
-        let quoted = question.map { " \(flag) '" + $0.replacing("'", with: "'\\''") + "'" } ?? ""
-        return "#!/bin/zsh -il\nrm -f -- \"$0\"\nexec \(agent)\(quoted)\n"
+        let words = agentLaunch(kind: kind, question: question).map { "'" + $0.replacing("'", with: "'\\''") + "'" }
+        return "#!/bin/zsh -il\nrm -f -- \"$0\"\nexec \(words.joined(separator: " "))\n"
     }
 
     /// Copies the bundled hook to a path that survives moving or updating the app.

@@ -1,5 +1,5 @@
 //! Which links are music, and which title a name means.
-use kaleido_domain::{Command, MusicAction, MusicService, interpret, pick_title, spotify_page, spotify_uri};
+use kaleido_domain::{Command, MusicAction, MusicPlace, MusicService, SavedMusic, interpret, keep_music, matching_titles, music_places, pick_title, spotify_page, spotify_uri};
 
 const ID: &str = "37i9dQZF1DXcBWIGoYBM5M";
 
@@ -47,4 +47,24 @@ fn plain_controls_are_still_controls() {
         assert_eq!(heard(sentence), Command::Music { action: MusicAction::Play, service: None }, "{sentence}");
     }
     assert_eq!(heard("play the next song"), Command::Music { action: MusicAction::Next, service: None });
+}
+
+#[test]
+fn what_the_user_keeps_is_looked_at_first() {
+    assert_eq!(music_places(None), [MusicPlace::Saved, MusicPlace::Playlists, MusicPlace::Songs]);
+    assert_eq!(music_places(Some(MusicService::Spotify)), [MusicPlace::Saved]);
+    assert_eq!(music_places(Some(MusicService::AppleMusic)), [MusicPlace::Playlists, MusicPlace::Songs]);
+}
+
+#[test]
+fn a_link_is_kept_once_with_its_newest_title() {
+    let music = |uri: &str, title: &str| SavedMusic { uri: uri.into(), title: title.into(), cover: String::new() };
+    let saved = keep_music(music("b", "New"), vec![music("a", "One"), music("b", "Old")]);
+    assert_eq!(saved, [music("b", "New"), music("a", "One")]);
+}
+
+#[test]
+fn typing_filters_titles_without_case_or_accents() {
+    let titles = ["Gym".to_owned(), "Música para dormir".into()];
+    assert_eq!([matching_titles("MUSICA", &titles), matching_titles(" ", &titles), matching_titles("jazz", &titles)], [vec![1], vec![0, 1], vec![]]);
 }

@@ -336,12 +336,13 @@ final class AssistantModel {
                         ? String(localized: "Right-click the desktop, choose Edit Widgets, look for Kaleido and drag “\(name)” where you want it.")
                         : String(localized: "Right-click “\(name)” on the desktop and choose Remove Widget.")))
             return .quiet
-        case .count(let from, let to) where lastCounted(from: from, to: to) != to:
-            let text = Self.taste(from: from, to: to)
-            step(.counted(text: text))
-            Task { await speech.answer(text, askedByVoice: true, isWhole: true) }
-            return .quiet
         case .count(let from, let to):
+            if let taste = countTaste(from: from, to: to) {
+                let text = Self.words(for: taste, to: to)
+                step(.counted(text: text))
+                Task { await speech.answer(text, askedByVoice: true, isWhole: true) }
+                return .quiet
+            }
             let isCounting = speech.count(from: from, to: to, asked: request) { [weak self] in self?.step(.counted(text: $0.formatted())) }
             return isCounting ? .quiet : .keepsQuiet
         case .showLyrics where music.media == nil: return .problem(text: String(localized: "Nothing playing"))
@@ -367,10 +368,9 @@ final class AssistantModel {
     }
 
     /// Says how long the whole count would take, at one number per second, and starts it.
-    private static func taste(from: UInt32, to: UInt32) -> String {
-        let last = lastCounted(from: from, to: to), distance = Int64(from < to ? to - from : from - to)
-        let numbers = stride(from: Int64(from), through: Int64(last), by: from < to ? 1 : -1).map { $0.formatted() }.joined(separator: ", ")
-        let time = Duration.seconds(distance).formatted(.units(allowed: [.days, .hours, .minutes], width: .wide, maximumUnitCount: 1))
+    private static func words(for taste: CountTaste, to: UInt32) -> String {
+        let numbers = taste.numbers.map { $0.formatted() }.joined(separator: ", ")
+        let time = Duration.seconds(Int64(taste.seconds)).formatted(.units(allowed: [.days, .hours, .minutes], width: .wide, maximumUnitCount: 1))
         return String(localized: "Counting to \(to.formatted()) would take me about \(time). It starts like this: \(numbers)… and so on.")
     }
 
@@ -381,26 +381,22 @@ final class AssistantModel {
             guard let problem = await recording.start() else { return .quiet }
             return .problem(text: problem)
         }
-        if recording.startedAt != nil {
+        switch recorderToStop(kaleidoRecords: recording.startedAt != nil, studioRecords: studio.state.isRecording) {
+        case .kaleido:
             await recording.stop()
             return .quiet
+        case .studio: return Self.ended(await studio.act(.stopRecording))
+        case nil: return .problem(text: String(localized: "Nothing is being recorded."))
         }
-        // "Stop recording" is about whoever records.
-        guard studio.state.isRecording else { return .problem(text: String(localized: "Nothing is being recorded.")) }
-        if let problem = await studio.act(.stopRecording) { return .problem(text: problem) }
-        return .done
     }
 
     private func use(_ tool: SystemTool) async throws -> Outcome {
         switch try await SystemPrompt.during({ try await tools.run(tool) }) {
         case .done:
-            if case .createNote = tool { return .noteSaved }
-            if case .muteMicrophone(let on) = tool { return .microphone(isOn: !on) }
-            return .done
+            return toolOutcome(tool: tool)
         case .files(let found): return .files(paths: found.map(\.path))
         case .copied(let text):
-            if case .readScreen = tool { return text.isEmpty ? .noText : .copied(text: text, isAnswer: true) }
-            return text.isEmpty ? .noText : .copied(text: text, isAnswer: false)
+            return copyOutcome(tool: tool, text: text)
         case .cancelled: return .quiet
         case .choices(let apps): return .choices(apps: apps.map { AppOption(name: $0.name, path: $0.url.path) })
         case .load(let processor, let graphics, let used, let total):

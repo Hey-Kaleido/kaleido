@@ -21,7 +21,7 @@ Two patterns stand out. Most of them are panels to look at and click, with one t
 | --- | --- | --- |
 | Ask in your own words, in English, Spanish, Portuguese and French | Yes | A model on the computer works out what you mean; without it, commands are read word for word |
 | Voice in | Yes | Transcribed on the computer |
-| Voice out | Yes | With the voices of the system, or a natural one you download once ([Supertonic 2](https://huggingface.co/Supertone/supertonic-2), 268 MB) that runs on the computer |
+| Voice out | Yes | With the voices of the system, or a natural one you download once ([Supertonic 3](https://huggingface.co/Supertone/supertonic-3), 401 MB: ten speakers that can laugh and sigh) that runs on the computer |
 | Say what you want, not its exact name | Yes | "Open the calendar" opens your calendar app |
 | Several things in one request | Yes | Up to five, in order. Each one that needs a yes waits for it |
 | Act on calendar, reminders and notes | Yes | Always after a yes |

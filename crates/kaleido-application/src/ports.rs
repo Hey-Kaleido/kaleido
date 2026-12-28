@@ -104,6 +104,13 @@ pub enum CallError {
     Failed(String),
 }
 
+impl CallError {
+    /// Whether it solves itself: a closed chat app is normal, anything else needs the user.
+    pub fn is_passing(&self) -> bool {
+        matches!(self, Self::NotRunning | Self::Unreachable)
+    }
+}
+
 /// Learns what happens in the user's calls. Called from any thread.
 pub trait CallObserver: Send + Sync {
     /// The user joined, left or changed something; none outside a call.

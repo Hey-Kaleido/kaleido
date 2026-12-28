@@ -37,11 +37,12 @@ Download the early preview for [Apple silicon](https://github.com/Hey-Kaleido/ka
 | `crates/kaleido-updates` | New versions, from the public releases |
 | `crates/kaleido-ffi` | UniFFI bridge for the native apps |
 | `apps/macos` | SwiftUI app (macOS 26+, Apple silicon and Intel) |
+| `apps/desktop` | Rust and Slint app for Windows and Linux, in progress |
 | `design/tokens.json` | Shared colors, sizes and motion |
 | `docs/notch.md` | How big the closed island may be, measured on real Macs |
 | `docs/status.md` | Where the work stands and what is next |
 | `docs/platforms.md` | The plan for Windows and Linux |
-| `docs/windows-port.md` | The steps to bring Kaleido to Windows |
+| `docs/desktop-port.md` | The steps to bring Kaleido to Windows and Linux |
 | `docs/landscape.md` | What similar apps offer and what Kaleido leaves out |
 | `brand` | Logo generator, its open font and rendered assets |
 

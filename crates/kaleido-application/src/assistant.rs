@@ -1,6 +1,6 @@
 //! One request at a time: understood, confirmed, carried out and told. Knows no screen: it takes events and returns what to do.
 use jiff::{Timestamp, ZonedDateTime};
-use kaleido_domain::{Answers, Command, Mind, Question, Reply, AnswerShape, Step, SystemTool, Verdict, interpret_steps};
+use kaleido_domain::{Answers, Command, FORGET_AFTER_SECONDS, Mind, Question, Reply, AnswerShape, Step, SystemTool, Verdict, interpret_steps};
 use std::collections::VecDeque;
 
 /// Copied text longer than this is not sent to a model.
@@ -100,6 +100,20 @@ pub enum Outcome {
 }
 
 impl Outcome {
+    /// What to tell after a tool did its work and returned nothing.
+    pub fn of(tool: &SystemTool) -> Self {
+        match tool {
+            SystemTool::CreateNote { .. } => Self::NoteSaved,
+            SystemTool::MuteMicrophone { on } => Self::Microphone { is_on: !on },
+            _ => Self::Done,
+        }
+    }
+
+    /// What to tell after a tool copied `text`. Words read from the screen are the answer; a color is not.
+    pub fn of_copy(tool: &SystemTool, text: String) -> Self {
+        if text.is_empty() { Self::NoText } else { Self::Copied { text, is_answer: matches!(tool, SystemTool::ReadScreen) } }
+    }
+
     /// Whether something is missing or failed.
     pub fn is_problem(&self) -> bool {
         matches!(
@@ -301,6 +315,8 @@ pub struct Assistant {
     running: Option<(Command, bool)>,
     /// Steps left, and whether the model read them.
     steps: VecDeque<(Step, bool)>,
+    /// When the answering model last saw copied text, which could be steering it.
+    read_copied_at: Option<Timestamp>,
     told: Vec<String>,
     proposed_at: Option<Timestamp>,
     clears_at: Option<Timestamp>,
@@ -316,7 +332,11 @@ impl Assistant {
 
     /// Whether the user dropped a conversation, so the model must forget it. True once.
     pub fn take_forgetting(&mut self) -> bool {
-        std::mem::take(&mut self.is_forgetting)
+        let is_forgetting = std::mem::take(&mut self.is_forgetting);
+        if is_forgetting {
+            self.read_copied_at = None;
+        }
+        is_forgetting
     }
 
     /// Takes an event and returns what to do about it.
@@ -449,7 +469,13 @@ impl Assistant {
         if step.command == Command::AskAboutClipboard {
             return vec![AssistantEffect::ReadCopied { question: self.request.clone() }];
         }
-        if step.command.needs_confirmation() { self.propose(step.command, now) } else { self.run(step.command, is_understood) }
+        let needs_yes = step.command.needs_confirmation() || (is_understood && self.is_wary(now));
+        if needs_yes { self.propose(step.command, now) } else { self.run(step.command, is_understood) }
+    }
+
+    /// While the answering model remembers copied text, whatever it wants to do waits for a yes.
+    fn is_wary(&self, now: Timestamp) -> bool {
+        self.read_copied_at.is_some_and(|at| now.as_second() - at.as_second() <= FORGET_AFTER_SECONDS)
     }
 
     fn propose(&mut self, command: Command, now: Timestamp) -> Vec<AssistantEffect> {
@@ -472,7 +498,10 @@ impl Assistant {
         match text.filter(|text| !text.is_empty()) {
             None => self.show(Outcome::NothingCopied, now),
             Some(text) if text.chars().count() > LONGEST_COPY => self.show(Outcome::CopiedTooLong, now),
-            Some(text) => self.think(question, Some(text), AnswerShape::Words),
+            Some(text) => {
+                self.read_copied_at = Some(now);
+                self.think(question, Some(text), AnswerShape::Words)
+            }
         }
     }
 
@@ -485,6 +514,10 @@ impl Assistant {
     }
 
     fn answer(&mut self, reply: Reply, now: Timestamp) -> Vec<AssistantEffect> {
+        // Each answer keeps the conversation, and what it read, alive for longer.
+        if self.is_wary(now) {
+            self.read_copied_at = Some(now);
+        }
         match reply {
             Reply::Say { text, aloud } => {
                 self.view.answer = Some(text.clone());

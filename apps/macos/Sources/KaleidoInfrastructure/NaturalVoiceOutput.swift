@@ -30,9 +30,9 @@ public final class NaturalVoiceOutput: VoiceOutput, VoiceLibrary {
     public var voices: [VoiceChoice] {
         let ready = library.filter { $0.voice.isReady() }
         let natural = ready.flatMap { entry in
-            entry.pack.voices.map { name in
+            zip(entry.pack.voices, entry.pack.names).map { voice, name in
                 VoiceChoice(
-                    id: "\(Self.prefix)/\(entry.pack.id)/\(name)", name: ready.count > 1 ? "\(name) · \(entry.pack.name)" : name, language: "")
+                    id: "\(Self.prefix)/\(entry.pack.id)/\(voice)", name: ready.count > 1 ? "\(name) · \(entry.pack.name)" : name, language: "")
             }
         }
         return natural + system.voices
@@ -40,7 +40,7 @@ public final class NaturalVoiceOutput: VoiceOutput, VoiceLibrary {
 
     /// Every natural voice, installed or not.
     public var packs: [VoicePack] {
-        library.map { entry in
+        library.filter { !$0.pack.isRetired || $0.voice.isReady() }.map { entry in
             VoicePack(
                 id: entry.pack.id, name: entry.pack.name, author: entry.pack.author, license: URL(string: entry.pack.licenseUrl),
                 languages: entry.pack.languages, size: Int64(entry.pack.size), isInstalled: entry.voice.isReady())
@@ -67,7 +67,7 @@ public final class NaturalVoiceOutput: VoiceOutput, VoiceLibrary {
             }
             guard current == turn else { return }
         }
-        await system.speak(text, language: language, voice: isNatural ? "" : voice, speed: speed)
+        await system.speak(textWithoutReactions(text: text), language: language, voice: isNatural ? "" : voice, speed: speed)
     }
 
     /// Stops at once.

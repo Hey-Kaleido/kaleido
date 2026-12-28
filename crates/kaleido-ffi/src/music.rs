@@ -1,6 +1,6 @@
 //! Music kept at hand, exposed to the native apps.
 use kaleido_application::{MusicLookup, MusicLookupError};
-use kaleido_domain::SavedMusic;
+use kaleido_domain::{MusicPlace, MusicService, SavedMusic};
 use kaleido_music::SpotifyPages;
 
 /// Why something from Spotify could not be looked up.
@@ -40,4 +40,29 @@ pub fn pick_title(wanted: &str, titles: &[String]) -> Option<u32> {
 pub fn pick_tab(wanted: &str, titles: Vec<String>, addresses: Vec<String>) -> Option<u32> {
     let tabs: Vec<_> = titles.into_iter().zip(addresses).collect();
     kaleido_domain::pick_tab(wanted, &tabs)
+}
+
+#[uniffi::remote(Enum)]
+pub enum MusicPlace {
+    Saved,
+    Playlists,
+    Songs,
+}
+
+/// Where to look for a name, in order.
+#[uniffi::export]
+pub fn music_places(service: Option<MusicService>) -> Vec<MusicPlace> {
+    kaleido_domain::music_places(service).to_vec()
+}
+
+/// Puts something first among what the user keeps, once.
+#[uniffi::export]
+pub fn keep_music(music: SavedMusic, saved: Vec<SavedMusic>) -> Vec<SavedMusic> {
+    kaleido_domain::keep_music(music, saved)
+}
+
+/// Indexes of the titles that contain the text, whatever its case and accents. All of them when there is no text.
+#[uniffi::export]
+pub fn matching_titles(text: &str, titles: &[String]) -> Vec<u32> {
+    kaleido_domain::matching_titles(text, titles)
 }

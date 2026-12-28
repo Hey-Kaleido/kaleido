@@ -76,8 +76,8 @@ final class LibraryModel {
     /// Everything at hand, or what fits the text.
     var items: [Playable] {
         let all = saved.map(Playable.saved) + playlists.map(Playable.library)
-        guard !words.isEmpty else { return all }
-        return all.filter { $0.title.localizedStandardContains(words) } + songs.map(Playable.library)
+        let fitting = matchingTitles(text: words, titles: all.map(\.title)).map { all[Int($0)] }
+        return words.isEmpty ? fitting : fitting + songs.map(Playable.library)
     }
 
     /// The text without the spaces around it.
@@ -150,10 +150,14 @@ final class LibraryModel {
     }
 
     private func find(_ name: String, on service: MusicService?) async -> Playable? {
-        if service != .appleMusic, let index = pickTitle(wanted: name, titles: saved.map(\.title)) { return .saved(saved[Int(index)]) }
-        guard service != .spotify else { return nil }
-        if let index = pickTitle(wanted: name, titles: playlists.map(\.title)) { return .library(playlists[Int(index)]) }
-        return await library.songs(matching: name).first.map(Playable.library)
+        for place in musicPlaces(service: service) {
+            switch place {
+            case .saved: if let index = pickTitle(wanted: name, titles: saved.map(\.title)) { return .saved(saved[Int(index)]) }
+            case .playlists: if let index = pickTitle(wanted: name, titles: playlists.map(\.title)) { return .library(playlists[Int(index)]) }
+            case .songs: if let song = await library.songs(matching: name).first { return .library(song) }
+            }
+        }
+        return nil
     }
 
     private func edited() {
@@ -183,7 +187,7 @@ final class LibraryModel {
         defer { arriving -= 1 }
         do {
             let music = try await lookUp(uri)
-            presence.settings.savedMusic = [music] + saved.filter { $0.uri != music.uri }
+            presence.settings.savedMusic = keepMusic(music: music, saved: saved)
         } catch MusicLookupFailure.Missing {
             problem = String(localized: "Spotify does not show that link to everyone. Make it public and try again.")
         } catch {

@@ -74,7 +74,8 @@ final class MixerModel {
     }
 
     private func reload() {
-        let playing = mixer.apps, kept = apps.filter { app in volumes[app.id] != nil && !playing.contains { $0.id == app.id } }
+        let playing = mixer.apps, silent = keeper.silent(playing: playing.map(\.id), known: apps.map(\.id))
+        let kept = apps.filter { silent.contains($0.id) }
         let next = (playing + kept).sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
         if next != apps { apps = next }
         let places = mixer.outputs, current = mixer.output

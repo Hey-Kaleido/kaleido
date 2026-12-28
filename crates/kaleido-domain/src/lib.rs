@@ -50,7 +50,10 @@ pub mod settings;
 /// When answers are said out loud.
 pub mod browser;
 pub mod songs;
+mod soul;
 pub mod speech;
+/// Drawings that every app shows the same.
+pub mod shapes;
 /// Recording and live streaming.
 pub mod studio;
 /// Looks of the island.
@@ -62,22 +65,22 @@ pub mod tools;
 /// The weather of the user's town.
 pub mod weather;
 
-pub use agenda::{Meeting, Todo, find_call_link, in_meeting, next_meeting, remaining_today};
+pub use agenda::{EVENT_DAYS, Meeting, TODO_DAYS, Todo, find_call_link, in_meeting, next_meeting, remaining_today};
 pub use agents::{AgentAsk, AgentBoard, AgentChange, AgentDecision, AgentEvent, AgentKind, AgentQuestion, AgentSession, AgentStatus};
 pub use apps::{AppMatch, AppRole, match_app};
 pub use awake::{AwakeReason, AwakeState};
 pub use drawing::{Bar, Piece, draw};
-pub use brain::{Answers, BrainProvider, BrainSettings, Conversation, Mind, Prompt, Question, Reply, AnswerShape, Turn};
-pub use call::{Call, CallAction};
+pub use brain::{Answers, BrainProvider, BrainSettings, Conversation, FORGET_AFTER_SECONDS, Mind, Prompt, Question, Reply, AnswerShape, Turn};
+pub use call::{Call, CallAction, call_app_id};
 pub use chat::{ChatEvent, ChatLog, ChatMessage, chat_channel};
 pub use clips::{Clip, Clips};
-pub use command::{Command, HIGHEST_COUNT, MissingDetail, MusicAction, Repeat, When, last_counted};
+pub use command::{Command, CountTaste, HIGHEST_COUNT, MissingDetail, MusicAction, Repeat, When, count_taste, last_counted};
 pub use desktop::{Wallpaper, WallpaperMoment, WidgetKind, wallpaper_moves};
 pub use downloads::{download_name, overall_progress};
 pub use focus::{PillFocus, PillInputs, pill_focus};
 pub use journal::{DayMosaic, Journal, PieceKind};
 pub use browser::{Browser, BrowserAction, pick_tab};
-pub use songs::{MusicService, SavedMusic, pick_title, spotify_page, spotify_uri};
+pub use songs::{MusicPlace, MusicService, SavedMusic, keep_music, matching_titles, music_places, pick_title, spotify_page, spotify_uri};
 pub use lyrics::{LyricLine, Lyrics, SongQuery};
 pub use media::{MediaKind, MediaReading, NowPlaying};
 pub use mixer::VolumeChange;
@@ -90,8 +93,9 @@ pub use parser::lexicon::{Language, languages};
 pub use reason::{Accepts, Field, Questionnaire, Verdict};
 pub use release::{Release, Version, is_look_due};
 pub use settings::{AppRule, AwakeSpan, Module, Settings, WorkHours};
-pub use speech::{SpeechMoment, SpeechSettings, spoken};
-pub use studio::{Studio, StudioAction};
+pub use speech::{SpeechMoment, SpeechSettings, spoken, without_reactions};
+pub use shapes::{IslandSize, MarkPiece, Stroke, handwriting, island_outline, mark_piece};
+pub use studio::{Recorder, Studio, StudioAction, recorder_to_stop};
 pub use theme::Theme;
 pub use timer::TimerState;
 pub use tools::{Appearance, SearchPlace, SystemTool};

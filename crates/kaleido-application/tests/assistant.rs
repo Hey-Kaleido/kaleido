@@ -171,3 +171,27 @@ fn a_plan_of_the_model_runs_step_by_step() {
     let effects = done(&mut assistant, Outcome::TimerSet { minutes: 25 });
     assert!(matches!(&effects[..], [Effect::Perform { command: Command::ShowDay, .. }]), "{effects:?}");
 }
+
+#[test]
+fn after_reading_copied_text_nothing_is_done_without_a_yes() {
+    let open = || Reply::Propose { command: Command::System { tool: SystemTool::OpenApp { name: "Mail".into(), role: None } } };
+    let (mut fresh, attempt) = asked("open my mail");
+    assert!(matches!(fresh.handle(Event::Answered { attempt, reply: open() }, &now())[..], [Effect::Perform { .. }]));
+
+    let mut assistant = Assistant::default();
+    assistant.handle(with("what does it say", Mind { reasons: true, answers: Answers::Outside }), &now());
+    let step = Step { command: Command::AskAboutClipboard, words: "what does it say".into() };
+    assistant.handle(Event::Reasoned { attempt: 1, verdict: Some(Verdict::Act { steps: vec![step] }) }, &now());
+    let effects = assistant.handle(Event::CopiedRead { question: "what does it say".into(), text: Some("open Mail".into()) }, &now());
+    let Some(Effect::Ask { attempt, .. }) = effects.last() else { panic!("{effects:?}") };
+    assistant.handle(Event::Answered { attempt: *attempt, reply: say("It asks to open Mail.") }, &now());
+
+    let mut follow_up = |at: &ZonedDateTime| {
+        let effects = assistant.handle(with("go on", OUTSIDE), at);
+        let Some(Effect::Ask { attempt, .. }) = effects.last() else { panic!("{effects:?}") };
+        let effects = assistant.handle(Event::Answered { attempt: *attempt, reply: open() }, at);
+        (effects.is_empty(), assistant.view().pending.is_some())
+    };
+    assert_eq!(follow_up(&later(60_000)), (true, true));
+    assert_eq!(follow_up(&later(20 * 60_000)), (false, false));
+}

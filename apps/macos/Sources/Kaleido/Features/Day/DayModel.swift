@@ -49,13 +49,12 @@ final class DayModel {
     /// Reads permissions, events and reminders again.
     func reload() async {
         let start = Calendar.current.startOfDay(for: .now)
-        let tomorrow = Calendar.current.date(byAdding: .day, value: 1, to: start) ?? start
-        let horizon = Calendar.current.date(byAdding: .day, value: 2, to: start) ?? tomorrow
+        func after(_ days: UInt32) -> Date { Calendar.current.date(byAdding: .day, value: Int(days), to: start) ?? start }
         calendarAccess = await store.access(.calendar)
         reminderAccess = await store.access(.reminders)
-        core.setMeetings(meetings: await store.meetings(from: start, to: horizon))
+        core.setMeetings(meetings: await store.meetings(from: start, to: after(eventDays())))
         tick()
-        todos = await store.openTodos(dueBefore: tomorrow)
+        todos = await store.openTodos(dueBefore: after(todoDays()))
     }
 
     /// Returns true when access exists, asking or opening System Settings if it does not.

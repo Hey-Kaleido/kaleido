@@ -7,6 +7,7 @@ flowchart LR
   repo[kaleido-languages] -->|sync-languages.sh| locale[locale/]
   locale -->|commands.toml| grammar[One grammar in kaleido-domain]
   locale -->|interface.json, permissions.json| strings[strings.py]
+  locale -->|interface.json, desktop.json| desktop[apps/desktop/build.rs]
   locale -->|voices/*.toml| voice[kaleido-voice]
   strings --> mac[Texts of the macOS app]
   code[English texts in Swift] -->|sync-strings.sh| locale
@@ -35,7 +36,9 @@ Leave out `commands.toml` and `examples.toml`. Kaleido shows its texts in that l
 
 ## Voices
 
-Kaleido listens with the model of the system, in the languages set on the Mac. It speaks with the voices of the system, or with a natural voice described in `locale/voices`. The app picks the first installed voice that speaks the language of the answer.
+Kaleido listens with the model of the system, in the languages set on the Mac. It speaks with the voices of the system, or with a natural voice described in `locale/voices`. The app picks the first installed voice that speaks the language of the answer, by its `rank`.
+
+A voice says who speaks in `voices`, and what people see for each one in `names`. With `reacts = true` it can laugh and sigh: the model writes 😂 or 😮‍💨, and the voice hears `<laugh>` or `<sigh>`. A voice with `is_retired = true` is offered only to who already has it.
 
 ## Drafts
 

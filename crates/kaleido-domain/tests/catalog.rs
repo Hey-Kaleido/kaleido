@@ -20,7 +20,7 @@ fn sample(kind: ParamKind) -> &'static str {
 
 #[test]
 fn every_tool_is_described_and_understood() {
-    let prompt = Conversation::default().ask(Question::from("hi"), &BrainSettings { provider: BrainProvider::Claude, ..Default::default() }, &now()).instructions;
+    let prompt = Conversation::default().ask(Question::from("hi"), &BrainSettings { provider: BrainProvider::Claude, ..Default::default() }, "", &now()).instructions;
     for tool in TOOLS {
         let line = tool.params.iter().fold(tool.id.to_string(), |line, param| format!("{line}|{}", sample(param.kind)));
         assert!(read(&line, &now()).is_some(), "{line}");

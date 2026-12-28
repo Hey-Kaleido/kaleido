@@ -4,7 +4,7 @@ const FORGET_FINISHED_SECONDS: i64 = 30 * 60;
 const FORGET_SILENT_SECONDS: i64 = 3 * 60 * 60;
 
 /// Coding agents Kaleido can listen to.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum AgentKind {
     /// Anthropic's Claude Code.
     ClaudeCode,
@@ -31,6 +31,21 @@ impl AgentKind {
             Self::Antigravity => "Antigravity",
             Self::OpenCode => "OpenCode",
         }
+    }
+
+    /// Program and arguments that open the agent in a terminal, with a question if there is one.
+    /// The words are not quoted: each app quotes them for its own shell.
+    pub fn launch(self, question: Option<&str>) -> Vec<String> {
+        let (program, option) = match self {
+            Self::ClaudeCode => ("claude", "--"),
+            Self::Codex => ("codex", "--"),
+            Self::Cursor => ("cursor-agent", "--"),
+            Self::Antigravity => ("agy", "-i"),
+            Self::OpenCode => ("opencode", "--prompt"),
+        };
+        let mut words = vec![program.to_owned()];
+        words.extend(question.into_iter().flat_map(|question| [option.to_owned(), question.to_owned()]));
+        words
     }
 }
 

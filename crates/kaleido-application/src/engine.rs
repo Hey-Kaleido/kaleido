@@ -203,12 +203,12 @@ impl<P: Clock + SleepGuard + PresenceKeeper + RunningApps + SettingsStore + Jour
     /// Builds the request for a question the commands do not cover.
     pub fn ask(&mut self, question: Question) -> Prompt {
         let by_voice = question.by_voice && self.settings.speech.enabled;
-        self.conversation.ask(Question { by_voice, ..question }, &self.settings.brain, &self.ports.now())
+        self.conversation.ask(Question { by_voice, ..question }, &self.settings.brain, &self.settings.name, &self.ports.now())
     }
 
     /// Reads the model's answer. A proposal is returned, never carried out.
     pub fn answer(&mut self, question: String, answer: &str, about_copied: bool) -> Reply {
-        self.conversation.answer(question, answer, about_copied, &self.ports.now())
+        self.conversation.answer(question, answer, about_copied, &self.settings.name, &self.ports.now())
     }
 
     /// Forgets the conversation.

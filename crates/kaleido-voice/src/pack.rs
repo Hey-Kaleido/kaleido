@@ -45,21 +45,42 @@ pub struct VoicePack {
     pub languages: Vec<String>,
     /// Names of its speakers. The first one is the default.
     pub voices: Vec<String>,
+    /// What people see for each speaker, in the same order.
+    #[serde(default)]
+    pub names: Vec<String>,
+    /// Place in the list; the first installed voice that speaks a language is the one that is heard.
+    pub rank: u8,
+    /// Whether a better one replaces it, so only who already has it sees it.
+    #[serde(default)]
+    pub is_retired: bool,
+    /// Whether it can laugh and sigh.
+    #[serde(default)]
+    pub reacts: bool,
     pub(crate) engine: Engine,
     pub(crate) source: String,
     pub(crate) files: Vec<Part>,
 }
 
 impl VoicePack {
+    /// What people see for a speaker.
+    pub fn name_of<'a>(&'a self, voice: &'a str) -> &'a str {
+        let place = self.voices.iter().position(|known| known == voice);
+        place.and_then(|place| self.names.get(place)).map_or(voice, String::as_str)
+    }
+
     /// Size of the download in bytes.
     pub fn size(&self) -> u64 {
         self.files.iter().map(|part| part.size).sum()
     }
 }
 
-/// Every voice that can be downloaded. The files are part of the program, so the tests find a mistake in them.
+/// Every voice that can be downloaded, best first. The files are part of the program, so the tests find a mistake in them.
 pub fn packs() -> &'static [VoicePack] {
-    static ALL: LazyLock<Vec<VoicePack>> = LazyLock::new(|| PACKS.iter().map(|text| toml::from_str(text).unwrap_or_else(|error| panic!("{error}"))).collect());
+    static ALL: LazyLock<Vec<VoicePack>> = LazyLock::new(|| {
+        let mut all: Vec<VoicePack> = PACKS.iter().map(|text| toml::from_str(text).unwrap_or_else(|error| panic!("{error}"))).collect();
+        all.sort_by_key(|pack| pack.rank);
+        all
+    });
     &ALL
 }
 
@@ -138,6 +159,7 @@ mod tests {
         ids.sort();
         ids.dedup();
         assert_eq!(ids.len(), packs().len());
+        assert!(!packs()[0].is_retired);
         for pack in packs() {
             assert!(is_plain(&pack.id) && !pack.voices.is_empty() && !pack.languages.is_empty(), "{}", pack.id);
             assert!(pack.source.starts_with("https://") && pack.license_url.starts_with("https://"), "{}", pack.id);

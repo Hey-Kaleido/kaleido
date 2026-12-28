@@ -27,3 +27,8 @@ pub struct Call {
     /// Whether the user hears nobody.
     pub is_deafened: bool,
 }
+
+/// The identifier of a Discord application in what the user typed: it has only digits.
+pub fn call_app_id(text: &str) -> String {
+    text.chars().filter(char::is_ascii_digit).collect()
+}

@@ -44,6 +44,18 @@ impl MusicLookup for SpotifyPages {
     }
 }
 
+impl SpotifyPages {
+    /// Downloads a picture found by `find`. Any other address is ignored.
+    pub async fn picture(&self, address: &str) -> Option<Vec<u8>> {
+        if !is_picture(address) {
+            return None;
+        }
+        let client = Client::builder().redirect(Policy::none()).timeout(PATIENCE).build().ok()?;
+        let response = client.get(address).send().await.ok()?.error_for_status().ok()?;
+        Some(response.bytes().await.ok()?.to_vec())
+    }
+}
+
 /// Only Spotify's own picture servers are ever asked for a picture.
 fn is_picture(address: &str) -> bool {
     let host = address.strip_prefix("https://").and_then(|rest| rest.split('/').next()).unwrap_or_default();

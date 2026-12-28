@@ -1,7 +1,7 @@
 //! Restates the assistant for UniFFI so the application layer never depends on it.
 use crate::KaleidoCore;
 use kaleido_application::{AppOption, AssistantEffect, AssistantEvent, AssistantState, Outcome};
-use kaleido_domain::{Answers, BrainProvider, Command, Mind, Question, Reply, Verdict};
+use kaleido_domain::{Answers, BrainProvider, Command, Mind, Question, Reply, SystemTool, Verdict};
 
 #[uniffi::remote(Record)]
 pub struct AppOption {
@@ -174,6 +174,18 @@ pub fn needs_confirmation(command: Command) -> bool {
 #[uniffi::export]
 pub fn is_problem(outcome: Outcome) -> bool {
     outcome.is_problem()
+}
+
+/// What to tell after a tool did its work and returned nothing.
+#[uniffi::export]
+pub fn tool_outcome(tool: SystemTool) -> Outcome {
+    Outcome::of(&tool)
+}
+
+/// What to tell after a tool copied `text`.
+#[uniffi::export]
+pub fn copy_outcome(tool: SystemTool, text: String) -> Outcome {
+    Outcome::of_copy(&tool, text)
 }
 
 #[uniffi::export]

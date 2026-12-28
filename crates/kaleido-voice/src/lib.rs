@@ -1,9 +1,12 @@
 //! Natural voices that run on this computer: optional downloads, verified byte by byte, and the text they say.
+mod language;
 mod pack;
 mod supertonic;
 
 use kaleido_application::{VoiceError, VoiceMaker, VoicePackObserver};
+use kaleido_domain::without_reactions;
 use pack::Engine;
+pub use language::language_of;
 pub use pack::{VoicePack, packs};
 use std::path::PathBuf;
 
@@ -47,7 +50,7 @@ impl VoiceMaker for NaturalVoice {
             return Err(VoiceError::NotReady);
         }
         match self.pack.engine {
-            Engine::Supertonic => supertonic::say(&self.folder, text, language, voice, speed),
+            Engine::Supertonic => supertonic::say(&self.folder, &if self.pack.reacts { text.to_owned() } else { without_reactions(text) }, language, voice, speed),
         }
     }
 }

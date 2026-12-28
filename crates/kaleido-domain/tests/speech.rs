@@ -1,5 +1,5 @@
 //! When answers are said out loud, and which part of them.
-use kaleido_domain::{Settings, SpeechMoment, SpeechSettings, spoken};
+use kaleido_domain::{Settings, SpeechMoment, SpeechSettings, spoken, without_reactions};
 
 const ASKED: SpeechMoment = SpeechMoment { asked_by_voice: true, asked_aloud: false, in_meeting: false, is_muted: false };
 
@@ -43,6 +43,14 @@ fn symbols_and_addresses_are_never_heard() {
     assert_eq!(say("Run this:\n```\nrm -rf /\n```"), "Run this:");
     assert_eq!(say("a [b c"), "a [b c.");
     assert!(spoken("```\ncode\n```", &on(), ASKED).is_empty());
+}
+
+#[test]
+fn faces_that_sound_are_heard_and_the_others_are_not() {
+    assert_eq!(say("😂 No puedo creerlo 🎉"), "<laugh> No puedo creerlo.");
+    assert_eq!(say("Ay 😮\u{200D}💨 qué día. 😂😂"), "Ay <sigh> qué día. <laugh>");
+    assert_eq!(without_reactions("<laugh> No <sigh> puede ser."), "No puede ser.");
+    assert!(spoken("🎉", &on(), ASKED).is_empty());
 }
 
 #[test]

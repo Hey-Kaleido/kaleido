@@ -145,6 +145,11 @@ impl VolumeKeeper {
         lock(&self.0).volumes().clone()
     }
 
+    /// Which of the `known` apps stay on the list after they stop sounding: those with a changed volume.
+    pub fn silent(&self, playing: &[String], known: &[String]) -> Vec<String> {
+        lock(&self.0).silent(playing, known)
+    }
+
     /// The user wants another volume. True when it can be made now.
     pub fn set(&self, app: String, percent: u8) -> bool {
         lock(&self.0).set(app, percent)

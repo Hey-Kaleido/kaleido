@@ -43,7 +43,7 @@ impl Brain for Outside {
 fn a_question_goes_only_to_the_chosen_model() {
     let answer = |provider| {
         let settings = BrainSettings { provider, ..Default::default() };
-        let prompt = Conversation::default().ask(Question::from("why?"), &settings, &now());
+        let prompt = Conversation::default().ask(Question::from("why?"), &settings, "", &now());
         let runtime = tokio::runtime::Builder::new_current_thread().build().unwrap();
         runtime.block_on(consult(&Outside, &Scripted::new(&[]), &prompt, "")).unwrap()
     };

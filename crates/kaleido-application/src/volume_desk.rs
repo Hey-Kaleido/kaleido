@@ -21,6 +21,11 @@ impl VolumeDesk {
         self.volumes.get(app).copied().unwrap_or(UNTOUCHED)
     }
 
+    /// Which of the `known` apps stay on the list after they stop sounding: those with a changed volume.
+    pub fn silent(&self, playing: &[String], known: &[String]) -> Vec<String> {
+        known.iter().filter(|app| self.volumes.contains_key(*app) && !playing.contains(app)).cloned().collect()
+    }
+
     /// The user wants another volume. True when nothing is being changed in that app, so it can be made now.
     pub fn set(&mut self, app: String, percent: u8) -> bool {
         if percent < UNTOUCHED { self.volumes.insert(app.clone(), percent) } else { self.volumes.remove(&app) };

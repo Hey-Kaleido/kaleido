@@ -1,5 +1,6 @@
 //! Music the user keeps at hand, and how a name said out loud finds it.
 use crate::apps::{AppMatch, match_app};
+use crate::parser::fold;
 
 const KINDS: [&str; 6] = ["playlist", "album", "track", "artist", "show", "episode"];
 const ID_LENGTH: usize = 22;
@@ -54,4 +55,36 @@ pub fn pick_title(wanted: &str, titles: &[String]) -> Option<u32> {
         AppMatch::Several { indexes } => indexes.first().copied(),
         AppMatch::Default { .. } | AppMatch::Nothing => None,
     }
+}
+
+/// Where a name can be found.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MusicPlace {
+    /// Links the user keeps at hand.
+    Saved,
+    /// The user's playlists in Apple Music.
+    Playlists,
+    /// The user's songs in Apple Music.
+    Songs,
+}
+
+/// Where to look for a name, in order. What the user keeps goes first, and only Spotify links are kept.
+pub fn music_places(service: Option<MusicService>) -> &'static [MusicPlace] {
+    match service {
+        None => &[MusicPlace::Saved, MusicPlace::Playlists, MusicPlace::Songs],
+        Some(MusicService::Spotify) => &[MusicPlace::Saved],
+        Some(MusicService::AppleMusic) => &[MusicPlace::Playlists, MusicPlace::Songs],
+    }
+}
+
+/// Puts something first among what the user keeps, once.
+pub fn keep_music(music: SavedMusic, saved: Vec<SavedMusic>) -> Vec<SavedMusic> {
+    let uri = music.uri.clone();
+    std::iter::once(music).chain(saved.into_iter().filter(|old| old.uri != uri)).collect()
+}
+
+/// Indexes of the titles that contain the text, whatever its case and accents. All of them when there is no text.
+pub fn matching_titles(text: &str, titles: &[String]) -> Vec<u32> {
+    let text = fold(text.trim());
+    (0..).zip(titles).filter(|(_, title)| fold(title).contains(&text)).map(|(index, _)| index).collect()
 }

@@ -66,6 +66,10 @@ pub struct NaturalVoicePack {
     pub languages: Vec<String>,
     /// Names of its speakers. The first one is the default.
     pub voices: Vec<String>,
+    /// What people see for each speaker, in the same order.
+    pub names: Vec<String>,
+    /// Whether only who already has it sees it.
+    pub is_retired: bool,
     /// Size of its download in bytes.
     pub size: u64,
 }
@@ -75,6 +79,7 @@ pub struct NaturalVoicePack {
 pub fn natural_voice_packs() -> Vec<NaturalVoicePack> {
     let record = |pack: &kaleido_voice::VoicePack| NaturalVoicePack {
         size: pack.size(),
+        is_retired: pack.is_retired,
         id: pack.id.clone(),
         name: pack.name.clone(),
         author: pack.author.clone(),
@@ -82,6 +87,7 @@ pub fn natural_voice_packs() -> Vec<NaturalVoicePack> {
         license_url: pack.license_url.clone(),
         languages: pack.languages.clone(),
         voices: pack.voices.clone(),
+        names: pack.voices.iter().map(|voice| pack.name_of(voice).to_owned()).collect(),
     };
     kaleido_voice::packs().iter().map(record).collect()
 }
@@ -128,6 +134,12 @@ impl NaturalVoice {
         let samples = work.await.map_err(|_| VoiceFailure::Damaged)??;
         Ok(samples.into_iter().flat_map(f32::to_le_bytes).collect())
     }
+}
+
+/// The same text for a voice that cannot laugh or sigh.
+#[uniffi::export]
+pub fn text_without_reactions(text: String) -> String {
+    kaleido_domain::without_reactions(&text)
 }
 
 /// Samples per second of everything a voice says.

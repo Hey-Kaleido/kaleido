@@ -55,16 +55,42 @@ pub fn spoken(text: &str, settings: &SpeechSettings, moment: SpeechMoment) -> Ve
 
 /// All of it in short pieces, so the voice starts at once.
 fn pieces(text: &str) -> Vec<String> {
-    let mut pieces = Vec::new();
+    let mut pieces: Vec<String> = Vec::new();
     let mut rest = text.trim();
     while !rest.is_empty() {
         let piece = brief(rest);
         // A piece cut in the middle of a sentence ends with dots that the text does not have.
         let said = if rest.starts_with(&piece) { piece.as_str() } else { piece.trim_end_matches('…') };
         rest = rest[said.len()..].trim_start();
-        pieces.push(said.to_owned());
+        // A laugh alone belongs to the sentence before it.
+        match pieces.last_mut().filter(|_| REACTIONS.iter().any(|(_, sound)| *sound == said)) {
+            Some(before) => *before = format!("{before} {said}"),
+            None => pieces.push(said.to_owned()),
+        }
     }
     pieces
+}
+
+/// A face that is heard as a laugh.
+pub(crate) const LAUGH: &str = "😂";
+/// A face that is heard as a sigh.
+pub(crate) const SIGH: &str = "😮\u{200D}💨";
+/// Sounds a voice may make, as they are written on screen and as a voice reads them.
+const REACTIONS: [(&str, &str); 3] = [(LAUGH, "<laugh>"), ("🤣", "<laugh>"), (SIGH, "<sigh>")];
+
+/// The same text for a voice that cannot laugh or sigh.
+pub fn without_reactions(text: &str) -> String {
+    let plain = REACTIONS.iter().fold(text.to_owned(), |text, (_, sound)| text.replace(sound, " "));
+    plain.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+/// Turns the faces that sound into sounds, once each, and drops the other ones: a voice would read their names.
+fn with_sounds(line: &str) -> String {
+    let sounds = REACTIONS.iter().fold(line.to_owned(), |text, (face, sound)| match text.split_once(face) {
+        Some((before, after)) => format!("{before} {sound} {}", after.replace(face, "")),
+        None => text,
+    });
+    sounds.chars().filter(|letter| !matches!(letter, '\u{1F000}'..='\u{1FAFF}' | '\u{2600}'..='\u{27BF}' | '\u{FE0F}' | '\u{200D}')).collect()
 }
 
 /// Removes Markdown, code and addresses, which make no sense when heard.
@@ -84,11 +110,11 @@ fn plain(text: &str) -> String {
         if in_code || line.is_empty() {
             continue;
         }
-        let line = without_links(line);
+        let line = with_sounds(&without_links(line));
         let words = line.split_whitespace().filter(|word| !word.contains("://")).collect::<Vec<_>>().join(" ");
         let mut words: String = words.chars().filter(|letter| !matches!(letter, '*' | '`')).collect();
         // Items of a list have no full stop, and the voice needs a pause.
-        if !words.is_empty() && !words.ends_with(['.', '!', '?', ':', ',', ';', '…']) {
+        if !words.is_empty() && !words.ends_with(['>', '.', '!', '?', ':', ',', ';', '…']) {
             words.push('.');
         }
         lines.push(words);

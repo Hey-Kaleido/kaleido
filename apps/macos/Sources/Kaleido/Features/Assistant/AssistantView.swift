@@ -202,7 +202,8 @@ private struct ConfirmCard: View {
         case .system(.quitApp): ("xmark.app", .gray, "Quit App")
         case .browser: ("xmark.square", .gray, "Close Tab")
         case .system(.runShortcut): ("square.2.layers.3d", .indigo, "Run")
-        default: ("checklist", .blue, "Save")
+        case .createReminder: ("checklist", .blue, "Save")
+        default: ("hand.raised", .gray, "Run")
         }
     }
 
@@ -240,6 +241,8 @@ private struct ConfirmCard: View {
         case .system(.quitApp): return String(localized: "The app may ask you to save first")
         case .browser(.closeTab, _): return String(localized: "What you wrote in it may be lost")
         case .system(.runShortcut): return String(localized: "Runs what you made in Shortcuts")
+        case .system(.search(_, let query)): return query
+        case .system(.openApp(let name, _)): return name
         default: return String(localized: "Is this what you want?")
         }
     }

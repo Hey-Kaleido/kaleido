@@ -1,4 +1,5 @@
-const BROWSERS: [&str; 10] = [
+/// Starts of the identifiers of browsers: macOS, Windows and Linux.
+const BROWSERS: [&str; 24] = [
     "com.apple.Safari",
     "com.google.Chrome",
     "org.mozilla.firefox",
@@ -9,6 +10,20 @@ const BROWSERS: [&str; 10] = [
     "com.operasoftware.Opera",
     "app.zen-browser",
     "org.chromium.Chromium",
+    "MSEdge",
+    "Chrome",
+    "Firefox",
+    "308046B0AF4A39CB",
+    "Brave",
+    "Opera",
+    "Vivaldi",
+    "org.mpris.MediaPlayer2.firefox",
+    "org.mpris.MediaPlayer2.chromium",
+    "org.mpris.MediaPlayer2.chrome",
+    "org.mpris.MediaPlayer2.brave",
+    "org.mpris.MediaPlayer2.edge",
+    "org.mpris.MediaPlayer2.vivaldi",
+    "org.mpris.MediaPlayer2.opera",
 ];
 
 /// Where the sound comes from.

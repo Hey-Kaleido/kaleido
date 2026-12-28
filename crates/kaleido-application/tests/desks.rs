@@ -1,7 +1,7 @@
 //! Connections, words, volumes and files, without a computer.
 use jiff::{Timestamp, tz::TimeZone};
-use kaleido_application::{Link, LinkState, LyricsDesk, LyricsState, Shelf, VolumeDesk, WeatherAnswer, WeatherDesk, WeatherError};
-use kaleido_domain::{Forecast, MediaKind, MediaReading, NowPlaying, Sky, Town, WeatherStep};
+use kaleido_application::{CallError, Outcome, Link, LinkState, LyricsDesk, LyricsState, Shelf, VolumeDesk, WeatherAnswer, WeatherDesk, WeatherError};
+use kaleido_domain::{Forecast, MediaKind, MediaReading, NowPlaying, Sky, SystemTool, Town, WeatherStep};
 
 fn at(second: i64) -> Timestamp {
     Timestamp::from_second(second).unwrap()
@@ -119,4 +119,29 @@ fn a_weather_service_in_trouble_is_left_alone_longer_each_time() {
     assert!(desk.follow(Some(&town), true, at(now)));
     desk.answered(&town, Err(WeatherError::Busy), at(now));
     assert!(!desk.follow(Some(&town), true, at(now + 3599)) && desk.follow(Some(&town), true, at(now + 3600)));
+}
+
+#[test]
+fn an_app_with_a_changed_volume_stays_on_the_list() {
+    let mut desk = VolumeDesk::default();
+    desk.set("quiet".into(), 40);
+    desk.set("playing".into(), 40);
+    let known = ["quiet".to_owned(), "playing".into(), "untouched".into()];
+    assert_eq!(desk.silent(&["playing".into()], &known), ["quiet"]);
+}
+
+#[test]
+fn only_a_closed_or_slow_chat_app_solves_itself() {
+    assert!(CallError::NotRunning.is_passing() && CallError::Unreachable.is_passing());
+    assert!(!CallError::NotAllowed.is_passing() && !CallError::UnknownApp.is_passing() && !CallError::Failed("no".into()).is_passing());
+}
+
+#[test]
+fn each_tool_tells_its_own_result() {
+    assert_eq!(Outcome::of(&SystemTool::CreateNote { text: "a".into() }), Outcome::NoteSaved);
+    assert_eq!(Outcome::of(&SystemTool::MuteMicrophone { on: true }), Outcome::Microphone { is_on: false });
+    assert_eq!(Outcome::of(&SystemTool::SleepDisplay), Outcome::Done);
+    assert_eq!(Outcome::of_copy(&SystemTool::ReadScreen, String::new()), Outcome::NoText);
+    assert_eq!(Outcome::of_copy(&SystemTool::ReadScreen, "a".into()), Outcome::Copied { text: "a".into(), is_answer: true });
+    assert_eq!(Outcome::of_copy(&SystemTool::PickColor, "#FFF".into()), Outcome::Copied { text: "#FFF".into(), is_answer: false });
 }

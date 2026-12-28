@@ -64,6 +64,22 @@ pub const HIGHEST_COUNT: u32 = 1_000_000_000;
 const PATIENCE: u32 = 100;
 const TASTE: u32 = 10;
 
+/// The beginning of a count too long to say whole.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CountTaste {
+    /// The first numbers, in order.
+    pub numbers: Vec<u32>,
+    /// How long the whole count would take, at one number per second.
+    pub seconds: u32,
+}
+
+/// What to say instead of a count nobody would sit through. None when it can be said whole.
+pub fn count_taste(from: u32, to: u32) -> Option<CountTaste> {
+    let last = last_counted(from, to);
+    let numbers = if from < to { (from..=last).collect() } else { (last..=from).rev().collect() };
+    (last != to).then(|| CountTaste { numbers, seconds: from.abs_diff(to) })
+}
+
 /// The last number to say out loud. A count nobody would sit through stops after a taste of it.
 pub fn last_counted(from: u32, to: u32) -> u32 {
     if from.abs_diff(to) <= PATIENCE {

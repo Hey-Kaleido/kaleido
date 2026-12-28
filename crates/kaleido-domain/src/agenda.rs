@@ -3,6 +3,11 @@ use jiff::{Timestamp, ZonedDateTime};
 const CALL_HOSTS: [&str; 5] = ["teams.microsoft.com", "teams.live.com", "zoom.us", "meet.google.com", "webex.com"];
 const GRACE_SECONDS: i64 = 5 * 60;
 
+/// Days of events to read, today included: the next one may be tomorrow.
+pub const EVENT_DAYS: u32 = 2;
+/// Days of reminders to read, today included. Overdue ones always count.
+pub const TODO_DAYS: u32 = 1;
+
 /// A calendar event.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Meeting {

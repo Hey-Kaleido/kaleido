@@ -12,6 +12,7 @@ mod lyrics;
 mod music;
 mod pages;
 mod reasoning;
+mod shapes;
 mod studio;
 mod types;
 mod updates;
@@ -21,7 +22,7 @@ mod weather;
 use jiff::ZonedDateTime;
 use std::{collections::HashSet, sync::{Arc, Mutex, MutexGuard, PoisonError}};
 use kaleido_application::{CrewNews, Clock, Engine, JournalStore, PresenceKeeper, RunningApps, SettingsStore, SleepGuard};
-use kaleido_domain::{AgentAsk, AgentSession, Todo, AppMatch, AppRole, Call, Clip, DayMosaic, Journal, PieceKind, Notice, NoticeKind, AwakeSpan, AwakeState, Command, MediaReading, Meeting, NowPlaying, PillFocus, Settings, TimerState};
+use kaleido_domain::{AgentAsk, AgentSession, Todo, AppMatch, AppRole, Call, Clip, DayMosaic, Journal, PieceKind, Notice, NoticeKind, AwakeSpan, AwakeState, Command, CountTaste, MediaReading, Meeting, NowPlaying, PillFocus, Settings, TimerState};
 
 uniffi::setup_scaffolding!();
 
@@ -373,10 +374,28 @@ pub fn media_position(media: NowPlaying, unix_seconds: f64) -> f64 {
     media.position_at(unix_seconds)
 }
 
-/// The last number to say out loud. A count nobody would sit through stops after a taste of it.
+#[uniffi::remote(Record)]
+pub struct CountTaste {
+    pub numbers: Vec<u32>,
+    pub seconds: u32,
+}
+
+/// What to say instead of a count nobody would sit through. None when it can be said whole.
 #[uniffi::export]
-pub fn last_counted(from: u32, to: u32) -> u32 {
-    kaleido_domain::last_counted(from, to)
+pub fn count_taste(from: u32, to: u32) -> Option<CountTaste> {
+    kaleido_domain::count_taste(from, to)
+}
+
+/// Days of events to read, today included.
+#[uniffi::export]
+pub fn event_days() -> u32 {
+    kaleido_domain::EVENT_DAYS
+}
+
+/// Days of reminders to read, today included. Overdue ones always count.
+#[uniffi::export]
+pub fn todo_days() -> u32 {
+    kaleido_domain::TODO_DAYS
 }
 
 /// Address of the public picture of a YouTube video. None for any other page.

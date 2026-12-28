@@ -27,7 +27,7 @@ import Testing
 
 @Test func aQuestionCannotRunCommandsInTheTerminal() throws {
     let script = AgentFiles.launchScript(for: .claudeCode, asking: "it's $(touch /tmp/x) `id`; rm -rf \"~\"")
-    let line = try #require(script.split(separator: "\n").last).replacing("exec claude --", with: "printf %s")
+    let line = try #require(script.split(separator: "\n").last).replacing("exec 'claude' '--'", with: "printf %s")
     let shell = Process(), pipe = Pipe()
     shell.executableURL = URL(filePath: "/bin/zsh")
     shell.arguments = ["-c", String(line)]

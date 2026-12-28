@@ -86,12 +86,7 @@ nonisolated enum MarkPiece: Shape {
         switch self {
         case .stem: path.addRoundedRect(in: CGRect(x: 10, y: 8, width: 24, height: 80), cornerSize: CGSize(width: 12, height: 12))
         case .upper, .lower:
-            let flipped = self == .lower
-            func at(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x, y: flipped ? 96 - y : y) }
-            path.move(to: at(86, 8))
-            path.addCurve(to: at(48, 46), control1: at(86, 29), control2: at(69, 46))
-            path.addLine(to: at(40, 46))
-            path.addCurve(to: at(78, 8), control1: at(40, 25), control2: at(57, 8))
+            path = Path(markPiece(piece: self == .upper ? .upper : .lower))
             path.closeSubpath()
         }
         let scale = min(rect.width, rect.height) / 96

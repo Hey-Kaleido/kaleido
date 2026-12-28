@@ -14,6 +14,8 @@ const FRAME: usize = 512 * 6;
 const CHANNELS: usize = 24 * 6;
 /// The model rushes and stumbles beyond this.
 const LONGEST: usize = 300;
+/// Sounds the model makes instead of reading them.
+const REACTIONS: [&str; 2] = ["<laugh>", "<sigh>"];
 /// The model's own pace is a little slow.
 const PACE: f32 = 1.05;
 
@@ -95,6 +97,21 @@ fn noise(count: usize) -> Vec<f32> {
 
 /// Leaves only what can be read aloud, with the accents apart as the model expects.
 fn prepare(text: &str) -> String {
+    let (mut output, mut rest) = (String::new(), text);
+    // What the model understands as a sound must arrive whole.
+    while let Some((at, tag)) = REACTIONS.iter().filter_map(|tag| rest.find(tag).map(|at| (at, *tag))).min() {
+        output = joined(&output, &joined(&readable(&rest[..at]), tag));
+        rest = &rest[at + tag.len()..];
+    }
+    output = joined(&output, &readable(rest));
+    if REACTIONS.iter().any(|tag| output.ends_with(tag)) || output.is_empty() || output.ends_with(['.', '!', '?', ',', ';', ':']) { output } else { output + "." }
+}
+
+fn joined(one: &str, other: &str) -> String {
+    [one, other].into_iter().filter(|text| !text.is_empty()).collect::<Vec<_>>().join(" ")
+}
+
+fn readable(text: &str) -> String {
     let plain: String = text.chars().take(LONGEST).map(|letter| match letter {
         '–' | '—' | '‑' => '-',
         '“' | '”' | '«' | '»' => '"',
@@ -104,11 +121,7 @@ fn prepare(text: &str) -> String {
         letter if letter.is_alphanumeric() || ".,;:!?'\"-()".contains(letter) => letter,
         _ => ' ',
     }).collect();
-    let mut text: String = plain.split_whitespace().collect::<Vec<_>>().join(" ").nfkd().collect();
-    if !text.is_empty() && !text.ends_with(['.', '!', '?', ',', ';', ':']) {
-        text.push('.');
-    }
-    text
+    plain.split_whitespace().collect::<Vec<_>>().join(" ").nfkd().collect()
 }
 
 #[cfg(test)]
@@ -120,6 +133,7 @@ mod tests {
         assert_eq!(prepare("  Listo \u{1F600} </es>  «ya»"), "Listo es \"ya\".");
         assert_eq!(prepare("Mañana"), "Man\u{303}ana.");
         assert_eq!(prepare("\u{1F600}"), "");
+        assert_eq!(prepare("<laugh> No <b>puedo</b>… <sigh>"), "<laugh> No b puedo b . <sigh>");
         assert!(prepare(&"a ".repeat(900)).chars().count() <= LONGEST + 1);
     }
 

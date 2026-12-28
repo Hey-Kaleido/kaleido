@@ -1,4 +1,8 @@
 //! Asks MET Norway, a free and open service, for the weather. Sends rounded coordinates, nothing else.
+mod towns;
+
+pub use towns::OpenStreetMap;
+
 use jiff::{Timestamp, fmt::rfc2822};
 use kaleido_application::{WeatherAnswer, WeatherError, WeatherSource};
 use kaleido_domain::{Forecast, Sky, Town, WeatherStep};
