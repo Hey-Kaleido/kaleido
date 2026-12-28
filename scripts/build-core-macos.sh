@@ -15,6 +15,7 @@ cargo build -q --release --target "$TARGET" -p kaleido-agents --bin kaleido-hook
 rm -rf "$OUT" && mkdir -p "$OUT/headers" "$OUT/KaleidoCore"
 cargo run -q --release --target "${HOST/arm64/aarch64}-apple-darwin" -p kaleido-ffi --bin uniffi-bindgen -- generate \
   --library "$BUILD/libkaleido_core.dylib" --language swift --out-dir "$OUT/raw"
+perl -0pi scripts/sendable-bindings.pl "$OUT"/raw/*.swift
 mv "$OUT"/raw/*.swift "$OUT/KaleidoCore/"
 mv "$OUT"/raw/*.h "$OUT/headers/"
 cat "$OUT"/raw/*.modulemap > "$OUT/headers/module.modulemap"
