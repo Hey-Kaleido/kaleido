@@ -120,7 +120,7 @@ extension Sky {
     /// Name on screen.
     var name: String {
         switch self {
-        case .clear: String(localized: "Clear")
+        case .clear: String(localized: "Clear sky")
         case .partlyCloudy: String(localized: "Partly cloudy")
         case .cloudy: String(localized: "Cloudy")
         case .fog: String(localized: "Fog")
