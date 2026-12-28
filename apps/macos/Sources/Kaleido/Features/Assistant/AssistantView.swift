@@ -67,7 +67,8 @@ struct AssistantView: View {
             if let pending = model.pending {
                 ConfirmCard(command: pending, model: model).transition(.blurReplace)
             } else if let answer = model.answer {
-                AnswerCard(text: answer, isSpeaking: model.isSpeaking, hush: model.hush).transition(.blurReplace)
+                AnswerCard(text: answer, isSpeaking: model.isSpeaking, hush: model.hush) { say in Task { await model.send(say) } }
+                    .transition(.blurReplace)
             } else if model.showsHelp {
                 HelpCard(choose: write).transition(.blurReplace)
             } else if model.showsClips {
@@ -196,7 +197,6 @@ private struct ConfirmCard: View {
 
     private var look: (symbol: String, color: Color, action: LocalizedStringKey) {
         switch command {
-        case _ where !needsConfirmation(command: command): (Ability.of(command).symbol, Ability.of(command).color, "Yes")
         case .createEvent: ("calendar", .red, "Add Event")
         case .system(.createNote): ("note.text", .orange, "Save")
         case .system(.quitApp): ("xmark.app", .gray, "Quit App")
@@ -212,9 +212,6 @@ private struct ConfirmCard: View {
             .system(.runShortcut(let title)):
             title
         case .browser(.closeTab, _): String(localized: "Close this tab?")
-        case .playMusic(let query, _): String(localized: "Play “\(query)”")
-        case .system(.openApp(let name, _)): String(localized: "Open “\(name)”")
-        case .system(.search(_, let query)), .browser(.search(let query), _): String(localized: "Search for “\(query)”")
         default: Ability.of(command).name
         }
     }

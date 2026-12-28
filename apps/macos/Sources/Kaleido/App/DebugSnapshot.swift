@@ -112,6 +112,11 @@
                 await shoot(name)
             }
             assistant.cancel()
+            for (name, answer) in drawings {
+                assistant.pretend(answer: answer)
+                await shoot(name)
+                assistant.cancel()
+            }
             model.calls.pretend(Call(channelId: "1", channel: "Lounge", isMuted: true, isDeafened: false))
             model.shelf.add([URL(filePath: "/System/Applications/Calendar.app"), URL(filePath: "/etc/hosts")])
             await shoot("49-call-and-shelf")
@@ -149,6 +154,22 @@
             save(controller.contentView, folder, "48-answer")
             assistant.cancel()
         }
+
+        /// One answer of each shape.
+        private static let drawings = [
+            (
+                "43-drawn-steps",
+                "Para un café de prensa:\n1. Calienta el agua a **93 °C**.\n2. Pon 15 g de café molido grueso.\n3. Vierte el agua y espera cuatro minutos.\n4. Baja el émbolo despacio.\n```choices\nPonme un timer de 4 minutos\n¿Qué molienda uso?\n```"
+            ),
+            (
+                "43-drawn-table",
+                "Marte es el más parecido en duración del día.\n| Planeta | Día | Lunas |\n|---|---|---|\n| Tierra | 24 h | 1 |\n| Marte | 24.6 h | 2 |\n| Júpiter | 9.9 h | 95 |"
+            ),
+            (
+                "43-drawn-bars",
+                "El Nilo y el Amazonas son los más largos.\n```bars\nNilo | 6650 km\nAmazonas | 6400 km\nYangtsé | 6300 km\nDanubio | 2850 km\n```"
+            ),
+        ]
 
         /// Recordings, live streams and the words of a song.
         private static func captureOnAir(_ model: AppModel, _ controller: IslandController, _ folder: URL) async {

@@ -10,13 +10,15 @@ struct AnswerCard: View {
     let isSpeaking: Bool
     /// Stops the voice.
     let hush: () -> Void
+    /// Sends what the user chose to say next.
+    let choose: (String) -> Void
     @State private var height: CGFloat = 0
-    private static let tallest: CGFloat = 260
+    private static let tallest: CGFloat = 300
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             ScrollView {
-                Text(Self.styled(text)).font(.body).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading)
+                DrawnAnswer(pieces: draw(answer: text), choose: choose)
                     .onGeometryChange(for: CGFloat.self, of: \.size.height) { height = $0 }
             }
             .scrollBounceBehavior(.basedOnSize)
@@ -31,14 +33,10 @@ struct AnswerCard: View {
                         .transition(.blurReplace)
                 }
             }
-            .buttonStyle(.bordered).buttonBorderShape(.capsule)
+            .buttonStyle(.borderless).foregroundStyle(.secondary)
         }
         .padding(14)
         .background(Palette.card, in: .rect(cornerRadius: Metrics.cardRadius, style: .continuous))
-    }
-
-    private static func styled(_ text: String) -> AttributedString {
-        (try? AttributedString(markdown: text, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace))) ?? AttributedString(text)
     }
 }
 
