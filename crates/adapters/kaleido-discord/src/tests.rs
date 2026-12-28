@@ -90,6 +90,8 @@ async fn a_call_is_followed_and_controlled() {
         discord.greet().await;
         let asked = discord.answer("AUTHORIZE", json!({ "code": "c0de" })).await;
         assert_eq!(asked["args"]["scopes"], json!(["rpc", "rpc.voice.read", "rpc.voice.write"]));
+        assert_eq!(asked["args"]["response_type"], "code");
+        assert!(asked["args"].get("redirect_uri").is_none());
         assert_eq!(discord.answer("AUTHENTICATE", json!({})).await["args"]["access_token"], "access");
         for _ in 0..2 {
             discord.answer("SUBSCRIBE", json!({})).await;
@@ -118,7 +120,7 @@ async fn a_call_is_followed_and_controlled() {
     assert_eq!(news.recv().await, Some(News::Closed));
     assert_eq!(link.act(CallAction::Mute).await, Err(CallError::NotRunning));
     let form = request.await.unwrap();
-    assert!(form.contains("code=c0de") && form.contains("code_verifier=") && !form.contains("secret"), "{form}");
+    assert!(form.contains("code=c0de") && form.contains("code_verifier=") && form.contains("redirect_uri=http%3A%2F%2F127.0.0.1") && !form.contains("secret"), "{form}");
 }
 
 #[tokio::test]

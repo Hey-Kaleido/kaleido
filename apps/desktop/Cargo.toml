@@ -1,6 +1,6 @@
 [package]
 name = "kaleido-desktop"
-version = "0.4.1"
+version = "0.4.2"
 edition = "2024"
 description = "An assistant at the top of your screen"
 homepage = "https://heykaleido.com"

@@ -9,6 +9,10 @@ The shared Rust application owns connection state and the actions a model may re
 - OBS: local WebSocket, with recording and broadcasting actions. Starting a broadcast requires confirmation.
 - Weather: a user-selected town is sufficient to display local weather, without reading system location.
 
+## Discord setup
+
+In the [Discord Developer Portal](https://discord.com/developers/applications), create an application, then add `http://127.0.0.1` under **OAuth2 → Redirects** and enable **Public Client**. Leave **General Information → Interactions Endpoint URL** empty. The latter is for public HTTPS webhooks, which Kaleido does not use. The local IPC authorization explicitly requests a code with PKCE. The redirect URI belongs only to the subsequent token exchange. Discord requires RPC approval or a tester role for the application.
+
 ## Messaging candidates
 
 | Provider | Supported integration | Constraint |

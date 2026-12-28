@@ -1,5 +1,5 @@
 //! One conversation with the Discord app.
-use crate::{permit::{Proof, REDIRECT}, wire::{self, CLOSE, FRAME, HANDSHAKE, PING, PONG}};
+use crate::{permit::Proof, wire::{self, CLOSE, FRAME, HANDSHAKE, PING, PONG}};
 use kaleido_application::{CallError, CallObserver};
 use kaleido_domain::{Call, CallAction};
 use serde_json::{Value, json};
@@ -12,7 +12,7 @@ const PATIENCE: Duration = Duration::from_secs(10);
 /// The user has to read a question and answer it.
 const CONSENT: Duration = Duration::from_secs(120);
 const INVALID_APP: i64 = 4000;
-const NOT_ALLOWED: [i64; 4] = [4006, 4009, 5000, 5001];
+const NOT_ALLOWED: [i64; 3] = [4006, 4009, 5001];
 
 /// Something to do, and where to say how it went.
 #[derive(Debug)]
@@ -55,7 +55,7 @@ impl<S: AsyncRead + AsyncWrite + Send + 'static> Session<S> {
     /// Discord shows the user what is asked for and returns a code if they agree.
     pub(crate) async fn authorize(&mut self, app_id: &str, proof: &Proof) -> Result<String, CallError> {
         let arguments = json!({
-            "client_id": app_id, "scopes": SCOPES, "redirect_uri": REDIRECT, "code_challenge": proof.challenge(), "code_challenge_method": "S256",
+            "client_id": app_id, "scopes": SCOPES, "response_type": "code", "code_challenge": proof.challenge(), "code_challenge_method": "S256",
         });
         let data = self.request("AUTHORIZE", arguments, CONSENT).await?;
         data["code"].as_str().map(String::from).ok_or(CallError::NotAllowed)
