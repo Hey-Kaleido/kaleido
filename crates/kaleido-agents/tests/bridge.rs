@@ -1,7 +1,7 @@
 //! Real hook processes talking to a real server.
 use serde_json::{Value, json};
 use std::{fs, io::Write, path::Path, process::{Child, Command, Stdio}, sync::Arc, thread, time::{Duration, Instant}};
-use kaleido_agents::{AgentServer, Integration};
+use kaleido_agents::{AgentServer, Integration, System};
 use kaleido_domain::{AgentDecision, AgentKind, AgentStatus};
 
 fn hook(socket: &Path, agent: &str, payload: &Value) -> Child {
@@ -334,4 +334,36 @@ fn many_hooks_are_served_at_once_by_one_server() {
     for child in children {
         assert_eq!(output(child)["hookSpecificOutput"]["decision"]["behavior"], "allow");
     }
+}
+
+#[test]
+fn windows_hooks_fit_the_way_each_agent_starts_them() {
+    let temporary = tempfile::tempdir().unwrap();
+    let home = temporary.path();
+    let install = |kind, file: &str, hook: &str| {
+        let agent = Integration::on(System::Windows, kind, home);
+        agent.install(Path::new(hook)).unwrap();
+        agent.install(Path::new(hook)).unwrap();
+        assert!(agent.is_installed());
+        let config = serde_json::from_str::<Value>(&fs::read_to_string(home.join(file)).unwrap()).unwrap();
+        agent.uninstall().unwrap();
+        assert!(!agent.is_installed());
+        config
+    };
+    let (plain, spaced) = (r"C:\Kaleido\kaleido-hook.exe", r"C:\Users\Ana D'Arc\kaleido-hook.exe");
+
+    let claude = install(AgentKind::ClaudeCode, ".claude/settings.json", spaced);
+    let ask = json!({ "type": "command", "command": spaced, "args": ["claude"], "onFailure": "continue", "timeout": 300 });
+    assert_eq!(claude["hooks"]["PermissionRequest"], json!([{ "hooks": [ask] }]));
+
+    let codex = |hook| install(AgentKind::Codex, ".codex/hooks.json", hook)["hooks"]["Stop"][0]["hooks"][0]["command"].clone();
+    assert_eq!(codex(plain), format!("if exist {plain} {plain} codex"));
+    assert_eq!(codex(spaced), format!("if exist \"{spaced}\" \"{spaced}\" codex"));
+
+    let cursor = install(AgentKind::Cursor, ".cursor/hooks.json", spaced);
+    let quoted = r"'C:\Users\Ana D''Arc\kaleido-hook.exe'";
+    assert_eq!(cursor["hooks"]["stop"][0]["command"], format!("if (Test-Path -LiteralPath {quoted}) {{ & {quoted} cursor }}; exit 0"));
+
+    let antigravity = install(AgentKind::Antigravity, ".gemini/config/hooks.json", plain);
+    assert_eq!(antigravity["kaleido"]["Stop"][0]["command"], format!("if exist {plain} {plain} antigravity"));
 }
