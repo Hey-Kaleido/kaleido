@@ -2,7 +2,7 @@ import KaleidoCore
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Chooses the widgets and the wallpaper.
+/// Says where the widgets are, and chooses the wallpaper.
 struct DesktopSettingsView: View {
     /// Feature state.
     let model: DesktopModel
@@ -12,12 +12,12 @@ struct DesktopSettingsView: View {
     private enum Choice: Hashable { case system, lights, file }
 
     var body: some View {
-        Section {
-            ForEach(allWidgets(), id: \.self) { kind in
-                Toggle(isOn: Binding(get: { model.has(kind) }, set: { model.set(kind, on: $0) })) { Text(kind.title) }
+        Section("Widgets") {
+            Label {
+                Text("Right-click the desktop, choose Edit Widgets and look for Kaleido. Drag the ones you like, also to Notification Center.")
+            } icon: {
+                Image(systemName: "widget.small.badge.plus").foregroundStyle(.tint)
             }
-        } header: {
-            Hinted("Widgets", hint: "Drag them anywhere on the desktop. They use the color of the island.")
         }
         Section {
             Picker(selection: Binding(get: { choice }, set: choose)) {

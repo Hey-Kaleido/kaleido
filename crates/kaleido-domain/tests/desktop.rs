@@ -1,40 +1,10 @@
 //! Widgets, the wallpaper and the quick controls, in both languages.
 use jiff::{ZonedDateTime, civil::date, tz::TimeZone};
-use kaleido_domain::{Command, SystemTool, Wallpaper, WallpaperMoment, Widget, WidgetKind, interpret, move_widget, wallpaper_moves, with_widget};
-
-const AREA: (i32, i32) = (1440, 800);
+use kaleido_domain::{Command, SystemTool, Wallpaper, WallpaperMoment, WidgetKind, interpret, wallpaper_moves};
 
 fn read(input: &str) -> Command {
     let now: ZonedDateTime = date(2026, 12, 25).at(15, 0, 0, 0).to_zoned_datetime(TimeZone::UTC).unwrap();
     interpret(input, &now)
-}
-
-#[test]
-fn widgets_never_cover_each_other() {
-    let mut widgets = Vec::new();
-    for kind in WidgetKind::ALL {
-        widgets = with_widget(&widgets, kind, true, AREA);
-    }
-    assert_eq!((widgets.len(), widgets[0]), (7, Widget { kind: WidgetKind::Clock, x: 16, y: 16 }));
-    for (index, one) in widgets.iter().enumerate() {
-        for other in &widgets[index + 1..] {
-            let ((width, height), (other_width, other_height)) = (one.kind.size(), other.kind.size());
-            let apart = one.x + width <= other.x || other.x + other_width <= one.x || one.y + height <= other.y || other.y + other_height <= one.y;
-            assert!(apart, "{one:?} {other:?}");
-        }
-    }
-    assert_eq!(with_widget(&widgets, WidgetKind::Clock, true, AREA), widgets);
-    assert_eq!(with_widget(&widgets, WidgetKind::Clock, false, AREA).len(), 6);
-}
-
-#[test]
-fn a_moved_widget_lines_up_inside_the_screen() {
-    let widgets = with_widget(&with_widget(&[], WidgetKind::Clock, true, AREA), WidgetKind::Focus, true, AREA);
-    let place = |x, y| move_widget(&widgets, WidgetKind::Clock, x, y, AREA)[0];
-    assert_eq!((place(603, 309).x, place(603, 309).y), (608, 304));
-    assert_eq!((place(9000, -50).x, place(9000, -50).y), (1264, 16));
-    let focus = widgets[1];
-    assert_eq!(place(focus.x + 20, focus.y + 20), widgets[0]);
 }
 
 #[test]

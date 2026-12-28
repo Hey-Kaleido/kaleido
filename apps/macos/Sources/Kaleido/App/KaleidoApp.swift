@@ -46,7 +46,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let model = AppModel()
     /// The island's window.
     lazy var controller = IslandController(model: model)
-    /// Widgets and wallpaper.
+    /// The wallpaper.
     lazy var desktop = DesktopController(model: model)
     /// The welcome window.
     lazy var welcome = OnboardingController(model: model) { [weak self] in self?.enter() }

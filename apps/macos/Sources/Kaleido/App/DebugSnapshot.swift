@@ -223,15 +223,13 @@
             }
         }
 
-        /// Every widget, and the moving wallpaper.
+        /// The moving wallpaper, and where the town is written.
         private static func captureDesktop(_ model: AppModel, _ folder: URL) async {
             let desktop = DesktopController(model: model)
-            for kind in allWidgets() { model.desktop.set(kind, on: true) }
             model.desktop.wallpaper = .lights
             desktop.sync()
             try? await Task.sleep(for: .seconds(4))
-            for (name, view) in desktop.contentViews { save(view, folder, "40-\(name)") }
-            for kind in allWidgets() { model.desktop.set(kind, on: false) }
+            save(desktop.contentView, folder, "40-wallpaper")
             model.desktop.wallpaper = .system
             desktop.sync()
             let town = model.weather.town

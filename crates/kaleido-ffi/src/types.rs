@@ -1,6 +1,6 @@
 //! Restates domain types for UniFFI so the domain never depends on it.
 use jiff::Timestamp;
-use kaleido_domain::{Browser, BrowserAction, MusicService, SavedMusic, Release, AppMatch, AppRole, Call, CallAction, LyricLine, Lyrics, Studio, StudioAction, ChatMessage, Theme, Sky, Town, WeatherReport, WeatherSpan, WeatherStep, Wallpaper, WallpaperMoment, Widget, WidgetKind, VolumeChange, Clip, SpeechSettings, Appearance, SearchPlace, SystemTool, BrainProvider, BrainSettings, Reply, DayMosaic, Module, PieceKind, Notice, NoticeKind, MediaKind, MediaReading, Meeting, NowPlaying, Todo, AgentAsk, AgentDecision, AgentKind, AgentQuestion, AgentSession, AgentStatus, TimerState, AppRule, AwakeReason, AwakeSpan, AwakeState, Command, MissingDetail, MusicAction, Repeat, PillFocus, Settings, When, WorkHours};
+use kaleido_domain::{Browser, BrowserAction, MusicService, SavedMusic, Release, AppMatch, AppRole, Call, CallAction, LyricLine, Lyrics, Studio, StudioAction, ChatMessage, Theme, Sky, Town, WeatherReport, WeatherSpan, WeatherStep, Wallpaper, WallpaperMoment, WidgetKind, VolumeChange, Clip, SpeechSettings, Appearance, SearchPlace, SystemTool, BrainProvider, BrainSettings, Reply, DayMosaic, Module, PieceKind, Notice, NoticeKind, MediaKind, MediaReading, Meeting, NowPlaying, Todo, AgentAsk, AgentDecision, AgentKind, AgentQuestion, AgentSession, AgentStatus, TimerState, AppRule, AwakeReason, AwakeSpan, AwakeState, Command, MissingDetail, MusicAction, Repeat, PillFocus, Settings, When, WorkHours};
 
 uniffi::custom_type!(Timestamp, i64, {
     remote,
@@ -74,7 +74,6 @@ pub struct Settings {
     pub studio_port: u16,
     pub chat_channel: String,
     pub theme: Theme,
-    pub widgets: Vec<Widget>,
     pub wallpaper: Wallpaper,
     pub saved_music: Vec<SavedMusic>,
     pub town: Option<Town>,
@@ -594,13 +593,6 @@ pub struct WeatherReport {
     pub day: WeatherSpan,
     pub tomorrow: Option<WeatherSpan>,
     pub wet: Option<WeatherStep>,
-}
-
-#[uniffi::remote(Record)]
-pub struct Widget {
-    pub kind: WidgetKind,
-    pub x: i32,
-    pub y: i32,
 }
 
 #[uniffi::remote(Enum)]

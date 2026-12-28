@@ -7,8 +7,10 @@ DATA=".build/strings"
 rm -rf "$DATA" && mkdir -p "$DATA"
 # Unchanged files would emit nothing, and their strings would look stale.
 rm -rf .build/strings-build
-swift build --scratch-path .build/strings-build --target Kaleido \
-  -Xswiftc -emit-localized-strings -Xswiftc -emit-localized-strings-path -Xswiftc "$PWD/$DATA"
+for target in Kaleido KaleidoWidgets; do
+  swift build --scratch-path .build/strings-build --target "$target" \
+    -Xswiftc -emit-localized-strings -Xswiftc -emit-localized-strings-path -Xswiftc "$PWD/$DATA"
+done
 CATALOG="$DATA/Localizable.xcstrings"
 echo '{"sourceLanguage":"en","strings":{},"version":"1.0"}' > "$CATALOG"
 files=()

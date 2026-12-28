@@ -1,4 +1,5 @@
 import Foundation
+import KaleidoBoard
 import KaleidoCore
 
 /// Whether the user lets Kaleido use something.
@@ -553,4 +554,16 @@ public protocol DownloadSource: AnyObject {
     func read() -> [FileDownload]
     /// Asks the app that downloads it to stop.
     func cancel(_ id: FileDownload.ID)
+}
+
+/// The widgets of the system. Where they go, and which ones, is up to the user.
+public protocol WidgetShelf: Sendable {
+    /// Leaves the board where the widgets read it, and draws these again.
+    func publish(_ board: WidgetBoard, drawing names: Set<WidgetName>) throws
+    /// Removes the board, so nothing of the user's day stays behind.
+    func clear() throws
+    /// Widgets the user has on the desktop or in Notification Center; nil when the system does not say.
+    func placed() async -> Set<WidgetName>?
+    /// Buttons pressed on the widgets.
+    func requests() -> AsyncStream<WidgetRequest>
 }

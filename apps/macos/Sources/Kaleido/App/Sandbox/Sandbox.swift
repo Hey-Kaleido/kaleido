@@ -1,5 +1,6 @@
 #if DEBUG
     import AppKit
+    import KaleidoBoard
     import KaleidoCore
     import KaleidoInfrastructure
     import KaleidoPorts
@@ -29,7 +30,8 @@
                 voiceLibrary: speech, controls: SampleControls(), tools: MacTools(), browser: SampleBrowser(), reasoner: AppleReasoner(),
                 clipboard: SampleClipboard(), recorder: SampleRecorder(), lyrics: { _ in sampleLyrics }, towns: SampleTowns(),
                 weather: { _, _ in sampleWeather },
-                mixer: SampleMixer(), chat: { SampleChat(listener: $1) }, downloads: downloads, updater: SampleUpdater(), secrets: SampleSecrets())
+                widgets: SampleWidgets(), mixer: SampleMixer(), chat: { SampleChat(listener: $1) }, downloads: downloads, updater: SampleUpdater(),
+                secrets: SampleSecrets())
         }
 
         /// Invented words that fit the invented song.
@@ -314,6 +316,14 @@
         var onEnd: ((Result<URL, any Error>) -> Void)?
         func start() async throws -> Bool { true }
         func stop() async { onEnd?(.success(URL(filePath: "/etc/hosts"))) }
+    }
+
+    /// Widgets that nobody placed, so the sandbox writes nothing.
+    struct SampleWidgets: WidgetShelf {
+        func publish(_ board: WidgetBoard, drawing names: Set<WidgetName>) {}
+        func clear() {}
+        func placed() async -> Set<WidgetName>? { [] }
+        func requests() -> AsyncStream<WidgetRequest> { AsyncStream { _ in } }
     }
 
     /// Three apps that make no sound.

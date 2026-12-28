@@ -1,4 +1,4 @@
-use crate::{BrainSettings, SavedMusic, SpeechSettings, Theme, Town, Wallpaper, Widget};
+use crate::{BrainSettings, SavedMusic, SpeechSettings, Theme, Town, Wallpaper};
 use jiff::{Timestamp, ToSpan, ZonedDateTime, civil::Weekday};
 use serde::{Deserialize, Serialize};
 
@@ -153,8 +153,6 @@ pub struct Settings {
     pub chat_channel: String,
     /// Tint of the open island.
     pub theme: Theme,
-    /// Small views on the desktop.
-    pub widgets: Vec<Widget>,
     /// What covers the desktop.
     pub wallpaper: Wallpaper,
     /// Music from Spotify kept at hand.
@@ -206,7 +204,6 @@ impl Default for Settings {
             studio_port: 4455,
             chat_channel: String::new(),
             theme: Theme::default(),
-            widgets: Vec::new(),
             wallpaper: Wallpaper::default(),
             saved_music: Vec::new(),
             town: None,

@@ -41,12 +41,12 @@ final class WeatherModel {
         set {
             presence.settings.town = newValue
             search = .idle
-            tick()
+            follow(isWanted: false)
         }
     }
 
     /// Keeps the widget up to date. Call about once per second; the service is asked only when it may have news.
-    func tick() { follow(isWanted: presence.settings.widgets.contains { $0.kind == .weather }) }
+    func tick(isWanted: Bool) { follow(isWanted: isWanted) }
 
     /// The weather in words, asked for if it is not known; nil when it did not arrive.
     func tell() async -> String? {

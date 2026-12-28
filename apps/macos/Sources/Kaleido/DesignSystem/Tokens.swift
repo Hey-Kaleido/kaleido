@@ -1,22 +1,8 @@
+import KaleidoBoard
 import SwiftUI
 
-/// Brand colors, one per piece. Text and controls stay with the system.
-enum Palette {
-    /// The mark's arm, reminders, and whatever needs the user.
-    static let ember = Color(red: 0xFF / 255, green: 0x5B / 255, blue: 0x2E / 255)
-    /// The mark's leg, meetings and presence.
-    static let sky = Color(red: 0x4C / 255, green: 0xB4 / 255, blue: 0xFF / 255)
-    /// Focus time.
-    static let sun = Color(red: 0xFF / 255, green: 0xC2 / 255, blue: 0x1A / 255)
-    /// Music.
-    static let blush = Color(red: 0xFF / 255, green: 0xA9 / 255, blue: 0xD6 / 255)
-    /// Agents, and anything that went well.
-    static let mint = Color(red: 0x35 / 255, green: 0xD0 / 255, blue: 0x7F / 255)
-    /// Darkens floating glass, so white symbols stay readable over a light window.
-    static let smoke = Color.black.opacity(0.55)
-    /// Quiet surface for grouped content on black.
-    static let card = Color.white.opacity(0.09)
-}
+/// Brand colors, shared with the widgets.
+typealias Palette = KaleidoBoard.Palette
 
 /// Shared sizes, mirrored in design/tokens.json.
 enum Metrics {

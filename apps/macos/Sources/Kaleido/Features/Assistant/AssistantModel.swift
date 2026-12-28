@@ -39,7 +39,6 @@ final class AssistantModel {
     @ObservationIgnored private let recording: RecordingModel
     @ObservationIgnored private let studio: StudioModel
     @ObservationIgnored private let mixer: MixerModel
-    @ObservationIgnored private let desktop: DesktopModel
     @ObservationIgnored private let chat: ChatModel
     @ObservationIgnored private let weather: WeatherModel
     @ObservationIgnored private var discardsSpeech = false
@@ -49,7 +48,7 @@ final class AssistantModel {
         core: KaleidoCore, presence: PresenceModel, day: DayModel, music: MusicModel, library: LibraryModel, timer: TimerModel, brain: BrainModel,
         tools: any SystemTools, browser: any WebBrowser, reasoner: any Reasoner,
         copied: @escaping () -> String?, voice: any VoiceInput, speech: SpeechModel, calls: CallModel, recording: RecordingModel, studio: StudioModel,
-        mixer: MixerModel, desktop: DesktopModel, chat: ChatModel, weather: WeatherModel
+        mixer: MixerModel, chat: ChatModel, weather: WeatherModel
     ) {
         self.core = core
         view = core.assistant()
@@ -69,7 +68,6 @@ final class AssistantModel {
         self.recording = recording
         self.studio = studio
         self.mixer = mixer
-        self.desktop = desktop
         self.chat = chat
         self.weather = weather
     }
@@ -330,8 +328,14 @@ final class AssistantModel {
         case .setAppVolume(let name, let change): return Self.ended(await mixer.act(on: name, change))
         case .showChat(let on): return chat.show(on).map { .problem(text: $0) } ?? .quiet
         case .setWidget(let kind, let on):
-            desktop.set(kind, on: on)
-            return .done
+            // Only the user can place a widget: macOS gives apps no way to do it.
+            let name = String(localized: kind.title)
+            step(
+                .counted(
+                    text: on
+                        ? String(localized: "Right-click the desktop, choose Edit Widgets, look for Kaleido and drag “\(name)” where you want it.")
+                        : String(localized: "Right-click “\(name)” on the desktop and choose Remove Widget.")))
+            return .quiet
         case .count(let from, let to) where lastCounted(from: from, to: to) != to:
             let text = Self.taste(from: from, to: to)
             step(.counted(text: text))

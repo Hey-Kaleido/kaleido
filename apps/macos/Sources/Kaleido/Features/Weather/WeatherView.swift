@@ -1,3 +1,4 @@
+import KaleidoBoard
 import KaleidoCore
 import SwiftUI
 
@@ -49,16 +50,20 @@ struct SkySymbol: View {
     let isNight: Bool
 
     var body: some View {
-        Image(systemName: sky.symbol(isNight: isNight)).symbolRenderingMode(.palette).foregroundStyle(colors.0, colors.1)
+        let brands = sky.brands(isNight: isNight)
+        Image(systemName: sky.symbol(isNight: isNight)).symbolRenderingMode(.palette).foregroundStyle(brands.0.color, brands.1.color)
             .accessibilityLabel(Text(verbatim: sky.name))
     }
+}
 
-    private var colors: (Color, Color) {
-        switch sky {
-        case .clear: isNight ? (.white, .white) : (Palette.sun, Palette.sun)
-        case .partlyCloudy: (.white, isNight ? .white : Palette.sun)
-        case .thunder: (.white, Palette.sun)
-        case .lightRain, .rain, .heavyRain, .sleet: (.white, Palette.sky)
+extension Sky {
+    /// Colors of the two layers of the symbol.
+    func brands(isNight: Bool) -> (BrandColor, BrandColor) {
+        switch self {
+        case .clear: isNight ? (.white, .white) : (.sun, .sun)
+        case .partlyCloudy: (.white, isNight ? .white : .sun)
+        case .thunder: (.white, .sun)
+        case .lightRain, .rain, .heavyRain, .sleet: (.white, .sky)
         case .cloudy, .fog, .snow: (.white, .white)
         }
     }
@@ -86,43 +91,6 @@ struct WeatherCard: View {
                 WeatherCredit().font(.caption).frame(maxWidth: .infinity, alignment: .leading)
             }
         }
-    }
-}
-
-/// The same view on the desktop, or the way to choose a town.
-struct WeatherWidget: View {
-    /// Feature state.
-    let model: WeatherModel
-    /// Opens the settings where the town is.
-    let choose: () -> Void
-
-    var body: some View {
-        if let town = model.town {
-            if let report = model.report {
-                WeatherView(town: town, report: report)
-            } else {
-                note(town.name) {
-                    if model.hasFailed {
-                        Text("The weather did not arrive. It will be asked for again in a while.")
-                    } else {
-                        ProgressView().controlSize(.small)
-                    }
-                }
-            }
-        } else {
-            note(String(localized: "Weather")) {
-                Button("Choose your town…", action: choose).buttonStyle(.bordered).buttonBorderShape(.capsule).foregroundStyle(.white)
-            }
-        }
-    }
-
-    private func note(_ title: String, @ViewBuilder _ content: () -> some View) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text(verbatim: title).font(.callout.weight(.semibold)).foregroundStyle(Palette.sky)
-            content().font(.body).foregroundStyle(.secondary)
-            Spacer(minLength: 0)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 

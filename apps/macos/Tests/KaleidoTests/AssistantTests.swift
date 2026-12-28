@@ -259,7 +259,7 @@ private func assistant(
         speech: SpeechModel(core: core, presence: presence, music: music, output: output ?? QuietVoice(), library: output ?? QuietVoice()),
         calls: CallModel(core: core, presence: presence, secrets: MemorySecrets()), recording: RecordingModel(recorder: recorder),
         studio: StudioModel(presence: presence, secrets: MemorySecrets()), mixer: MixerModel(mixer: mixer),
-        desktop: DesktopModel(presence: presence, tools: tools), chat: ChatModel(core: core, presence: presence) { _, _ in NSObject() },
+        chat: ChatModel(core: core, presence: presence) { _, _ in NSObject() },
         weather: weather.model(presence))
 }
 
@@ -680,15 +680,8 @@ private func assistant(
     #expect(await tools.ran == [.muteMicrophone(on: true), .muteMicrophone(on: false)])
 }
 
-@Test func aWidgetIsAddedByAskingAndMoved() async {
+@Test func aWallpaperIsAPictureOrAVideo() {
     let presence = PresenceModel(core: KaleidoCore(host: QuietHost())), desktop = DesktopModel(presence: presence, tools: FakeTools())
-    #expect(desktop.widgets.isEmpty)
-    desktop.set(.clock, on: true)
-    #expect(desktop.has(.clock))
-    desktop.move(.clock, to: CGPoint(x: 203, y: 100))
-    #expect(desktop.widgets.first?.x == 208)
-    desktop.set(.clock, on: false)
-    #expect(desktop.widgets.isEmpty)
     #expect(!desktop.use(file: URL(filePath: "/tmp/notes.txt")) && desktop.wallpaper == .system)
     #expect(desktop.use(file: URL(filePath: "/tmp/Rain.MP4")) && desktop.wallpaper == .movie("/tmp/Rain.MP4"))
 }

@@ -36,8 +36,10 @@ final class AppModel {
     let mixer: MixerModel
     /// Volume, Wi-Fi and other switches.
     let controls: ControlsModel
-    /// Widgets and wallpaper.
+    /// Wallpaper, and how busy the Mac is.
     let desktop: DesktopModel
+    /// Widgets of macOS.
+    let widgets: WidgetsModel
     /// Weather of the user's town.
     let weather: WeatherModel
     /// Chat of the user's stream.
@@ -95,6 +97,8 @@ final class AppModel {
         controls = ControlsModel(controls: adapters.controls, tools: adapters.tools)
         desktop = DesktopModel(presence: presence, tools: adapters.tools)
         weather = WeatherModel(presence: presence, finder: adapters.towns, read: adapters.weather)
+        widgets = WidgetsModel(
+            shelf: adapters.widgets, day: day, music: music, timer: timer, week: week, weather: weather, desktop: desktop)
         chat = ChatModel(core: core, presence: presence, read: adapters.chat)
         downloads = DownloadsModel(core: core, presence: presence, source: adapters.downloads)
         updates = UpdatesModel(presence: presence, updater: adapters.updater)
@@ -103,7 +107,7 @@ final class AppModel {
             core: core, presence: presence, day: day, music: music, library: library, timer: timer, brain: brain, tools: adapters.tools,
             browser: adapters.browser, reasoner: adapters.reasoner,
             copied: { NSPasteboard.general.string(forType: .string) }, voice: adapters.voice, speech: speech,
-            calls: calls, recording: recording, studio: studio, mixer: mixer, desktop: desktop, chat: chat, weather: weather)
+            calls: calls, recording: recording, studio: studio, mixer: mixer, chat: chat, weather: weather)
         connect()
         tasks = [
             Task { [weak self] in
@@ -113,6 +117,7 @@ final class AppModel {
                 }
             },
             Task { [day] in await day.watch() },
+            Task { [widgets] in await widgets.watch() },
             Task { [assistant] in await assistant.prepareVoice() },
         ]
     }
@@ -250,8 +255,7 @@ final class AppModel {
         chat.tick(isLive: studio.state.isLive)
         mixer.tick()
         controls.tick()
-        desktop.tick()
-        weather.tick()
+        widgets.tick()
         onTick()
         lyrics.follow(music.media)
         core.setOnAir(onAir: recording.startedAt != nil || studio.state.isRecording || studio.state.isLive)
