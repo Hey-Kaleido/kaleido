@@ -41,6 +41,8 @@ Not read yet with this in mind: the models of `Brain`, `Chat`, `Desktop`, `Music
 
 - The site and the videos live in a private repository. Accounts and payments do not exist yet and will not enter this one.
 - The release certificate must never change: users would lose their macOS permissions and updates would stop.
+- UniFFI stays on 0.32 for C#. Its Swift does not compile in Swift 6, so `build-core-macos.sh` runs `scripts/sendable-bindings.pl`.
+- `check.sh` passed only if its last line is `All checks passed`.
 - `sync-languages.sh` needs bash and rsync, so run it on a Mac.
 - Do not run `cargo fmt`: the Rust code does not follow its default style.
 - Never use up a real user's data to test: set `KALEIDO_SOCKET` in a debug build to run apart from the installed app.
