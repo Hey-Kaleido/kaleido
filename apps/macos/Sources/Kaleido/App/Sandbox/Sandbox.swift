@@ -24,9 +24,11 @@
         static var adapters: Adapters {
             let speech = SampleSpeech()
             return Adapters(
-                storage: storage(), agenda: SampleAgenda(), player: player, voice: SampleVoice(), speech: speech,
-                voiceLibrary: speech, controls: SampleControls(), tools: MacTools(),
-                clipboard: SampleClipboard(), recorder: SampleRecorder(), lyrics: { _ in sampleLyrics },
+                storage: storage(), agenda: SampleAgenda(), player: player, artwork: SampleArtwork(), library: SampleLibrary(), voice: SampleVoice(),
+                speech: speech,
+                voiceLibrary: speech, controls: SampleControls(), tools: MacTools(), browser: SampleBrowser(), reasoner: AppleReasoner(),
+                clipboard: SampleClipboard(), recorder: SampleRecorder(), lyrics: { _ in sampleLyrics }, towns: SampleTowns(),
+                weather: { _, _ in sampleWeather },
                 mixer: SampleMixer(), chat: { SampleChat(listener: $1) }, downloads: downloads, updater: SampleUpdater(), secrets: SampleSecrets())
         }
 
@@ -42,12 +44,25 @@
             return Lyrics(lines: lines.map { LyricLine(at: $0.0, text: $0.1) }, isTimed: true)
         }
 
+        /// An invented afternoon that ends in rain.
+        nonisolated private static var sampleWeather: WeatherNews {
+            let skies: [Sky] = [.partlyCloudy, .clear, .partlyCloudy, .cloudy, .lightRain, .rain, .cloudy]
+            let start = Date(timeIntervalSince1970: (Date.now.timeIntervalSince1970 / 3600).rounded(.down) * 3600)
+            return .sample(
+                steps: (0..<48).map { hour in
+                    WeatherStep(
+                        at: start.addingTimeInterval(Double(hour) * 3600).timestamp, sky: skies[hour % skies.count],
+                        isNight: (11...21).contains(hour),
+                        celsius: 21 + 6 * sin(Double(hour) / 24 * 2 * .pi))
+                })
+        }
+
         private static func storage() -> UserDefaults {
             let suite = "com.heykaleido.snapshots"
             guard let samples = UserDefaults(suiteName: suite) else { return .standard }
             samples.removePersistentDomain(forName: suite)
             samples.set(
-                #"{"name":"\#(say("Sofia", "Sofía"))","sounds":false,"daily_brief":false,"awake_shortcut":false,"microphone_shortcut":false,"keeps_clips":true,"shows_lyrics":true,"chat_channel":"marea_norte"}"#,
+                #"{"name":"\#(say("Sofia", "Sofía"))","sounds":false,"daily_brief":false,"awake_shortcut":false,"microphone_shortcut":false,"keeps_clips":true,"shows_lyrics":true,"chat_channel":"marea_norte","town":{"name":"\#(say("Porto Claro", "Puerto Claro"))","latitude":0,"longitude":0}}"#,
                 forKey: "settings.v1")
             samples.set(journal, forKey: "journal.v1")
             return samples
@@ -123,13 +138,53 @@
             onChange?(reading)
         }
 
-        func send(_ command: PlayerCommand) async throws {}
+        func send(_ command: PlayerCommand, to service: MusicService?) async throws {}
+    }
 
-        func artwork(for media: MediaReading) async -> Data? {
+    /// Always allowed, with one cover.
+    struct SampleArtwork: ArtworkSource {
+        func access(to app: String) async -> ArtworkAccess { .granted }
+        func requestAccess(to app: String) async -> Bool { true }
+        @MainActor func artwork(for media: MediaReading) async -> Data? {
             let renderer = ImageRenderer(content: SampleCover())
             renderer.scale = 4
             return renderer.nsImage?.tiffRepresentation
         }
+    }
+
+    /// Knows one invented town.
+    struct SampleTowns: TownFinder {
+        func towns(named name: String) async throws -> [Town] { [Town(name: name, latitude: 0, longitude: 0)] }
+    }
+
+    /// Touches no real tab.
+    struct SampleBrowser: WebBrowser {
+        func run(_ action: BrowserAction, in browser: Browser?) async throws -> ToolOutcome { .done }
+    }
+
+    /// Four invented playlists and one song.
+    struct SampleLibrary: MusicLibrary {
+        func services() async -> [MusicService] { [.spotify, .appleMusic] }
+        func access() async -> ArtworkAccess { .granted }
+        func requestAccess() async -> Bool { true }
+        func playlists() async -> [MusicItem] {
+            [("Focus", "Concentración"), ("Sunday kitchen", "Cocina de domingo"), ("Night drive", "Manejar de noche"), ("Gym", "Gym")].map {
+                MusicItem(id: $0.0, title: Sandbox.say($0.0, $0.1), artist: "", isPlaylist: true)
+            }
+        }
+        func songs(matching text: String) async -> [MusicItem] {
+            [MusicItem(id: "1", title: Sandbox.say("Glass Garden", "Jardín de vidrio"), artist: "Marea Norte", isPlaylist: false)]
+        }
+        @MainActor func cover(of item: MusicItem) async -> Data? {
+            // One never arrives, so the loading look can be seen.
+            if item.id == "Gym" { try? await Task.sleep(for: .seconds(600)) }
+            let renderer = ImageRenderer(content: SampleCover().hueRotation(.degrees(Double(item.title.count * 37 % 360))))
+            renderer.scale = 3
+            return renderer.nsImage?.tiffRepresentation
+        }
+        func play(_ item: MusicItem) async throws {}
+        func play(uri: String) async throws {}
+        func search(_ text: String, in service: MusicService) async throws {}
     }
 
     /// The same cover the website and the videos use.

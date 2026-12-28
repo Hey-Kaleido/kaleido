@@ -1,7 +1,7 @@
 //! Restates the assistant for UniFFI so the application layer never depends on it.
 use crate::KaleidoCore;
 use kaleido_application::{AppOption, AssistantEffect, AssistantEvent, AssistantState, Outcome};
-use kaleido_domain::{Command, Reply};
+use kaleido_domain::{Answers, BrainProvider, Command, Mind, Question, Reply, Verdict};
 
 #[uniffi::remote(Record)]
 pub struct AppOption {
@@ -63,6 +63,7 @@ pub struct AssistantState {
     pub files: Vec<String>,
     pub choices: Vec<AppOption>,
     pub shows_clips: bool,
+    pub shows_weather: bool,
     pub shows_help: bool,
     pub unanswered: Option<String>,
     pub is_working: bool,
@@ -70,15 +71,34 @@ pub struct AssistantState {
 }
 
 #[uniffi::remote(Enum)]
+pub enum Answers {
+    Nobody,
+    Computer,
+    Outside,
+}
+
+#[uniffi::remote(Record)]
+pub struct Mind {
+    pub reasons: bool,
+    pub answers: Answers,
+}
+
+/// What understands a request right now.
+#[uniffi::export]
+pub fn brain_mind(provider: BrainProvider, has_local: bool, is_provider_ready: bool) -> Mind {
+    Mind::of(provider, has_local, is_provider_ready)
+}
+
+#[uniffi::remote(Enum)]
 pub enum AssistantEvent {
     Submitted {
         text: String,
         by_voice: bool,
-        can_ask: bool,
+        mind: Mind,
     },
     Returned {
         text: String,
-        can_ask: bool,
+        mind: Mind,
     },
     Confirmed,
     Edited {
@@ -88,6 +108,10 @@ pub enum AssistantEvent {
     CopiedRead {
         question: String,
         text: Option<String>,
+    },
+    Reasoned {
+        attempt: u64,
+        verdict: Option<Verdict>,
     },
     Answered {
         attempt: u64,
@@ -119,11 +143,13 @@ pub enum AssistantEffect {
     ReadCopied {
         question: String,
     },
+    Reason {
+        attempt: u64,
+        request: String,
+    },
     Ask {
         attempt: u64,
-        question: String,
-        copied: Option<String>,
-        by_voice: bool,
+        question: Question,
     },
     Perform {
         command: Command,
@@ -136,6 +162,12 @@ pub enum AssistantEffect {
     },
     SayFeedback,
     Refresh,
+}
+
+/// Whether a command always waits for a yes. Any other one is done right away.
+#[uniffi::export]
+pub fn needs_confirmation(command: Command) -> bool {
+    command.needs_confirmation()
 }
 
 /// Whether something is missing or failed.

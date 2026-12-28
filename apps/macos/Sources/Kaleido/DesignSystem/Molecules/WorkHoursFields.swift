@@ -12,6 +12,7 @@ struct WorkHoursFields: View {
                 ForEach(WorkHours.week, id: \.self) { day in
                     Toggle(Calendar.current.veryShortStandaloneWeekdaySymbols[Int(day % 7)], isOn: works(day))
                         .toggleStyle(.button)
+                        .tint(.gray)
                         .accessibilityLabel(Calendar.current.standaloneWeekdaySymbols[Int(day % 7)])
                 }
             }

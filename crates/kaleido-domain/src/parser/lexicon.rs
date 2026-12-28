@@ -6,6 +6,13 @@ use std::{collections::HashMap, sync::LazyLock};
 
 include!(concat!(env!("OUT_DIR"), "/packs.rs"));
 
+/// The files of a language. Only its description is mandatory.
+pub(super) struct Pack {
+    code: &'static str,
+    about: &'static str,
+    commands: Option<&'static str>,
+}
+
 /// Ways to say one thing. Written as people type; compared as the parser reads.
 #[derive(Debug, Clone, Default, PartialEq, Deserialize)]
 #[serde(transparent)]
@@ -110,7 +117,8 @@ section!(Asking { ask: Phrases, leading: Phrases });
 section!(Event { ask: Phrases, leading: Phrases, nouns: Phrases });
 section!(Timer { nouns: Phrases, cancel: Phrases });
 section!(Awake { start: Phrases, stop: Phrases, until: Phrases });
-section!(Music { play: Phrases, play_alone: Phrases, pause: Phrases, next: Phrases, previous: Phrases });
+section!(Music { named: Phrases, anything: Phrases, shuffle: Phrases, in_order: Phrases, repeat: Phrases, play_once: Phrases, favorite: Phrases, name_song: Phrases,
+    play: Phrases, play_alone: Phrases, pause: Phrases, next: Phrases, previous: Phrases });
 section!(Numbers { words: Values, one: Phrases, link: Phrases, ordinal_endings: Endings });
 section!(Lengths {
     minute: Phrases, hour: Phrases, day: Phrases, week: Phrases, whole: Values, after_hours: Values, from_now: Phrases, lasting: Phrases,
@@ -132,7 +140,8 @@ section!(merged Requests {
     undeafen, load, listen, battery, storage, dark, light, screen_off, screenshot, mute, unmute, screen, record, stop_recording, read_screen,
     pick_color, go_live, end_stream, lyrics, volume, up, down, maximum, shortcut, note, note_leading, mail, mail_leading, route, files, search, open,
     want, quit, place_link, mixer, put, put_up, put_down, softer, louder, r#move, of_volume, percent, level_link, generic_sound, chat, theme, hide,
-    controls, wallpaper, widget, remove, mentions, count, count_from, count_to, million,
+    controls, weather, wallpaper, widget, remove, mentions, count, count_from, count_to, million, then, browser_link, new_tab,
+    private_window, close_tab, reload, page_back, page_forward, find_tab, copy_address,
 });
 section!(merged Math { ask, plus, minus, times, divided, percent_of, to, degrees });
 section!(merged Units { km, m, cm, mm, mi, yd, ft, r#in, kg, g, lb, oz, l, ml, gal, celsius, fahrenheit });
@@ -192,7 +201,7 @@ pub(super) struct Grammar {
     pub(super) clock: Clock,
     pub(super) days: Days,
     pub(super) repeats: Repeats,
-    requests: Requests,
+    pub(super) requests: Requests,
     themes: HashMap<Theme, Phrases>,
     widgets: HashMap<WidgetKind, Phrases>,
     places: HashMap<SearchPlace, Phrases>,
@@ -278,14 +287,12 @@ static ELISIONS: LazyLock<Vec<String>> = LazyLock::new(|| {
     struct Only {
         elisions: Vec<String>,
     }
-    let read = |(code, _, commands): &(&str, &str, Option<&str>)| {
-        commands.map(|commands| toml::from_str::<Only>(commands).unwrap_or_else(|error| panic!("{code}: {error}")).elisions)
-    };
+    let read = |pack: &Pack| pack.commands.map(|commands| toml::from_str::<Only>(commands).unwrap_or_else(|error| panic!("{}: {error}", pack.code)).elisions);
     PACKS.iter().filter_map(read).flatten().collect()
 });
 
 static LEXICON: LazyLock<Lexicon> = LazyLock::new(|| {
-    let mut ranked: Vec<_> = PACKS.iter().filter_map(|(code, about, commands)| Some((read_about(code, about).rank, read_commands(code, (*commands)?)))).collect();
+    let mut ranked: Vec<_> = PACKS.iter().filter_map(|pack| Some((read_about(pack).rank, read_commands(pack.code, pack.commands?)))).collect();
     ranked.sort_by_key(|(rank, _)| *rank);
     let all: Vec<_> = ranked.into_iter().map(|(_, grammar)| grammar).collect();
     let grammars = || all.iter();
@@ -313,8 +320,8 @@ static LEXICON: LazyLock<Lexicon> = LazyLock::new(|| {
 });
 
 /// The files are part of the program, so a mistake in them is a mistake in the program and the tests find it.
-fn read_about(code: &str, about: &str) -> About {
-    toml::from_str(about).unwrap_or_else(|error| panic!("{code}/language.toml: {error}"))
+fn read_about(pack: &Pack) -> About {
+    toml::from_str(pack.about).unwrap_or_else(|error| panic!("{}/language.toml: {error}", pack.code))
 }
 
 fn read_commands(code: &str, commands: &str) -> Grammar {
@@ -359,9 +366,9 @@ pub(super) fn elided(word: &str) -> Option<(&str, &str)> {
 
 /// Languages of the interface by rank, which is also the order in which their commands are tried.
 pub fn languages() -> Vec<Language> {
-    let read = |(code, about, commands): &(&str, &str, Option<&str>)| {
-        let about = read_about(code, about);
-        (about.rank, Language { code: (*code).into(), name: about.name, is_draft: about.draft, has_commands: commands.is_some() })
+    let read = |pack: &Pack| {
+        let about = read_about(pack);
+        (about.rank, Language { code: pack.code.into(), name: about.name, is_draft: about.draft, has_commands: pack.commands.is_some() })
     };
     let mut all: Vec<_> = PACKS.iter().map(read).collect();
     all.sort_by_key(|(rank, _)| *rank);

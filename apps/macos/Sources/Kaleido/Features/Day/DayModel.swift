@@ -135,6 +135,8 @@ enum SystemSettings {
         case microphone = "Privacy_Microphone"
         /// Camera access.
         case camera = "Privacy_Camera"
+        /// Control of other apps.
+        case automation = "Privacy_Automation"
     }
 
     /// Shows one pane.

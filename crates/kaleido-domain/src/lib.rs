@@ -31,18 +31,25 @@ pub mod lyrics;
 pub mod media;
 /// Files a browser is still writing.
 pub mod downloads;
+/// How an answer is drawn, without running anything a model writes.
+pub mod drawing;
 /// Volume of each app.
 pub mod mixer;
 /// News kept until dismissed.
 pub mod notice;
+mod thumbnail;
 /// Pages of the open island.
 pub mod pages;
 mod parser;
+/// How a request becomes a command: a model reasons first and Kaleido checks what it chose.
+pub mod reason;
 /// Published versions of the app.
 pub mod release;
 /// Preferences.
 pub mod settings;
 /// When answers are said out loud.
+pub mod browser;
+pub mod songs;
 pub mod speech;
 /// Recording and live streaming.
 pub mod studio;
@@ -52,27 +59,35 @@ pub mod theme;
 pub mod timer;
 /// What the operating system can do on request.
 pub mod tools;
+/// The weather of the user's town.
+pub mod weather;
 
 pub use agenda::{Meeting, Todo, find_call_link, in_meeting, next_meeting, remaining_today};
 pub use agents::{AgentAsk, AgentBoard, AgentChange, AgentDecision, AgentEvent, AgentKind, AgentQuestion, AgentSession, AgentStatus};
 pub use apps::{AppMatch, AppRole, match_app};
 pub use awake::{AwakeReason, AwakeState};
-pub use brain::{BrainProvider, BrainSettings, Conversation, Prompt, Reply, Turn};
+pub use drawing::{Bar, Piece, draw};
+pub use brain::{Answers, BrainProvider, BrainSettings, Conversation, Mind, Prompt, Question, Reply, AnswerShape, Turn};
 pub use call::{Call, CallAction};
 pub use chat::{ChatEvent, ChatLog, ChatMessage, chat_channel};
 pub use clips::{Clip, Clips};
-pub use command::{Command, HIGHEST_COUNT, MissingDetail, MusicAction, Repeat, When};
+pub use command::{Command, HIGHEST_COUNT, MissingDetail, MusicAction, Repeat, When, last_counted};
 pub use desktop::{Wallpaper, WallpaperMoment, Widget, WidgetKind, move_widget, wallpaper_moves, with_widget};
 pub use downloads::{download_name, overall_progress};
 pub use focus::{PillFocus, PillInputs, pill_focus};
 pub use journal::{DayMosaic, Journal, PieceKind};
+pub use browser::{Browser, BrowserAction, pick_tab};
+pub use songs::{MusicService, SavedMusic, pick_title, spotify_page, spotify_uri};
 pub use lyrics::{LyricLine, Lyrics, SongQuery};
 pub use media::{MediaKind, MediaReading, NowPlaying};
 pub use mixer::VolumeChange;
 pub use notice::{Inbox, Notice, NoticeKind};
+pub use thumbnail::video_thumbnail;
 pub use pages::{Mood, MoodSigns, Page, mood, page_to_open, pages};
 pub use parser::interpret;
+pub use parser::steps::{Step, interpret_steps};
 pub use parser::lexicon::{Language, languages};
+pub use reason::{Accepts, Field, Questionnaire, Verdict};
 pub use release::{Release, Version, is_look_due};
 pub use settings::{AppRule, AwakeSpan, Module, Settings, WorkHours};
 pub use speech::{SpeechMoment, SpeechSettings, spoken};
@@ -80,3 +95,4 @@ pub use studio::{Studio, StudioAction};
 pub use theme::Theme;
 pub use timer::TimerState;
 pub use tools::{Appearance, SearchPlace, SystemTool};
+pub use weather::{Forecast, Sky, Town, WeatherReport, WeatherSpan, WeatherStep};

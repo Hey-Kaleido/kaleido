@@ -61,6 +61,11 @@ impl Inbox {
         self.notices.iter_mut().for_each(|notice| notice.is_seen = true);
     }
 
+    /// Marks what one source left as seen: the user is already back with it.
+    pub fn see(&mut self, source: &str) {
+        self.notices.iter_mut().filter(|notice| notice.source == source).for_each(|notice| notice.is_seen = true);
+    }
+
     /// Removes one notice.
     pub fn dismiss(&mut self, id: u64) {
         self.notices.retain(|notice| notice.id != id);

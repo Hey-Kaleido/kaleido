@@ -1,6 +1,7 @@
 //! One request at a time: understood, confirmed, carried out and told. Knows no screen: it takes events and returns what to do.
 use jiff::{Timestamp, ZonedDateTime};
-use kaleido_domain::{Command, Reply, SystemTool, interpret};
+use kaleido_domain::{Answers, Command, Mind, Question, Reply, AnswerShape, Step, SystemTool, Verdict, interpret_steps};
+use std::collections::VecDeque;
 
 /// Copied text longer than this is not sent to a model.
 const LONGEST_COPY: usize = 20_000;
@@ -133,6 +134,8 @@ pub struct AssistantState {
     pub choices: Vec<AppOption>,
     /// Whether the texts copied lately are on screen.
     pub shows_clips: bool,
+    /// Whether to show the weather.
+    pub shows_weather: bool,
     /// Whether the list of abilities is on screen.
     pub shows_help: bool,
     /// A question that no command covers and no model can answer yet.
@@ -155,7 +158,7 @@ impl AssistantState {
     }
 
     fn shows_card(&self) -> bool {
-        self.answer.is_some() || self.unanswered.is_some() || !self.files.is_empty() || !self.choices.is_empty() || self.shows_help || self.shows_clips
+        self.answer.is_some() || self.unanswered.is_some() || !self.files.is_empty() || !self.choices.is_empty() || self.shows_help || self.shows_clips || self.shows_weather
     }
 }
 
@@ -168,15 +171,15 @@ pub enum AssistantEvent {
         text: String,
         /// Whether they were said.
         by_voice: bool,
-        /// Whether a model can answer.
-        can_ask: bool,
+        /// What can understand it.
+        mind: Mind,
     },
     /// The user pressed Return: sends the text, or accepts the proposal.
     Returned {
         /// The words.
         text: String,
-        /// Whether a model can answer.
-        can_ask: bool,
+        /// What can understand it.
+        mind: Mind,
     },
     /// The user accepted the proposal.
     Confirmed,
@@ -193,6 +196,13 @@ pub enum AssistantEvent {
         question: String,
         /// The text, if any.
         text: Option<String>,
+    },
+    /// The model of this computer thought the request over.
+    Reasoned {
+        /// The one of [`AssistantEffect::Reason`].
+        attempt: u64,
+        /// What it came to; none when it could not think.
+        verdict: Option<Verdict>,
     },
     /// The model answered.
     Answered {
@@ -244,16 +254,19 @@ pub enum AssistantEffect {
         /// The question about it.
         question: String,
     },
+    /// Think the request over on this computer and send [`AssistantEvent::Reasoned`].
+    Reason {
+        /// Goes back with the verdict, so a late one is dropped.
+        attempt: u64,
+        /// The request.
+        request: String,
+    },
     /// Ask the model and send how it ended.
     Ask {
         /// Goes back with the answer, so a late one is dropped.
         attempt: u64,
         /// The question.
-        question: String,
-        /// The text it is about.
-        copied: Option<String>,
-        /// Whether the user said it.
-        by_voice: bool,
+        question: Question,
     },
     /// Carry out a command and send [`AssistantEvent::Performed`].
     Perform {
@@ -284,8 +297,11 @@ pub struct Assistant {
     request: String,
     submitted: Option<String>,
     by_voice: bool,
-    can_ask: bool,
+    mind: Mind,
     running: Option<(Command, bool)>,
+    /// Steps left, and whether the model read them.
+    steps: VecDeque<(Step, bool)>,
+    told: Vec<String>,
     proposed_at: Option<Timestamp>,
     clears_at: Option<Timestamp>,
     attempt: u64,
@@ -307,8 +323,8 @@ impl Assistant {
     pub fn handle(&mut self, event: AssistantEvent, clock: &ZonedDateTime) -> Vec<AssistantEffect> {
         let now = clock.timestamp();
         match event {
-            AssistantEvent::Submitted { text, by_voice, can_ask } => self.submit(text, by_voice, can_ask, clock),
-            AssistantEvent::Returned { text, can_ask } if self.view.pending.is_none() => self.submit(text, false, can_ask, clock),
+            AssistantEvent::Submitted { text, by_voice, mind } => self.submit(text, by_voice, mind, clock),
+            AssistantEvent::Returned { text, mind } if self.view.pending.is_none() => self.submit(text, false, mind, clock),
             AssistantEvent::Returned { .. } => {
                 let is_slip = self.proposed_at.is_some_and(|at| now.as_millisecond() - at.as_millisecond() <= SLIP_MILLISECONDS);
                 if is_slip { Vec::new() } else { self.confirm() }
@@ -317,9 +333,10 @@ impl Assistant {
             AssistantEvent::Edited { text } => self.edit(&text),
             AssistantEvent::Cancelled => self.cancel(),
             AssistantEvent::CopiedRead { question, text } => self.read_copied(question, text, now),
+            AssistantEvent::Reasoned { attempt, verdict } if self.takes(attempt) => self.follow(verdict, clock),
             AssistantEvent::Answered { attempt, reply } if self.takes(attempt) => self.answer(reply, now),
             AssistantEvent::AnswerFailed { attempt, reason } if self.takes(attempt) => self.show(Outcome::Problem { text: reason }, now),
-            AssistantEvent::Answered { .. } | AssistantEvent::AnswerFailed { .. } => Vec::new(),
+            AssistantEvent::Reasoned { .. } | AssistantEvent::Answered { .. } | AssistantEvent::AnswerFailed { .. } => Vec::new(),
             AssistantEvent::Performed { outcome } => self.performed(outcome, now),
             AssistantEvent::Chose { name } => {
                 let mut effects = self.clear();
@@ -341,23 +358,49 @@ impl Assistant {
         }
     }
 
-    fn submit(&mut self, text: String, by_voice: bool, can_ask: bool, now: &ZonedDateTime) -> Vec<AssistantEffect> {
+    fn submit(&mut self, text: String, by_voice: bool, mind: Mind, now: &ZonedDateTime) -> Vec<AssistantEffect> {
         let request = text.trim().to_owned();
         if request.is_empty() || self.view.is_working {
             return Vec::new();
         }
         let mut effects = self.clear();
-        (self.by_voice, self.can_ask, self.submitted) = (by_voice, can_ask, Some(text));
+        (self.by_voice, self.mind, self.submitted) = (by_voice, mind, Some(text));
         self.request.clone_from(&request);
         self.view.pending = None;
-        let command = interpret(&request, now);
-        effects.extend(match command {
-            Command::Unknown => self.think(request, None),
-            Command::AskAboutClipboard => vec![AssistantEffect::ReadCopied { question: request }],
-            command if command.needs_confirmation() => self.propose(command, now.timestamp()),
-            command => self.run(command, false),
-        });
+        if mind.is_literal() {
+            effects.extend(self.read_literally(now));
+        } else if mind.reasons {
+            self.attempt += 1;
+            (self.view.is_thinking, self.view.is_working) = (true, true);
+            effects.push(AssistantEffect::Reason { attempt: self.attempt, request });
+        } else {
+            effects.extend(self.think(request, None, AnswerShape::Words));
+        }
         effects
+    }
+
+    /// Reads the request word for word. Only for when no model is in use.
+    fn read_literally(&mut self, now: &ZonedDateTime) -> Vec<AssistantEffect> {
+        let request = self.request.clone();
+        let steps = interpret_steps(&request, now);
+        match steps.first().map(|step| &step.command) {
+            None | Some(Command::Unknown) => self.think(request, None, AnswerShape::Words),
+            Some(_) => self.start(steps, now),
+        }
+    }
+
+    fn start(&mut self, steps: Vec<Step>, now: &ZonedDateTime) -> Vec<AssistantEffect> {
+        self.steps = steps.into_iter().map(|step| (step, false)).collect();
+        self.advance(now.timestamp())
+    }
+
+    /// A model that could not think is never replaced by a guess from the words.
+    fn follow(&mut self, verdict: Option<Verdict>, now: &ZonedDateTime) -> Vec<AssistantEffect> {
+        match verdict {
+            Some(Verdict::Act { steps }) => self.start(steps, now),
+            Some(Verdict::Answer { shape }) => self.think(self.request.clone(), None, shape),
+            None => self.think(self.request.clone(), None, AnswerShape::Words),
+        }
     }
 
     fn confirm(&mut self) -> Vec<AssistantEffect> {
@@ -373,7 +416,9 @@ impl Assistant {
             return Vec::new();
         }
         self.submitted = None;
-        self.view.pending = None;
+        if self.view.pending.take().is_some() {
+            self.steps.clear();
+        }
         // Emptying the field after a success keeps its message.
         if text.is_empty() { Vec::new() } else { self.clear() }
     }
@@ -392,7 +437,19 @@ impl Assistant {
         }
         self.view = AssistantState { pending: self.view.pending.take(), is_working, ..Default::default() };
         self.clears_at = None;
+        self.steps.clear();
+        self.told.clear();
         vec![AssistantEffect::Hush]
+    }
+
+    /// Starts the next step, or proposes it when it needs a yes.
+    fn advance(&mut self, now: Timestamp) -> Vec<AssistantEffect> {
+        let Some((step, is_understood)) = self.steps.pop_front() else { return Vec::new() };
+        self.request = step.words;
+        if step.command == Command::AskAboutClipboard {
+            return vec![AssistantEffect::ReadCopied { question: self.request.clone() }];
+        }
+        if step.command.needs_confirmation() { self.propose(step.command, now) } else { self.run(step.command, is_understood) }
     }
 
     fn propose(&mut self, command: Command, now: Timestamp) -> Vec<AssistantEffect> {
@@ -401,21 +458,21 @@ impl Assistant {
         Vec::new()
     }
 
-    fn think(&mut self, question: String, copied: Option<String>) -> Vec<AssistantEffect> {
-        if !self.can_ask {
-            self.view.unanswered = Some(question);
+    fn think(&mut self, text: String, copied: Option<String>, shape: AnswerShape) -> Vec<AssistantEffect> {
+        if self.mind.answers == Answers::Nobody {
+            self.view.unanswered = Some(text);
             return Vec::new();
         }
         self.attempt += 1;
         (self.view.is_thinking, self.view.is_working) = (true, true);
-        vec![AssistantEffect::Ask { attempt: self.attempt, question, copied, by_voice: self.by_voice }]
+        vec![AssistantEffect::Ask { attempt: self.attempt, question: Question { text, copied, by_voice: self.by_voice, shape } }]
     }
 
     fn read_copied(&mut self, question: String, text: Option<String>, now: Timestamp) -> Vec<AssistantEffect> {
         match text.filter(|text| !text.is_empty()) {
             None => self.show(Outcome::NothingCopied, now),
             Some(text) if text.chars().count() > LONGEST_COPY => self.show(Outcome::CopiedTooLong, now),
-            Some(text) => self.think(question, Some(text)),
+            Some(text) => self.think(question, Some(text), AnswerShape::Words),
         }
     }
 
@@ -431,11 +488,22 @@ impl Assistant {
         match reply {
             Reply::Say { text, aloud } => {
                 self.view.answer = Some(text.clone());
-                vec![AssistantEffect::ClearInput, AssistantEffect::Say { text, by_voice: self.by_voice, is_whole: aloud }]
+                let mut effects = vec![AssistantEffect::ClearInput, AssistantEffect::Say { text, by_voice: self.by_voice, is_whole: aloud }];
+                effects.extend(self.advance(now));
+                effects
             }
-            Reply::Propose { command } if command.needs_confirmation() => self.propose(command, now),
-            Reply::Propose { command } => self.run(command, true),
+            Reply::Propose { command } => self.plan(vec![command], now),
+            Reply::Plan { commands } => self.plan(commands, now),
         }
+    }
+
+    /// What the model read goes before the steps still waiting.
+    fn plan(&mut self, commands: Vec<Command>, now: Timestamp) -> Vec<AssistantEffect> {
+        let words = self.request.clone();
+        for command in commands.into_iter().rev() {
+            self.steps.push_front((Step { command, words: words.clone() }, true));
+        }
+        self.advance(now)
     }
 
     /// `is_understood` marks what the model already read, so it is not asked again.
@@ -450,10 +518,15 @@ impl Assistant {
         self.view.is_working = false;
         // The name may be a way of speaking that the model understands.
         let is_name = matches!(command, Command::System { tool: SystemTool::OpenApp { .. } });
-        if matches!(outcome, Outcome::NotFound { .. }) && is_name && !is_understood && self.can_ask {
-            return self.think(self.request.clone(), None);
+        if matches!(outcome, Outcome::NotFound { .. }) && is_name && !is_understood && self.mind.answers == Answers::Outside {
+            return self.think(self.request.clone(), None, AnswerShape::Words);
         }
+        let has_doubt = matches!(outcome, Outcome::Choices { .. });
         if outcome.is_problem() {
+            // A proposal that failed can be accepted again, and then the rest follows.
+            if self.view.pending.is_none() {
+                self.steps.clear();
+            }
             return self.show(outcome, now);
         }
         let mut effects = Vec::new();
@@ -465,8 +538,22 @@ impl Assistant {
             }
             Command::Help => self.view.shows_help = true,
             Command::ShowClips => self.view.shows_clips = true,
+            Command::ShowWeather => self.view.shows_weather = true,
             _ => {}
         }
+        if has_doubt {
+            self.steps.clear();
+        }
+        if !self.steps.is_empty() {
+            if let Outcome::Told { text } = outcome {
+                self.told.push(text);
+            } else {
+                effects.extend(self.show(outcome, now));
+            }
+            effects.extend(self.advance(now));
+            return effects;
+        }
+        let outcome = self.with_told(outcome);
         let is_worth_saying = matches!(outcome, Outcome::Told { .. } | Outcome::TimerSet { .. });
         effects.extend(self.show(outcome, now));
         if is_worth_saying && self.by_voice {
@@ -474,6 +561,17 @@ impl Assistant {
         }
         effects.push(AssistantEffect::ClearInput);
         effects
+    }
+
+    /// Adds what earlier steps found out, so a later one does not hide it.
+    fn with_told(&mut self, outcome: Outcome) -> Outcome {
+        let mut told = std::mem::take(&mut self.told);
+        match outcome {
+            Outcome::Told { text } => told.push(text),
+            Outcome::Quiet | Outcome::Done if !told.is_empty() => {}
+            other => return other,
+        }
+        Outcome::Told { text: told.join(" ") }
     }
 
     fn show(&mut self, outcome: Outcome, now: Timestamp) -> Vec<AssistantEffect> {

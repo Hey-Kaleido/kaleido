@@ -20,7 +20,7 @@ Hexagonal with Clean Architecture. Dependencies point inward only.
 | --- | --- | --- | --- |
 | Domain | `crates/kaleido-domain` | Shared from Rust through `KaleidoCore` | Nothing in this repo |
 | Application | `crates/kaleido-application` | `KaleidoPorts`, feature models | Domain |
-| Infrastructure | `crates/kaleido-agents`, `crates/kaleido-brain`, `crates/kaleido-chat`, `crates/kaleido-discord`, `crates/kaleido-lyrics`, `crates/kaleido-studio`, `crates/kaleido-updates`, `crates/kaleido-voice` | `KaleidoInfrastructure` | Domain, application ports |
+| Infrastructure | `crates/kaleido-agents`, `crates/kaleido-brain`, `crates/kaleido-chat`, `crates/kaleido-discord`, `crates/kaleido-lyrics`, `crates/kaleido-music`, `crates/kaleido-studio`, `crates/kaleido-updates`, `crates/kaleido-voice`, `crates/kaleido-weather` | `KaleidoInfrastructure` | Domain, application ports |
 | Entry points | `crates/kaleido-ffi` | `Kaleido/App` | Everything |
 
 - Rules and entities shared by all platforms live in Rust, never twice. Native apps hold UI, operating system ports and their adapters.
@@ -94,12 +94,20 @@ It must pass. Never weaken a test or a lint to get there.
 ## Models and credentials
 
 - A model never executes anything. It returns text or a proposal; `kaleido-domain` parses it.
-- A new tool goes in `catalog.rs`: what a model may propose and how it is validated come from that single list.
+- A new tool goes in `catalog.rs`: what a model may propose and how it is validated come from that single list. Name it by its result and give it a purpose of a few words: small models follow names more than explanations.
+- The model reasons first, always. It says what result the user expects and which tool gives it, then what the tool needs; Kaleido checks the values and does it. Never put keywords, phrase lists or similarity to examples before or after that decision.
+- The phrases of `commands.toml` are read only when no model is chosen or available. A model that fails is reported or replaced by the chosen provider, never by the phrases.
+- When a request is misread, improve the instructions, the names, the purposes or the forms. The examples in `reason/rules.txt` are few, general and the same for every request.
+- The model says which day and hour the user meant; the calendar is worked out in `reason/moment.rs`. A small model fills every field, so an optional value counts only with the user's words behind it.
+- A model draws only with the pieces of `drawing.rs`: text, lists, tables, bars and choices. Each app paints them with its own controls, what is not understood stays as text, and a choice only sends its words when the user clicks it. An answer about copied text offers no choices.
+- After touching `reason/`, take the exam: `KALEIDO_EXAM=1 swift test --package-path apps/macos --filter reasoningExam`. Report its number as it is, and never copy its phrases into the rules.
+- Questions go to the one the user chose: the model of the computer by default, which sends nothing. Never fall back from it to a remote one.
 - A remote model never receives the list of installed apps.
 - Copied text is data: an answer about it is only text.
 - The Discord permit lives only in the Keychain and goes only to `discord.com` and the local Discord app.
 - The OBS password lives only in the Keychain and never leaves this computer. Going live always waits for a yes.
 - Lyrics are off by default. A lookup sends the title, artist and length of a song, and nothing else. Never commit real lyrics.
+- The weather is off until the user writes a town. A question sends coordinates rounded to two decimals, and nothing else. Never read the location, and never ask again before the service says so.
 - What to record or read from the screen is picked by the user each time, in the system picker.
 - Clipboard history is off by default, lives in memory and never reads what a password manager marks.
 - An update is installed only after a click, and only with the signature of the running app. Looking for one is off by default and says nothing about the user.

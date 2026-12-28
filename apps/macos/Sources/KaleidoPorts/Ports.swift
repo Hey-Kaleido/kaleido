@@ -59,6 +59,12 @@ public enum PlayerCommand: Sendable {
     case previous
     /// Jump to a position in seconds.
     case seek(TimeInterval)
+    /// Mix the order of the songs, or not.
+    case shuffle(Bool)
+    /// Start again at the end, or not.
+    case repeats(Bool)
+    /// Mark the song as a favorite.
+    case favorite
 }
 
 /// Why a player command failed.
@@ -67,6 +73,8 @@ public enum PlayerError: Error {
     case noPlayer
     /// The user has not allowed automation.
     case notAllowed
+    /// The app with this name does not let others do that.
+    case refused(by: String)
     /// The player did not respond.
     case failed
 }
@@ -76,10 +84,69 @@ public enum PlayerError: Error {
 public protocol MusicPlayer: AnyObject {
     /// Called when the media or its state changes.
     var onChange: ((MediaReading?) -> Void)? { get set }
-    /// Runs a command on the active player.
-    func send(_ command: PlayerCommand) async throws
-    /// Cover of the given media, when the player offers one without a prompt.
+    /// Runs a command on the app of a service, or on the active player.
+    func send(_ command: PlayerCommand, to service: MusicService?) async throws
+}
+
+/// Whether the picture of what plays can be read.
+public enum ArtworkAccess: Sendable {
+    /// It can.
+    case granted
+    /// macOS would ask the user first.
+    case notAsked
+    /// The user said no; only System Settings can change it.
+    case denied
+    /// The app that plays offers no picture.
+    case unavailable
+}
+
+/// Finds the picture of what plays: the cover of a song or the thumbnail of a video.
+public protocol ArtworkSource: Sendable {
+    /// Whether the app that plays lets Kaleido read it. Never asks.
+    func access(to app: String) async -> ArtworkAccess
+    /// Asks the user. Returns true when they agree.
+    func requestAccess(to app: String) async -> Bool
+    /// The picture, only with permission.
     func artwork(for media: MediaReading) async -> Data?
+}
+
+/// A playlist or a song of the user's own library.
+public struct MusicItem: Identifiable, Hashable, Sendable {
+    /// Name that the library gives it.
+    public let id: String
+    /// Its title.
+    public let title: String
+    /// Who made it; empty for a playlist.
+    public let artist: String
+    /// Whether it is a list of songs.
+    public let isPlaylist: Bool
+
+    /// Describes one item.
+    public init(id: String, title: String, artist: String, isPlaylist: Bool) {
+        (self.id, self.title, self.artist, self.isPlaylist) = (id, title, artist, isPlaylist)
+    }
+}
+
+/// Finds and plays music by name in the apps of this Mac.
+public protocol MusicLibrary: Sendable {
+    /// Music apps installed, the open one first.
+    func services() async -> [MusicService]
+    /// Whether the library of Apple Music can be read. Unavailable while the app is closed. Never asks.
+    func access() async -> ArtworkAccess
+    /// Opens Apple Music out of sight and asks the user. Returns true when they agree.
+    func requestAccess() async -> Bool
+    /// The user's playlists.
+    func playlists() async -> [MusicItem]
+    /// Songs of the library that fit a text, the best first.
+    func songs(matching text: String) async -> [MusicItem]
+    /// Picture of an item.
+    func cover(of item: MusicItem) async -> Data?
+    /// Plays an item of the library.
+    func play(_ item: MusicItem) async throws
+    /// Plays something from Spotify in its app.
+    func play(uri: String) async throws
+    /// Shows the results of a search inside an app.
+    func search(_ text: String, in service: MusicService) async throws
 }
 
 /// What a voice session reports.
@@ -227,6 +294,10 @@ public enum ToolError: Error, Equatable {
     case notAllowed
     /// This computer cannot do it.
     case unsupported
+    /// The app with this name does not let others do that.
+    case refused(by: String)
+    /// No browser is open.
+    case noBrowser
     /// The system refused.
     case failed
 }
@@ -235,6 +306,26 @@ public enum ToolError: Error, Equatable {
 public protocol SystemTools: Sendable {
     /// Runs one request.
     func run(_ tool: SystemTool) async throws -> ToolOutcome
+}
+
+/// Uses a web browser on the user's behalf.
+public protocol WebBrowser: Sendable {
+    /// Runs one request in a browser, or in the one in use.
+    func run(_ action: BrowserAction, in browser: Browser?) async throws -> ToolOutcome
+}
+
+/// Finds places by name.
+public protocol TownFinder: Sendable {
+    /// Towns that match, the best first; empty when there is none. Sends only the name.
+    func towns(named name: String) async throws -> [Town]
+}
+
+/// Thinks requests over and answers questions with a model of this Mac. Never uses the network.
+public protocol Reasoner: LocalModel {
+    /// Whether this Mac has a model that can answer now.
+    var isReady: Bool { get }
+    /// Gets it ready before the first request.
+    func prepare()
 }
 
 extension VoiceInput {

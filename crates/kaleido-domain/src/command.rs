@@ -1,4 +1,4 @@
-use crate::{AwakeSpan, CallAction, StudioAction, SystemTool, Theme, VolumeChange, WidgetKind};
+use crate::{AwakeSpan, Browser, BrowserAction, CallAction, MusicService, StudioAction, SystemTool, Theme, VolumeChange, WidgetKind};
 use jiff::Timestamp;
 
 /// A moment the user named.
@@ -21,6 +21,16 @@ pub enum MusicAction {
     Next,
     /// Go back.
     Previous,
+    /// Play in random order.
+    Shuffle,
+    /// Play in order.
+    InOrder,
+    /// Start again when the list ends.
+    Repeat,
+    /// Stop when the list ends.
+    PlayOnce,
+    /// Mark the song that plays as a favorite.
+    Favorite,
 }
 
 /// What a request still lacks.
@@ -50,6 +60,20 @@ pub enum Repeat {
 
 /// Counting stops here.
 pub const HIGHEST_COUNT: u32 = 1_000_000_000;
+
+const PATIENCE: u32 = 100;
+const TASTE: u32 = 10;
+
+/// The last number to say out loud. A count nobody would sit through stops after a taste of it.
+pub fn last_counted(from: u32, to: u32) -> u32 {
+    if from.abs_diff(to) <= PATIENCE {
+        to
+    } else if from < to {
+        from + (TASTE - 1)
+    } else {
+        from - (TASTE - 1)
+    }
+}
 
 /// What the user asked for, before anything is executed.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -92,6 +116,24 @@ pub enum Command {
     Music {
         /// What to do.
         action: MusicAction,
+        /// Which app; none for the one that plays.
+        service: Option<MusicService>,
+    },
+    /// Tell the name of the song that plays.
+    NameSong,
+    /// Use the web browser.
+    Browser {
+        /// What to do.
+        action: BrowserAction,
+        /// Which one; none for the one in use.
+        browser: Option<Browser>,
+    },
+    /// Play a song, an artist, an album or a playlist.
+    PlayMusic {
+        /// Name as the user said it.
+        query: String,
+        /// Where to look; none when the user did not say.
+        service: Option<MusicService>,
     },
     /// Act on the voice call the user is in.
     Call {
@@ -137,7 +179,7 @@ pub enum Command {
     ShowDesktop,
     /// Show what was copied lately.
     ShowClips,
-    /// Count out loud, up or down, until the end or until stopped.
+    /// Count out loud, up or down. A very long count is only started: see [`last_counted`].
     Count {
         /// First number.
         from: u32,
@@ -146,6 +188,8 @@ pub enum Command {
     },
     /// Show today's agenda.
     ShowDay,
+    /// Tell the weather of the user's town, now and tomorrow.
+    ShowWeather,
     /// Use the operating system.
     System {
         /// What to do.
@@ -174,6 +218,7 @@ impl Command {
     pub fn needs_confirmation(&self) -> bool {
         match self {
             Self::CreateReminder { .. } | Self::CreateEvent { .. } => true,
+            Self::Browser { action, .. } => action.needs_confirmation(),
             Self::Studio { action } => action.needs_confirmation(),
             Self::System { tool } => tool.needs_confirmation(),
             _ => false,

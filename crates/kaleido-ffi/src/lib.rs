@@ -6,13 +6,17 @@ mod call;
 mod chat;
 mod desks;
 mod desktop;
+mod drawing;
 mod locale;
 mod lyrics;
+mod music;
 mod pages;
+mod reasoning;
 mod studio;
 mod types;
 mod updates;
 mod voice;
+mod weather;
 
 use jiff::ZonedDateTime;
 use std::{collections::HashSet, sync::{Arc, Mutex, MutexGuard, PoisonError}};
@@ -367,6 +371,18 @@ pub fn command_needs_confirmation(command: Command) -> bool {
 #[uniffi::export]
 pub fn media_position(media: NowPlaying, unix_seconds: f64) -> f64 {
     media.position_at(unix_seconds)
+}
+
+/// The last number to say out loud. A count nobody would sit through stops after a taste of it.
+#[uniffi::export]
+pub fn last_counted(from: u32, to: u32) -> u32 {
+    kaleido_domain::last_counted(from, to)
+}
+
+/// Address of the public picture of a YouTube video. None for any other page.
+#[uniffi::export]
+pub fn video_thumbnail(address: &str) -> Option<String> {
+    kaleido_domain::video_thumbnail(address)
 }
 
 /// First video-call link among an event's free-form fields.

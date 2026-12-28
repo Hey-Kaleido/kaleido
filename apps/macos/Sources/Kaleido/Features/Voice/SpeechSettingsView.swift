@@ -10,7 +10,11 @@ struct SpeechSettingsView: View {
 
     var body: some View {
         Section {
-            Toggle("Answer out loud when I ask by voice", isOn: $model.settings.enabled)
+            Toggle(isOn: $model.settings.enabled) {
+                Hinted(
+                    "Answer out loud when I ask by voice",
+                    hint: "Speaks on your Mac, without the internet. It stays silent in calls, during your events and when the sound is off.")
+            }
             if model.settings.enabled {
                 Picker("Voice", selection: $model.settings.voice) {
                     Text("Automatic").tag("")
@@ -22,8 +26,6 @@ struct SpeechSettingsView: View {
                     .pickerStyle(.segmented)
                 Button(model.isSpeaking ? "Stop" : "Listen to a sample") { if !model.stop() { Task { await model.tryOut() } } }
             }
-        } footer: {
-            Text("Speaks on your Mac, without the internet. It stays silent in calls, during your events and when the sound is off.")
         }
     }
 

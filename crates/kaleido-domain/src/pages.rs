@@ -6,31 +6,28 @@ use crate::{Module, NoticeKind, PillFocus};
 pub enum Page {
     /// Requests by text or voice.
     Assistant,
-    /// Events and reminders.
+    /// Events, reminders and the focus timer.
     Day,
     /// Now playing.
     Music,
-    /// Focus timer.
-    Timer,
-    /// Awake sessions and chat presence.
-    Presence,
+    /// Awake sessions, chat presence and quick controls.
+    Mac,
     /// Coding agents.
     Agents,
 }
 
 impl Page {
     /// Every page, in navigation order.
-    pub const ALL: [Self; 6] = [Self::Assistant, Self::Day, Self::Music, Self::Timer, Self::Presence, Self::Agents];
+    pub const ALL: [Self; 5] = [Self::Assistant, Self::Day, Self::Music, Self::Mac, Self::Agents];
 }
 
 impl Module {
     /// Page that shows the piece.
     pub fn page(self) -> Page {
         match self {
-            Self::Today => Page::Day,
+            Self::Today | Self::Focus => Page::Day,
             Self::Music => Page::Music,
-            Self::Focus => Page::Timer,
-            Self::Presence => Page::Presence,
+            Self::Presence => Page::Mac,
             Self::Agents => Page::Agents,
         }
     }
@@ -39,7 +36,7 @@ impl Module {
 impl NoticeKind {
     /// Page with more about it.
     pub fn page(self) -> Page {
-        if self == Self::TimerFinished { Page::Timer } else { Page::Agents }
+        if self == Self::TimerFinished { Page::Day } else { Page::Agents }
     }
 }
 
@@ -47,9 +44,8 @@ impl PillFocus {
     /// Page about what the closed island shows; none when any will do.
     pub fn page(self) -> Option<Page> {
         match self {
-            Self::Meeting => Some(Page::Day),
+            Self::Meeting | Self::Timer => Some(Page::Day),
             Self::Music => Some(Page::Music),
-            Self::Timer => Some(Page::Timer),
             Self::AgentNeedsYou | Self::AgentsWorking => Some(Page::Agents),
             Self::OnAir | Self::Call | Self::Downloading => Some(Page::Assistant),
             Self::Awake | Self::Idle => None,

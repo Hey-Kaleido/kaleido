@@ -8,7 +8,7 @@ import Testing
 
 @testable import Kaleido
 
-private final class QuietHost: SystemHost {
+final class QuietHost: SystemHost {
     func holdAwake(keepDisplayAwake: Bool) {}
     func releaseAwake() {}
     func presenceAuthorized() -> Bool { false }
@@ -41,8 +41,59 @@ private actor MemoryAgenda: AgendaStore {
 
 private final class SilentPlayer: MusicPlayer {
     var onChange: ((MediaReading?) -> Void)?
-    func send(_ command: PlayerCommand) async throws { throw PlayerError.noPlayer }
-    func artwork(for media: MediaReading) async -> Data? { nil }
+    private(set) var sent: [(PlayerCommand, MusicService?)] = []
+    var failure: PlayerError? = .noPlayer
+    func send(_ command: PlayerCommand, to service: MusicService?) async throws {
+        if let failure { throw failure }
+        sent.append((command, service))
+    }
+}
+
+/// Answers each form with what the test wrote. Without answers it is a Mac without a model.
+private actor FakeReasoner: Reasoner {
+    nonisolated let isReady: Bool
+    private var answers: [[[String]]?]
+    init(_ answers: [[[String]]?] = []) {
+        isReady = !answers.isEmpty
+        self.answers = answers
+    }
+    nonisolated func prepare() {}
+    func fill(form: Questionnaire) -> [[String]]? { answers.isEmpty ? nil : answers.removeFirst() }
+    func write(prompt: Prompt) -> String { "Here: \(prompt.question)" }
+}
+
+/// A player the user has not been asked about yet.
+private actor ShyArtwork: ArtworkSource {
+    private var isAllowed = false
+    private let picture: Data?
+    init(picture: Data? = nil) { self.picture = picture }
+    func access(to app: String) -> ArtworkAccess { isAllowed ? .granted : .notAsked }
+    func requestAccess(to app: String) -> Bool {
+        isAllowed = true
+        return true
+    }
+    func artwork(for media: MediaReading) -> Data? { picture }
+}
+
+private actor FakeLibrary: MusicLibrary {
+    private(set) var played: [String] = []
+    private(set) var searched: [String] = []
+    private var isAllowed: Bool
+    init(isAllowed: Bool = true) { self.isAllowed = isAllowed }
+    func services() -> [MusicService] { [.spotify, .appleMusic] }
+    func access() -> ArtworkAccess { isAllowed ? .granted : .notAsked }
+    func requestAccess() -> Bool {
+        isAllowed = true
+        return true
+    }
+    func playlists() -> [MusicItem] { [MusicItem(id: "p1", title: "Música para dormir", artist: "", isPlaylist: true)] }
+    func songs(matching text: String) -> [MusicItem] {
+        text == "Luna Azul" ? [MusicItem(id: "s1", title: "Luna Azul", artist: "Nobody", isPlaylist: false)] : []
+    }
+    func cover(of item: MusicItem) -> Data? { nil }
+    func play(_ item: MusicItem) { played.append(item.id) }
+    func play(uri: String) { played.append(uri) }
+    func search(_ text: String, in service: MusicService) { searched.append(text) }
 }
 
 private actor FakeTools: SystemTools {
@@ -53,6 +104,15 @@ private actor FakeTools: SystemTools {
         if case .openApp("Chrome", _) = tool { return .choices([app("Google Chrome"), app("Chrome Beta")]) }
         if case .openApp(let name, _) = tool, name != "Chrome Beta" { throw ToolError.notFound(name) }
         return .done
+    }
+}
+
+private actor FakeBrowser: WebBrowser {
+    private(set) var ran: [BrowserAction] = []
+    func run(_ action: BrowserAction, in browser: Browser?) throws -> ToolOutcome {
+        if case .back = action { throw ToolError.refused(by: "Safari") }
+        ran.append(action)
+        return action == .copyAddress ? .copied("https://heykaleido.com") : .done
     }
 }
 
@@ -146,6 +206,26 @@ private final class FakeControls: SystemControls {
     func set(volume: Double) { state.volume = volume }
 }
 
+/// Knows some towns and one forecast, and counts the questions.
+private final class FakeWeather: TownFinder, @unchecked Sendable {
+    var known: [Town] = []
+    var town: Town?
+    var isWorking = true
+    private(set) var questions = 0
+    func towns(named name: String) async throws -> [Town] { known }
+    @MainActor func model(_ presence: PresenceModel) -> WeatherModel {
+        presence.settings.town = town
+        return WeatherModel(presence: presence, finder: self) { [self] _, _ in
+            questions += 1
+            let steps = (0..<30).map { hour in
+                WeatherStep(
+                    at: Date.now.addingTimeInterval(Double(hour) * 3600 - 60).timestamp, sky: hour == 3 ? .rain : .clear, isNight: false, celsius: 20)
+            }
+            return .sample(steps: isWorking ? steps : [])
+        }
+    }
+}
+
 private final class MemorySecrets: SecretStore, @unchecked Sendable {
     var items: [String: String] = [:]
     func contains(_ name: String) -> Bool { items[name] != nil }
@@ -158,22 +238,58 @@ private func assistant(_ agenda: MemoryAgenda, hearing words: [String] = []) -> 
 
 private func assistant(
     _ agenda: MemoryAgenda, voice: ScriptedVoice, tools: FakeTools = FakeTools(), speech output: QuietVoice? = nil,
-    recorder: FakeRecorder = FakeRecorder(), mixer: FakeMixer = FakeMixer()
+    recorder: FakeRecorder = FakeRecorder(), mixer: FakeMixer = FakeMixer(), library: FakeLibrary = FakeLibrary(), saved: [SavedMusic] = [],
+    browser: FakeBrowser = FakeBrowser(), weather: FakeWeather = FakeWeather(), reasoner: FakeReasoner = FakeReasoner(),
+    player: SilentPlayer = SilentPlayer()
 )
     -> AssistantModel
 {
     let core = KaleidoCore(host: QuietHost())
-    let presence = PresenceModel(core: core), music = MusicModel(core: core, player: SilentPlayer())
+    let presence = PresenceModel(core: core), music = MusicModel(core: core, player: player, artwork: ShyArtwork())
     presence.settings.speech.enabled = output != nil
+    presence.settings.savedMusic = saved
     return AssistantModel(
         core: core, presence: presence, day: DayModel(core: core, store: agenda),
-        music: music,
-        timer: TimerModel(core: core), brain: BrainModel(core: core, presence: presence, secrets: MemorySecrets()), tools: tools, copied: { nil },
+        music: music, library: LibraryModel(presence: presence, library: library),
+        timer: TimerModel(core: core), brain: BrainModel(core: core, presence: presence, secrets: MemorySecrets(), local: reasoner), tools: tools,
+        browser: browser,
+        reasoner: reasoner,
+        copied: { nil },
         voice: voice,
         speech: SpeechModel(core: core, presence: presence, music: music, output: output ?? QuietVoice(), library: output ?? QuietVoice()),
         calls: CallModel(core: core, presence: presence, secrets: MemorySecrets()), recording: RecordingModel(recorder: recorder),
         studio: StudioModel(presence: presence, secrets: MemorySecrets()), mixer: MixerModel(mixer: mixer),
-        desktop: DesktopModel(presence: presence, tools: tools), chat: ChatModel(core: core, presence: presence) { _, _ in NSObject() })
+        desktop: DesktopModel(presence: presence, tools: tools), chat: ChatModel(core: core, presence: presence) { _, _ in NSObject() },
+        weather: weather.model(presence))
+}
+
+@Test func theWeatherIsToldOnlyForTheChosenTown() async {
+    let without = FakeWeather(), model = assistant(MemoryAgenda(), voice: ScriptedVoice([]), weather: without)
+    model.input = "qué clima hace"
+    await model.submit()
+    #expect(model.feedback?.isProblem == true && without.questions == 0 && !model.showsWeather)
+
+    let weather = FakeWeather()
+    weather.town = Town(name: "Nowhere", latitude: 0, longitude: 0)
+    let other = assistant(MemoryAgenda(), voice: ScriptedVoice([]), weather: weather)
+    for _ in 0..<2 {
+        other.input = "qué clima hace"
+        await other.submit()
+        #expect(other.showsWeather && other.feedback?.text.contains("Nowhere") == true)
+    }
+    #expect(weather.questions == 1)
+}
+
+@Test func aTownIsChosenWhenSeveralShareItsName() async {
+    let fake = FakeWeather(), presence = PresenceModel(core: KaleidoCore(host: QuietHost())), model = fake.model(presence)
+    await model.find("nowhere")
+    #expect(model.search == .missing)
+    fake.known = [Town(name: "A", latitude: 1, longitude: 1), Town(name: "B", latitude: 2, longitude: 2)]
+    await model.find("nowhere")
+    #expect(model.search == .found(fake.known) && model.town == nil)
+    fake.known.removeLast()
+    await model.find("nowhere")
+    #expect(model.town?.name == "A" && fake.questions == 0)
 }
 
 @Test func nothingIsWrittenBeforeConfirming() async {
@@ -251,10 +367,19 @@ private func assistant(
     #expect(model.cancel() && model.unanswered == nil)
 }
 
+@Test func thisMacAnswersWithoutAKey() async throws {
+    let core = KaleidoCore(host: QuietHost()), presence = PresenceModel(core: core)
+    let brain = BrainModel(core: core, presence: presence, secrets: MemorySecrets(), local: FakeReasoner([nil]))
+    #expect(brain.isReady && brain.host == nil && !brain.hasKey)
+    #expect(try await brain.ask(Question(text: "why?", copied: nil, byVoice: false, shape: .words)) == .say(text: "Here: why?", aloud: false))
+    brain.settings.provider = .off
+    #expect(!brain.isReady)
+}
+
 @Test func aKeyBelongsToOneHostAndNeverToTheSettings() {
     let core = KaleidoCore(host: QuietHost()), presence = PresenceModel(core: core), secrets = MemorySecrets()
     secrets.items = ["api.openai.com": "sk-secret"]
-    let brain = BrainModel(core: core, presence: presence, secrets: secrets)
+    let brain = BrainModel(core: core, presence: presence, secrets: secrets, local: FakeReasoner())
     #expect(!brain.isReady)
     brain.settings.provider = .compatible
     brain.settings.compatibleModel = "any"
@@ -570,7 +695,8 @@ private func assistant(
 
 @Test func aFailedVoiceDownloadIsExplained() async {
     let core = KaleidoCore(host: QuietHost()), voice = QuietVoice(), presence = PresenceModel(core: core)
-    let model = SpeechModel(core: core, presence: presence, music: MusicModel(core: core, player: SilentPlayer()), output: voice, library: voice)
+    let model = SpeechModel(
+        core: core, presence: presence, music: MusicModel(core: core, player: SilentPlayer(), artwork: ShyArtwork()), output: voice, library: voice)
     func finish() async { while model.progress != nil { await Task.yield() } }
     voice.failure = .damaged
     model.install("two")
@@ -646,11 +772,112 @@ private func settle(_ isDone: () -> Bool) async throws {
 
 @Test func countingGoesOnUntilStopped() async {
     let output = QuietVoice(), model = assistant(MemoryAgenda(), voice: ScriptedVoice(), speech: output)
-    model.input = "cuéntame del 1 al 1.000.000"
+    model.input = "cuéntame del 1 al 100"
     await model.submit()
     for _ in 0..<200 where output.said.isEmpty { await Task.yield() }
     #expect(output.said == ["uno"] && model.answer == "1" && model.isSpeaking)
     #expect(model.cancel() && !model.isSpeaking)
     for _ in 0..<50 { await Task.yield() }
     #expect(output.said == ["uno"])
+}
+
+@Test func anEndlessCountIsOnlyStarted() async {
+    let output = QuietVoice(), model = assistant(MemoryAgenda(), voice: ScriptedVoice(), speech: output)
+    model.input = "cuéntame del 1 al millón"
+    await model.submit()
+    #expect(model.answer?.contains("1, 2, 3, 4, 5, 6, 7, 8, 9, 10…") == true && model.answer?.contains(1_000_000.formatted()) == true)
+    #expect(model.feedback == nil)
+}
+
+@Test func musicIsPlayedByItsName() async {
+    let library = FakeLibrary(), gym = SavedMusic(uri: "spotify:playlist:37i9dQZF1DXcBWIGoYBM5M", title: "Gym 2026", cover: "")
+    let model = assistant(MemoryAgenda(), voice: ScriptedVoice(), library: library, saved: [gym])
+    for request in ["pon mi playlist de gym", "pon la playlist para dormir", "pon la canción Luna Azul", "pon la canción Nada en Spotify"] {
+        model.input = request
+        await model.submit()
+    }
+    #expect(await library.played == [gym.uri, "p1", "s1"])
+    #expect(await library.searched == ["Nada"])
+    #expect(model.answer?.contains("Spotify") == true)
+}
+
+@Test func aPastedLinkIsKept() async throws {
+    let presence = PresenceModel(core: KaleidoCore(host: QuietHost()))
+    let model = LibraryModel(presence: presence, library: FakeLibrary()) { SavedMusic(uri: $0, title: "Gym", cover: "") }
+    model.query = "https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M?si=1"
+    #expect(model.query.isEmpty && model.arriving == 1)
+    for _ in 0..<100 where model.arriving > 0 { try await Task.sleep(for: .milliseconds(5)) }
+    #expect(model.saved.map(\.title) == ["Gym"])
+    model.remove(model.saved[0])
+    #expect(presence.settings.savedMusic.isEmpty)
+}
+
+@Test func severalThingsAreDoneInOrder() async {
+    let browser = FakeBrowser(), player = SilentPlayer()
+    player.failure = nil
+    let model = assistant(MemoryAgenda(), voice: ScriptedVoice(), browser: browser, player: player)
+    model.input = "shuffle the music on spotify and then open a new tab in chrome and then close the tab"
+    await model.submit()
+    #expect(player.sent.count == 1 && player.sent.first?.1 == .spotify)
+    // Closing a tab waits for a yes; what came before does not.
+    #expect(await browser.ran == [.newTab])
+    #expect(model.pending != nil)
+    await model.confirm()
+    #expect(await browser.ran == [.newTab, .closeTab])
+}
+
+@Test func whatABrowserRefusesStopsTheRest() async {
+    let browser = FakeBrowser()
+    let model = assistant(MemoryAgenda(), voice: ScriptedVoice(), browser: browser)
+    model.input = "go back a page in safari and then open a new tab"
+    await model.submit()
+    #expect(model.feedback?.isProblem == true && model.feedback?.text.contains("Safari") == true)
+    #expect(await browser.ran.isEmpty)
+}
+
+@Test func theSongIsNamed() async {
+    let player = SilentPlayer(), model = assistant(MemoryAgenda(), voice: ScriptedVoice(), player: player)
+    model.input = "what song is this"
+    await model.submit()
+    #expect(model.feedback?.isProblem == true)
+    player.onChange?(
+        MediaReading(appId: "com.spotify.client", title: "One", artist: "Nobody", isPlaying: true, duration: 10, position: 0, measuredAt: 0))
+    model.input = "what song is this"
+    await model.submit()
+    #expect(model.feedback?.text == "One · Nobody")
+}
+
+@Test func theCoverIsReadOnlyAfterTheUserAgrees() async throws {
+    let image = NSImage(size: NSSize(width: 2, height: 2), flipped: false) { rect in
+        NSColor.red.setFill()
+        rect.fill()
+        return true
+    }
+    let player = SilentPlayer(),
+        model = MusicModel(core: KaleidoCore(host: QuietHost()), player: player, artwork: ShyArtwork(picture: image.tiffRepresentation))
+    player.onChange?(
+        MediaReading(appId: "com.spotify.client", title: "One", artist: "Nobody", isPlaying: true, duration: 10, position: 0, measuredAt: 0))
+    for _ in 0..<100 where model.coverAccess != .notAsked { try await Task.sleep(for: .milliseconds(10)) }
+    #expect(model.coverAccess == .notAsked && model.cover == nil && !model.isFindingCover)
+    await model.allowCover()
+    #expect(model.coverAccess == .granted && model.cover != nil && !model.isFindingCover)
+}
+
+@Test func aLooseRequestIsThoughtOverBeforeActing() async {
+    let agenda = MemoryAgenda(),
+        reasoner = FakeReasoner([
+            [["a reminder", "create_reminder"]], [["comprar croquetas", "none", "none", "none", "none", "none", "none", "never"]],
+        ])
+    let model = assistant(agenda, voice: ScriptedVoice(), reasoner: reasoner)
+    model.input = "se me va a olvidar comprar croquetas"
+    await model.submit()
+    #expect(model.pending == .createReminder(title: "Comprar croquetas", when: nil, repeats: nil))
+    #expect(await agenda.todos.isEmpty)
+}
+
+@Test func aModelThatFailsIsNotReplacedByTheWords() async {
+    let model = assistant(MemoryAgenda(), voice: ScriptedVoice(), reasoner: FakeReasoner([nil]))
+    model.input = "recuérdame por favor comprar pan"
+    await model.submit()
+    #expect(model.pending == nil && model.answer != nil && !model.isThinking)
 }

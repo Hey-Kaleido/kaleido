@@ -21,14 +21,17 @@ Two patterns stand out. Most of them are panels to look at and click, with one t
 
 | Piece | Kaleido | Notes |
 | --- | --- | --- |
-| Ask in your own words, in English, Spanish, Portuguese and French | Yes | Built-in commands work without a model |
+| Ask in your own words, in English, Spanish, Portuguese and French | Yes | A model on the computer works out what you mean (next); without it, commands are read word for word |
 | Voice in | Yes | Transcribed on the computer |
 | Voice out | Next | With the voices of the system, or a natural one you download once ([Supertonic 2](https://huggingface.co/Supertone/supertonic-2), 268 MB) that runs on the computer |
 | Say what you want, not its exact name | Next | "Open the calendar" opens your calendar app |
+| Several things in one request | Next | Up to five, in order. Each one that needs a yes waits for it |
 | Act on calendar, reminders and notes | Yes | Always after a yes |
 | Habits and chores | Next | "Every day at 9", "on Mondays". They are repeating reminders or events, without streaks |
 | Coding agents, with approvals | Yes | Claude Code, Codex, Cursor, Antigravity, OpenCode |
 | Music, focus timer, keep awake | Yes | |
+| Music by name, playlists, shuffle and repeat | Next | Spotify and Apple Music. The Spotify catalog is searched in Spotify itself |
+| Your browser: open, find and close tabs, copy a link | Next | Chrome, Edge, Brave and Vivaldi. Safari allows less, and Firefox only opens addresses |
 | Discord calls: who talks, mute, deafen, leave | Next, limited | See below |
 | File shelf | Next | Appears only while you drag or keep files |
 | Progress of browser downloads | Next | From what Chrome, Safari and others publish to macOS for the Downloads folder. No extension. Tried with Chrome |
@@ -41,7 +44,8 @@ Two patterns stand out. Most of them are panels to look at and click, with one t
 | Chat of your Twitch stream | Next | Appears with the stream. To read only, without an account |
 | Volume of each app, and where sound comes out | Next | macOS asks you to allow the sound of other apps. Volumes return to normal when Kaleido quits |
 | Quick controls: volume, Wi-Fi, microphone, dark mode, screen off, screenshot | Next | macOS has no public switch for Bluetooth, so its button opens the settings |
-| Desktop widgets | Next | Clock, day, music, focus, processor with graphics and memory, week. Drag them anywhere |
+| Desktop widgets | Next | Clock, day, music, focus, processor with graphics and memory, week, weather. Drag them anywhere |
+| Weather | Next | By asking, or in a widget. Off until you write a town. From [MET Norway](https://api.met.no), without a key; it gets rounded coordinates, never your location |
 | Wallpaper | Next | Lights with the color of the theme, or your own picture or video. It stops while windows cover it and in Low Power Mode |
 | Themes | Next | Six colors for the open island. Closed it is always black |
 | Text and QR codes from the screen, color picker | Next | Read on the computer. The result is copied |
@@ -85,4 +89,4 @@ An issue with a real use can change any of these.
 
 ## Not tried with the real thing yet
 
-These pieces pass their tests against simulated services, and nobody has used them against the real ones: Discord calls and OBS. The volume of each app was tried with a real sound, not yet with many apps and headsets. The Wi-Fi switch and dragging widgets were not tried by hand either. Reports are welcome.
+These pieces pass their tests against simulated services, and nobody has used them against the real ones: Discord calls and OBS. The actions in browsers, Spotify and Apple Music were only checked against what Safari, Chrome, Spotify and Music say they accept. The volume of each app was tried with a real sound, not yet with many apps and headsets. The Wi-Fi switch and dragging widgets were not tried by hand either. Reports are welcome.

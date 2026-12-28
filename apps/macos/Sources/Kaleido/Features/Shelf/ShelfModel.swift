@@ -9,6 +9,8 @@ final class ShelfModel {
     private(set) var files: [URL] = []
     /// True while something is being dragged over the island.
     var isTargeted = false { didSet { if isTargeted != oldValue, isTargeted { onDrag() } } }
+    /// Where the dragged file is, measured from the center of the island.
+    var reach: CGFloat = 0
     /// Opens the island so the files have where to land.
     @ObservationIgnored var onDrag: () -> Void = {}
     @ObservationIgnored private let keeper = ShelfKeeper()

@@ -20,6 +20,8 @@ final class IslandModel {
     var notchWidth: CGFloat = 0
     /// Height of the menu bar.
     var barHeight: CGFloat = 30
+    /// True while the news covers the top of the page.
+    var showsNews = false
     /// Settings page to open; the view clears it.
     var requestedSettings: SettingsPage?
     /// Page on screen.
@@ -31,6 +33,7 @@ final class IslandModel {
     func show(_ next: IslandTab) {
         let order = allPages()
         movesForward = (order.firstIndex(of: next) ?? 0) >= (order.firstIndex(of: tab) ?? 0)
+        if next != tab { showsNews = false }
         tab = next
     }
 }

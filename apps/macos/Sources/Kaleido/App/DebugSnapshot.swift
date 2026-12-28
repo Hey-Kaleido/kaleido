@@ -42,7 +42,7 @@
                     save(controller.contentView, folder, "1\(index)-\(tab)")
                 }
                 model.timer.start(minutes: 25)
-                model.island.show(.timer)
+                model.island.show(.day)
                 controller.expand(takingFocus: false)
                 try? await Task.sleep(for: .seconds(1.2))
                 save(controller.contentView, folder, "20-timer")
@@ -104,6 +104,7 @@
             await shoot("40-unanswered")
             for (name, request) in [
                 ("41-help", "ayuda"), ("42-files", "busca el archivo README"), ("43-calculator", "cuánto es 15% de 340"), ("43-clips", "qué copié"),
+                ("43-weather", "qué clima hace"),
             ] {
                 assistant.cancel()
                 assistant.input = request
@@ -111,6 +112,11 @@
                 await shoot(name)
             }
             assistant.cancel()
+            for (name, answer) in drawings {
+                assistant.pretend(answer: answer)
+                await shoot(name)
+                assistant.cancel()
+            }
             model.calls.pretend(Call(channelId: "1", channel: "Lounge", isMuted: true, isDeafened: false))
             model.shelf.add([URL(filePath: "/System/Applications/Calendar.app"), URL(filePath: "/etc/hosts")])
             await shoot("49-call-and-shelf")
@@ -148,6 +154,22 @@
             save(controller.contentView, folder, "48-answer")
             assistant.cancel()
         }
+
+        /// One answer of each shape.
+        private static let drawings = [
+            (
+                "43-drawn-steps",
+                "Para un café de prensa:\n1. Calienta el agua a **93 °C**.\n2. Pon 15 g de café molido grueso.\n3. Vierte el agua y espera cuatro minutos.\n4. Baja el émbolo despacio.\n```choices\nPonme un timer de 4 minutos\n¿Qué molienda uso?\n```"
+            ),
+            (
+                "43-drawn-table",
+                "Marte es el más parecido en duración del día.\n| Planeta | Día | Lunas |\n|---|---|---|\n| Tierra | 24 h | 1 |\n| Marte | 24.6 h | 2 |\n| Júpiter | 9.9 h | 95 |"
+            ),
+            (
+                "43-drawn-bars",
+                "El Nilo y el Amazonas son los más largos.\n```bars\nNilo | 6650 km\nAmazonas | 6400 km\nYangtsé | 6300 km\nDanubio | 2850 km\n```"
+            ),
+        ]
 
         /// Recordings, live streams and the words of a song.
         private static func captureOnAir(_ model: AppModel, _ controller: IslandController, _ folder: URL) async {
@@ -212,6 +234,15 @@
             for kind in allWidgets() { model.desktop.set(kind, on: false) }
             model.desktop.wallpaper = .system
             desktop.sync()
+            let town = model.weather.town
+            for (name, next) in [("chosen", town), ("empty", nil)] {
+                model.weather.town = next
+                let window = offstage(Form { WeatherSettingsView(model: model.weather) }.formStyle(.grouped), width: 480, height: 260)
+                try? await Task.sleep(for: .seconds(1))
+                if let view = window.contentView { save(view, folder, "40-weather-\(name)") }
+                window.close()
+            }
+            model.weather.town = town
         }
 
         /// Opens the real settings window and visits each page.
@@ -271,7 +302,7 @@
             save(controller.contentView, folder, "26-flash")
             controller.expand(takingFocus: false)
             controller.isPinned = true
-            model.island.show(.presence)
+            model.island.show(.mac)
             try? await Task.sleep(for: .seconds(1))
             save(controller.contentView, folder, "24-awake")
         }

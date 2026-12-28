@@ -11,26 +11,33 @@ struct IslandView: View {
     /// Handles the Escape key.
     let escape: () -> Void
     @Namespace private var namespace
+    @State private var swell: CGFloat = 0
+    @State private var lean: CGFloat = 0
+    @State private var width: CGFloat = 0
+    @State private var ripple: Task<Void, Never>?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.openSettings) private var openSettings
     @AppStorage(SettingsPage.key) private var settingsPage = SettingsPage.general
 
     private var island: IslandModel { model.island }
     private var talksHere: Bool { model.assistant.isListening && !model.assistant.isApart }
+    /// How much swallowing deforms it. An open island is many times taller, so it moves less.
+    private var mouthful: CGSize { island.isExpanded ? CGSize(width: 0.015, height: 0.05) : CGSize(width: 0.09, height: 0.55) }
     private var isPeeking: Bool { island.isHovering && !island.isExpanded }
 
     var body: some View {
         VStack(spacing: 10) {
             surface
-                .keyframeAnimator(initialValue: 0.0, trigger: island.catches) { view, gulp in
-                    view.scaleEffect(x: 1 + 0.09 * gulp, y: 1 + 0.55 * gulp, anchor: .top)
+                .keyframeAnimator(initialValue: 0.0, trigger: island.catches) { [mouthful] view, gulp in
+                    view.scaleEffect(x: 1 + mouthful.width * gulp, y: 1 + mouthful.height * gulp, anchor: .top)
                 } keyframes: { _ in
                     CubicKeyframe(reduceMotion ? 0 : 1, duration: 0.11)
                     SpringKeyframe(0, duration: 0.55, spring: .init(response: 0.32, dampingRatio: 0.45))
                 }
             if island.isExpanded, !talksHere {
-                NavigationBar(island: island, tabs: model.tabs, agentsWait: !model.agents.asks.isEmpty)
-                    .transition(.offset(y: -30).combined(with: .scale(scale: 0.8, anchor: .top)).combined(with: .opacity))
+                NavigationBar(island: island, tabs: model.tabs, agentsWait: !model.agents.asks.isEmpty, news: model.notices.all.count)
+                    .offset(y: max(0, swell - 4))
+                    .transition(reduceMotion ? .opacity : .offset(y: -44).combined(with: .scale(scale: 0.35, anchor: .top)).combined(with: .opacity))
             }
         }
         .animation(Motion.pick(island.isExpanded ? Motion.expand : Motion.collapse, reduce: reduceMotion), value: island.isExpanded)
@@ -45,6 +52,12 @@ struct IslandView: View {
         .environment(\.colorScheme, .dark)
         .tick(on: island.isExpanded)
         .onExitCommand(perform: escape)
+        // The bar falls from the island like a drop, and goes back into it.
+        .onChange(of: island.isExpanded) { _, isOpen in pull(isOpen ? 26 : 9) }
+        .onChange(of: island.tab) { _, tab in if island.isExpanded { pull(9, at: NavigationBar.offset(of: tab, in: model.tabs)) } }
+        .onChange(of: model.notices.flash?.id) { _, id in if id != nil, !island.isExpanded { pull(6) } }
+        .onChange(of: model.shelf.isTargeted) { _, isTargeted in reach(isTargeted) }
+        .onChange(of: model.shelf.reach) { if model.shelf.isTargeted { reach(true) } }
         .onChange(of: island.requestedSettings) { _, page in
             guard let page else { return }
             settingsPage = page
@@ -54,8 +67,31 @@ struct IslandView: View {
         }
     }
 
+    /// Stretches the bottom edge for a moment, then lets it settle.
+    private func pull(_ distance: CGFloat, at place: CGFloat = 0) {
+        guard !reduceMotion, !model.shelf.isTargeted else { return }
+        ripple?.cancel()
+        lean = place
+        withAnimation(Motion.swell) { swell = distance }
+        ripple = Task {
+            try? await Task.sleep(for: .seconds(0.16))
+            if !Task.isCancelled { withAnimation(Motion.settle) { swell = 0 } }
+        }
+    }
+
+    /// Keeps the edge stretched towards the file while it is over the island.
+    private func reach(_ isNear: Bool) {
+        guard !reduceMotion else { return }
+        ripple?.cancel()
+        withAnimation(isNear ? Motion.swell : Motion.settle) {
+            swell = isNear ? 22 : 0
+            if isNear { lean = model.shelf.reach }
+        }
+    }
+
     private var surface: some View {
-        let shape = IslandShape(shoulder: Metrics.shoulder, radius: island.isExpanded ? Metrics.expandedRadius : Metrics.collapsedRadius)
+        let shape = IslandShape(
+            shoulder: Metrics.shoulder, radius: island.isExpanded ? Metrics.expandedRadius : Metrics.collapsedRadius, swell: swell, lean: lean)
         return ZStack(alignment: .top) {
             if island.isExpanded {
                 ExpandedIsland(model: model, namespace: namespace)
@@ -85,11 +121,8 @@ struct IslandView: View {
         .animation(Motion.pick(Motion.expand, reduce: reduceMotion), value: model.assistant.feedback)
         .shadow(color: .black.opacity(island.isExpanded ? 0.4 : 0), radius: 22, y: 8)
         .onHover { island.isHovering = $0 }
-        .dropDestination(for: URL.self) { urls, _ in
-            model.shelf.add(urls)
-        } isTargeted: {
-            model.shelf.isTargeted = $0
-        }
+        .onGeometryChange(for: CGFloat.self, of: \.size.width) { width = $0 }
+        .onDrop(of: [.fileURL], delegate: ShelfDrop(model: model.shelf, width: width) { island.catches += 1 })
     }
 }
 
@@ -98,33 +131,69 @@ private struct NavigationBar: View {
     let island: IslandModel
     let tabs: [IslandTab]
     let agentsWait: Bool
+    let news: Int
+    private static let segment: CGFloat = 83
     @Environment(\.openSettings) private var openSettings
+
+    /// Place of a page on the bar, measured from the center of the pages.
+    static func offset(of tab: IslandTab, in tabs: [IslandTab]) -> CGFloat {
+        guard let index = tabs.firstIndex(of: tab) else { return 0 }
+        return (CGFloat(index) - CGFloat(tabs.count - 1) / 2) * segment
+    }
 
     var body: some View {
         GlassEffectContainer(spacing: 8) {
             HStack(spacing: 8) {
+                // The empty place keeps the pages centered.
+                ZStack {
+                    if news > 0 {
+                        round("bell.fill", isOn: island.showsNews) { island.showsNews.toggle() }
+                            .accessibilityLabel("News").accessibilityValue(Text(news, format: .number))
+                            .transition(.scale.combined(with: .opacity))
+                    }
+                }
+                .frame(width: 48, height: 48)
                 GlassSegments(values: tabs, selection: island.tab, height: 42, select: island.show) { tab in
                     VStack(spacing: 2) {
                         Image(systemName: tab.symbol).font(.system(size: 15, weight: .medium)).symbolEffect(.bounce, value: island.tab == tab)
                         Text(tab.title).font(.system(size: 10, weight: .medium))
                     }
                 }
-                .frame(width: max(84, 83 * CGFloat(tabs.count)))
+                .frame(width: max(84, Self.segment * CGFloat(tabs.count)))
                 // Outside the glass, which would drain its color. Agents is the last tab.
                 .overlay(alignment: .topTrailing) {
                     if agentsWait { Circle().fill(Palette.ember).frame(width: 8, height: 8).offset(x: -29, y: 6).transition(.scale) }
                 }
-                Button {
+                round("gearshape.fill", isOn: false) {
                     NSApp.activate()
                     openSettings()
-                } label: {
-                    Image(systemName: "gearshape.fill").foregroundStyle(.white).frame(width: 48, height: 48).contentShape(.circle)
                 }
-                .buttonStyle(.plain)
-                .glassEffect(.regular.interactive(), in: .circle)
                 .accessibilityLabel("Settings")
             }
         }
+        // Outside the glass, which would cover part of it.
+        .overlay(alignment: .topLeading) { if news > 0 { NewsCount(count: news).frame(width: 48, alignment: .trailing).transition(.scale) } }
+        .animation(Motion.bubble, value: news)
+    }
+
+    private func round(_ symbol: String, isOn: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol).foregroundStyle(isOn ? .black : .white).frame(width: 48, height: 48)
+                .background(.white.opacity(isOn ? 0.92 : 0), in: .circle.inset(by: 3)).background(Palette.smoke, in: .circle).contentShape(.circle)
+        }
+        .buttonStyle(.plain)
+        .glassEffect(.regular.interactive(), in: .circle)
+    }
+}
+
+/// How many news wait, on the corner of the bell.
+private struct NewsCount: View {
+    let count: Int
+
+    var body: some View {
+        Text(count, format: .number).font(.system(size: 10, weight: .bold).monospacedDigit()).foregroundStyle(.black)
+            .padding(.horizontal, 5).frame(minWidth: 17, minHeight: 17).background(Palette.ember, in: .capsule).offset(x: 3, y: -3)
+            .contentTransition(.numericText())
     }
 }
 
@@ -143,6 +212,7 @@ private struct CollapsedIsland: View {
                     Circle().fill(Palette.ember).frame(width: 7, height: 7).transition(.scale).accessibilityLabel("Unseen news")
                 }
             }
+            .animation(Motion.content, value: model.notices.hasUnseen)
             .frame(width: hasHousing ? Metrics.wing : nil, alignment: .leading)
             if hasHousing { Color.clear.frame(width: model.island.notchWidth, height: 1) } else { Spacer(minLength: 16) }
             Capped(width: hasHousing ? Metrics.wing : Metrics.statusWidth) {
@@ -269,7 +339,7 @@ private struct ExpandedIsland: View {
     var body: some View {
         VStack(spacing: 14) {
             if hasStrip {
-                NoticeStrip(model: model.notices, ask: hiddenAsk, open: model.island.show).transition(.blurReplace)
+                NoticeStrip(model: model.notices, ask: hiddenAsk, showsNews: hasNews, open: model.island.show).transition(.blurReplace)
             }
             if isOnAir { RecordingStrip(recording: model.recording, studio: model.studio).transition(.blurReplace) }
             if model.chat.isOpen { ChatStrip(model: model.chat).transition(.blurReplace) }
@@ -295,17 +365,20 @@ private struct ExpandedIsland: View {
     private var hiddenAsk: AgentAsk? { model.island.tab == .agents ? nil : model.agents.asks.first }
     private var isOnAir: Bool { model.recording.startedAt != nil || model.studio.isOnAir }
     private var hasShelf: Bool { model.shelf.isTargeted || !model.shelf.files.isEmpty }
-    private var hasStrip: Bool { hiddenAsk != nil || !model.notices.all.isEmpty }
+    private var hasNews: Bool { model.island.showsNews && !model.notices.all.isEmpty }
+    private var hasStrip: Bool { hiddenAsk != nil || hasNews }
 
     @ViewBuilder private var page: some View {
         switch model.island.tab {
         case .assistant:
             AssistantView(
-                model: model.assistant, agents: model.agents, clips: model.clips, mood: model.mood, gaze: model.island.gaze, namespace: namespace)
-        case .day: DayView(model: model.day, week: model.week, name: model.presence.settings.name)
-        case .music: MusicView(model: model.music, lyrics: model.lyrics, mixer: model.mixer)
-        case .timer: TimerView(model: model.timer)
-        case .presence: PresenceView(model: model.presence, controls: model.controls)
+                model: model.assistant, agents: model.agents, clips: model.clips, weather: model.weather, mood: model.mood,
+                gaze: model.island.gaze, namespace: namespace)
+        case .day:
+            DayView(
+                model: model.day, timer: model.timer, week: model.week, name: model.presence.settings.name, kept: model.presence.settings.modules)
+        case .music: MusicView(model: model.music, library: model.library, lyrics: model.lyrics, mixer: model.mixer)
+        case .mac: PresenceView(model: model.presence, controls: model.controls) { model.island.requestedSettings = .presence }
         case .agents: AgentsView(model: model.agents)
         }
     }

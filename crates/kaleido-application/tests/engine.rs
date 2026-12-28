@@ -218,7 +218,7 @@ fn copied_texts_are_kept_only_while_the_user_wants() {
 #[test]
 fn the_engine_carries_out_what_it_owns() {
     let mut engine = Engine::new(Fake::new(Settings::default()));
-    let mut ask = |text: &str| engine.assist(AssistantEvent::Submitted { text: text.into(), by_voice: true, can_ask: false });
+    let mut ask = |text: &str| engine.assist(AssistantEvent::Submitted { text: text.into(), by_voice: true, mind: Default::default() });
     assert_eq!(ask("set a timer for 5 minutes"), [AssistantEffect::Hush, AssistantEffect::Refresh, AssistantEffect::SayFeedback, AssistantEffect::ClearInput]);
     assert!(matches!(ask("take a screenshot")[..], [AssistantEffect::Hush, AssistantEffect::Perform { .. }]));
     assert_ne!(engine.timer(), kaleido_domain::TimerState::Off);
@@ -246,6 +246,16 @@ fn agents_leave_news_only_when_their_status_changes() {
     engine.hand_over_agent("s1".into());
     engine.follow_agents(&[session(AgentStatus::InTerminal)], &[]);
     assert_eq!(engine.notices()[0].kind, NoticeKind::AgentFinished);
+}
+
+#[test]
+fn going_back_to_an_agent_turns_its_news_off_without_removing_it() {
+    let mut engine = Engine::new(Fake::new(Settings::default()));
+    engine.follow_agents(&[session(AgentStatus::Working)], &[]);
+    engine.follow_agents(&[session(AgentStatus::Finished)], &[]);
+    assert!(engine.flash().is_some() && !engine.notices()[0].is_seen);
+    engine.follow_agents(&[session(AgentStatus::Working)], &[]);
+    assert!(engine.flash().is_none() && engine.notices()[0].is_seen);
 }
 
 #[test]

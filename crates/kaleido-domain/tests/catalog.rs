@@ -1,6 +1,6 @@
 //! What a model may propose: only the listed tools, only with values they accept.
 use jiff::{ZonedDateTime, civil::date, tz::TimeZone};
-use kaleido_domain::{AppRole, BrainSettings, CallAction, Command, Conversation, SystemTool, catalog::{ParamKind, TOOLS, read}};
+use kaleido_domain::{AppRole, BrainProvider, BrainSettings, CallAction, Command, Conversation, MissingDetail, Question, SystemTool, catalog::{ParamKind, TOOLS, read}};
 
 fn now() -> ZonedDateTime {
     date(2026, 12, 25).at(15, 0, 0, 0).to_zoned_datetime(TimeZone::UTC).unwrap()
@@ -8,9 +8,10 @@ fn now() -> ZonedDateTime {
 
 fn sample(kind: ParamKind) -> &'static str {
     match kind {
-        ParamKind::Text => "Calendar",
+        ParamKind::Text | ParamKind::Formula => "12*7",
         ParamKind::Moment => "2026-12-28T16:00",
-        ParamKind::MaybeMoment => "-",
+        ParamKind::MaybeText => "none",
+        ParamKind::Hour => "18:30",
         ParamKind::Minutes | ParamKind::Percent | ParamKind::Count => "30",
         ParamKind::Site => "example.com/a",
         ParamKind::OneOf(words) => words[0],
@@ -19,7 +20,7 @@ fn sample(kind: ParamKind) -> &'static str {
 
 #[test]
 fn every_tool_is_described_and_understood() {
-    let prompt = Conversation::default().ask("hi".into(), None, false, &BrainSettings::default(), &now()).instructions;
+    let prompt = Conversation::default().ask(Question::from("hi"), &BrainSettings { provider: BrainProvider::Claude, ..Default::default() }, &now()).instructions;
     for tool in TOOLS {
         let line = tool.params.iter().fold(tool.id.to_string(), |line, param| format!("{line}|{}", sample(param.kind)));
         assert!(read(&line, &now()).is_some(), "{line}");
@@ -32,9 +33,11 @@ fn every_tool_is_described_and_understood() {
 #[test]
 fn nothing_outside_the_list_is_accepted() {
     for answer in [
-        "DELETE|everything", "SHELL|rm -rf /", "OPEN", "OPEN|", "OPEN|  ", "BATTERY|now", "VOLUME|101", "VOLUME|loud", "TIMER|0", "TIMER|100000", "SEARCH|tor|x",
-        "SEARCH|web", "COUNT|1|1000000001", "COUNT|1|1.5", "MUSIC|delete", "CALL|record", "SITE|javascript:alert(1)", "SITE|file:///etc", "SITE|a b.com", "EVENT|2026-12-28|30|Ana",
-        "EVENT|2026-12-28T16:00|many|Ana", "REMINDER|soon|x", "open|Calendar", "OPEN|Mail\nQUIT|Mail", "Sure: BATTERY",
+        "delete|everything", "shell|rm -rf /", "open_app", "open_app|named|", "open_app|named|  ", "open_app|toaster|x", "show_battery|now", "set_volume|exact|101",
+        "set_volume|exact|none", "set_volume|loud|none", "start_timer|0", "start_timer|100000", "search|tor|x|any", "search|web|x", "count_aloud|1|1000000001",
+        "count_aloud|1|1.5", "control_music|delete|any", "control_music|pause", "browser_tab|print|chrome", "browser_tab|new|opera", "open_website|file:///etc|chrome",
+        "open_website|javascript:alert(1)|any", "open_website|a b.com|any", "voice_call|record", "create_event|Ana|2026-12-28T16:00|many|never",
+        "create_reminder|x|soon|never", "SHOW_BATTERY", "open_app|mail|Mail\nclose_app|mail|Mail", "Sure: show_battery", "calculate|hello",
     ] {
         assert_eq!(read(answer, &now()), None, "{answer}");
     }
@@ -42,14 +45,21 @@ fn nothing_outside_the_list_is_accepted() {
 
 #[test]
 fn tools_that_change_things_still_wait_for_a_yes() {
-    for answer in ["OBS|go-live", "QUIT|Slack", "SHORTCUT|Home", "NOTE|x", "REMINDER|-|x", "EVENT|2026-12-28T16:00|30|Ana"] {
+    for answer in [
+        "live_stream|go_live", "close_app|named|Slack", "browser_tab|close|any", "run_shortcut|Home", "create_note|x", "create_reminder|x|none|never",
+        "create_event|Ana|2026-12-28T16:00|30|never",
+    ] {
         assert!(read(answer, &now()).unwrap().needs_confirmation(), "{answer}");
     }
 }
 
 #[test]
-fn proposals_use_the_same_words_as_the_user() {
-    assert_eq!(read("OPEN|calendar", &now()), Some(Command::System { tool: SystemTool::OpenApp { name: "calendar".into(), role: Some(AppRole::Calendar) } }));
-    assert_eq!(read("MICROPHONE|off", &now()), Some(Command::System { tool: SystemTool::MuteMicrophone { on: true } }));
-    assert_eq!(read("CALL|leave", &now()), Some(Command::Call { action: CallAction::Leave }));
+fn values_mean_what_their_names_say() {
+    let role = Some(AppRole::Calendar);
+    assert_eq!(read("open_app|calendar|calendario", &now()), Some(Command::System { tool: SystemTool::OpenApp { name: "calendario".into(), role } }));
+    assert_eq!(read("open_app|browser|example.com", &now()), Some(Command::System { tool: SystemTool::OpenSite { address: "example.com".into() } }));
+    assert_eq!(read("set_microphone|off", &now()), Some(Command::System { tool: SystemTool::MuteMicrophone { on: true } }));
+    assert_eq!(read("voice_call|leave", &now()), Some(Command::Call { action: CallAction::Leave }));
+    assert_eq!(read("create_event|Ana|2026-12-28|30|never", &now()), Some(Command::Incomplete { missing: MissingDetail::Time }));
+    assert_eq!(read("create_reminder|none|none|never", &now()), Some(Command::Incomplete { missing: MissingDetail::Title }));
 }

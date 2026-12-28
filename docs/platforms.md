@@ -48,6 +48,7 @@ The core defines what it needs and each system provides it.
 | Desktop widgets and wallpaper | Windows at the level of the desktop | Child windows of the desktop, to prove | Layer shell, background and bottom layers |
 | Wi-Fi switch | CoreWLAN | `Windows.Devices.Radios`, also for Bluetooth | NetworkManager |
 | Natural voice | `kaleido-voice` | The same crate, unchanged | The same crate, unchanged |
+| Thinking and answering without a key (`LocalModel`) | FoundationModels | Phi Silica, or a local server | A local server |
 | Reading answers aloud | AVSpeechSynthesizer | `Windows.Media.SpeechSynthesis` | Speech Dispatcher |
 | Clipboard changes, and marks of secrets | Pasteboard | Clipboard listener, `ExcludeClipboardContentFromMonitorProcessing` | To decide on Wayland |
 | Volume and microphone | CoreAudio | Core Audio, `IAudioEndpointVolume` | PipeWire |
@@ -60,7 +61,8 @@ The core defines what it needs and each system provides it.
 | Progress of downloads | Published `Progress` of a folder | To decide: `.crdownload` and `.part` files give a size, not a total | To decide |
 | New versions: find and download | `kaleido-updates` | The same crate, unchanged | The same crate, unchanged |
 | New versions: check the signature and replace the app | Disk image, code signature | To decide with the installer | To decide with the package |
-| Lyrics, OBS, stream chat | `kaleido-lyrics`, `kaleido-studio`, `kaleido-chat` | The same crates, unchanged | The same crates, unchanged |
+| Finding the town for the weather | MapKit | To decide | To decide |
+| Weather, lyrics, Spotify links, OBS, stream chat | `kaleido-weather`, `kaleido-lyrics`, `kaleido-music`, `kaleido-studio`, `kaleido-chat` | The same crates, unchanged | The same crates, unchanged |
 | Secrets | Keychain | Credential Manager | Secret Service |
 | Discord call | Unix socket | Named pipe, already in `kaleido-discord` | Unix socket, unchanged |
 | Agent hooks | Unix socket | Named pipe with a random name, and a key kept in the user's profile | Unix socket, unchanged |

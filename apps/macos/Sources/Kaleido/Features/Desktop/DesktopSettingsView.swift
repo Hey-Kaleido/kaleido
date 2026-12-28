@@ -17,15 +17,19 @@ struct DesktopSettingsView: View {
                 Toggle(isOn: Binding(get: { model.has(kind) }, set: { model.set(kind, on: $0) })) { Text(kind.title) }
             }
         } header: {
-            Text("Widgets")
-        } footer: {
-            Text("Drag them anywhere on the desktop. They use the color of the island.")
+            Hinted("Widgets", hint: "Drag them anywhere on the desktop. They use the color of the island.")
         }
         Section {
-            Picker("Wallpaper", selection: Binding(get: { choice }, set: choose)) {
+            Picker(selection: Binding(get: { choice }, set: choose)) {
                 Text("The one in macOS").tag(Choice.system)
                 Text("Lights").tag(Choice.lights)
                 Text("Picture or video").tag(Choice.file)
+            } label: {
+                Hinted(
+                    "Wallpaper",
+                    hint:
+                        "Movement stops when windows cover it, in Low Power Mode and with Reduce Motion. The wallpaper you have in macOS is not changed."
+                )
             }
             if let file {
                 LabeledContent {
@@ -35,10 +39,6 @@ struct DesktopSettingsView: View {
                 }
             }
             if isRejected { Text("Kaleido cannot show that file.").foregroundStyle(Palette.ember) }
-        } header: {
-            Text("Wallpaper")
-        } footer: {
-            Text("Movement stops when windows cover it, in Low Power Mode and with Reduce Motion. The wallpaper you have in macOS is not changed.")
         }
         .fileImporter(isPresented: $isChoosing, allowedContentTypes: [.image, .mpeg4Movie, .quickTimeMovie]) { result in
             guard let url = try? result.get() else { return }

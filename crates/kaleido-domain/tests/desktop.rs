@@ -15,7 +15,7 @@ fn widgets_never_cover_each_other() {
     for kind in WidgetKind::ALL {
         widgets = with_widget(&widgets, kind, true, AREA);
     }
-    assert_eq!((widgets.len(), widgets[0]), (6, Widget { kind: WidgetKind::Clock, x: 16, y: 16 }));
+    assert_eq!((widgets.len(), widgets[0]), (7, Widget { kind: WidgetKind::Clock, x: 16, y: 16 }));
     for (index, one) in widgets.iter().enumerate() {
         for other in &widgets[index + 1..] {
             let ((width, height), (other_width, other_height)) = (one.kind.size(), other.kind.size());
@@ -24,7 +24,7 @@ fn widgets_never_cover_each_other() {
         }
     }
     assert_eq!(with_widget(&widgets, WidgetKind::Clock, true, AREA), widgets);
-    assert_eq!(with_widget(&widgets, WidgetKind::Clock, false, AREA).len(), 5);
+    assert_eq!(with_widget(&widgets, WidgetKind::Clock, false, AREA).len(), 6);
 }
 
 #[test]

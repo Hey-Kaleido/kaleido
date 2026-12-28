@@ -26,9 +26,12 @@ final class AssistantModel {
     @ObservationIgnored private let presence: PresenceModel
     @ObservationIgnored private let day: DayModel
     @ObservationIgnored private let music: MusicModel
+    @ObservationIgnored private let library: LibraryModel
     @ObservationIgnored private let timer: TimerModel
     @ObservationIgnored private let brain: BrainModel
     @ObservationIgnored private let tools: any SystemTools
+    @ObservationIgnored private let browser: any WebBrowser
+    @ObservationIgnored private let reasoner: any Reasoner
     @ObservationIgnored private let copied: () -> String?
     @ObservationIgnored private let voice: any VoiceInput
     @ObservationIgnored private let speech: SpeechModel
@@ -38,22 +41,27 @@ final class AssistantModel {
     @ObservationIgnored private let mixer: MixerModel
     @ObservationIgnored private let desktop: DesktopModel
     @ObservationIgnored private let chat: ChatModel
+    @ObservationIgnored private let weather: WeatherModel
     @ObservationIgnored private var discardsSpeech = false
 
     /// Connects the features the assistant can act on.
     init(
-        core: KaleidoCore, presence: PresenceModel, day: DayModel, music: MusicModel, timer: TimerModel, brain: BrainModel, tools: any SystemTools,
+        core: KaleidoCore, presence: PresenceModel, day: DayModel, music: MusicModel, library: LibraryModel, timer: TimerModel, brain: BrainModel,
+        tools: any SystemTools, browser: any WebBrowser, reasoner: any Reasoner,
         copied: @escaping () -> String?, voice: any VoiceInput, speech: SpeechModel, calls: CallModel, recording: RecordingModel, studio: StudioModel,
-        mixer: MixerModel, desktop: DesktopModel, chat: ChatModel
+        mixer: MixerModel, desktop: DesktopModel, chat: ChatModel, weather: WeatherModel
     ) {
         self.core = core
         view = core.assistant()
         self.presence = presence
         self.day = day
         self.music = music
+        self.library = library
         self.timer = timer
         self.brain = brain
         self.tools = tools
+        self.browser = browser
+        self.reasoner = reasoner
         self.copied = copied
         self.voice = voice
         self.speech = speech
@@ -63,6 +71,7 @@ final class AssistantModel {
         self.mixer = mixer
         self.desktop = desktop
         self.chat = chat
+        self.weather = weather
     }
 
     /// Request waiting for a yes.
@@ -77,6 +86,8 @@ final class AssistantModel {
     var choices: [AppChoice] { view.choices.map { AppChoice(name: $0.name, url: URL(filePath: $0.path)) } }
     /// True while the texts copied lately are on screen.
     var showsClips: Bool { view.showsClips }
+    /// Whether to show the weather.
+    var showsWeather: Bool { view.showsWeather }
     /// True while the list of abilities is on screen.
     var showsHelp: Bool { view.showsHelp }
     /// A request that no command covers and no model can answer yet.
@@ -103,10 +114,16 @@ final class AssistantModel {
     func tick() { if view.feedback != nil { step(.ticked) } }
 
     /// Reads the text; commands that write data wait in `pending`.
-    func submit() async { await handle(.submitted(text: input, byVoice: false, canAsk: brain.isReady)) }
+    func submit() async { await handle(.submitted(text: input, byVoice: false, mind: brain.mind)) }
+
+    /// Sends a text the user chose instead of writing it.
+    func send(_ text: String) async {
+        input = text
+        await submit()
+    }
 
     /// Reads the text, or accepts the proposal.
-    func pressReturn() async { await handle(.returned(text: input, canAsk: brain.isReady)) }
+    func pressReturn() async { await handle(.returned(text: input, mind: brain.mind)) }
 
     /// Carries out the pending request.
     func confirm() async { await handle(.confirmed) }
@@ -131,6 +148,9 @@ final class AssistantModel {
     /// Gets the user's languages ready for the first time they talk.
     func prepareVoice() async { await voice.prepare() }
 
+    /// Loads the model that thinks, so the first request does not wait for it.
+    func prepareReasoning() { reasoner.prepare() }
+
     /// Turns the microphone off and drops what was heard.
     func stopListening() {
         guard isListening else { return }
@@ -154,6 +174,7 @@ final class AssistantModel {
         isApart = apart
         input = ""
         isListening = true
+        prepareReasoning()
         discardsSpeech = false
         defer {
             isListening = false
@@ -184,7 +205,7 @@ final class AssistantModel {
             guard !discardsSpeech else { return }
             guard !input.isEmpty else { return report(.nothingHeard) }
             onHeard()
-            await handle(.submitted(text: input, byVoice: true, canAsk: brain.isReady))
+            await handle(.submitted(text: input, byVoice: true, mind: brain.mind))
         } catch VoiceError.notAllowed {
             report(problem: String(localized: "Allow the microphone in Settings to talk to Kaleido."))
         } catch VoiceError.unavailable {
@@ -209,6 +230,11 @@ final class AssistantModel {
         for effect in take(event) { await carryOut(effect) }
     }
 
+    #if DEBUG
+        /// Shows an answer that no model wrote, to look at how it is drawn.
+        func pretend(answer: String) { step(.counted(text: answer)) }
+    #endif
+
     /// For events that only need something done at once.
     private func step(_ event: AssistantEvent) { for effect in take(event) { carryOutNow(effect) } }
 
@@ -228,7 +254,7 @@ final class AssistantModel {
             timer.refresh()
         case .say(let text, let byVoice, let isWhole): Task { await speech.answer(text, askedByVoice: byVoice, isWhole: isWhole) }
         case .sayFeedback: if let text = feedback?.text { Task { await speech.answer(text, askedByVoice: true) } }
-        case .readCopied, .ask, .perform: return false
+        case .readCopied, .reason, .ask, .perform: return false
         }
         return true
     }
@@ -237,9 +263,11 @@ final class AssistantModel {
         if carryOutNow(effect) { return }
         switch effect {
         case .readCopied(let question): await handle(.copiedRead(question: question, text: copied()))
-        case .ask(let attempt, let question, let copied, let byVoice):
+        case .reason(let attempt, let request):
+            await handle(.reasoned(attempt: attempt, verdict: await core.reason(request: request, model: reasoner)))
+        case .ask(let attempt, let question):
             do {
-                await handle(.answered(attempt: attempt, reply: try await brain.ask(question, about: copied, byVoice: byVoice)))
+                await handle(.answered(attempt: attempt, reply: try await brain.ask(question)))
             } catch { await handle(.answerFailed(attempt: attempt, reason: BrainModel.explain(error))) }
         case .perform(let command, let request): await handle(.performed(outcome: await perform(command, asked: request)))
         default: break
@@ -260,6 +288,10 @@ final class AssistantModel {
             return .problem(text: String(localized: "Allow it in System Settings, Privacy & Security, Automation."))
         } catch ToolError.unsupported {
             return .problem(text: String(localized: "This Mac cannot do that."))
+        } catch ToolError.refused(let app) {
+            return .problem(text: String(localized: "\(app) does not let other apps do that."))
+        } catch ToolError.noBrowser {
+            return .problem(text: String(localized: "Open a browser first."))
         } catch ToolError.failed {
             return .problem(text: String(localized: "macOS could not do that."))
         } catch {
@@ -275,7 +307,24 @@ final class AssistantModel {
         case .createEvent(let title, let start, let end, let repeats):
             try await day.add(meeting: title, start: start.date, end: end.date, repeats: repeats)
             return .eventAdded
-        case .music(let action): return await music.send(PlayerCommand(action)) ? .done : .problem(text: music.problem ?? "")
+        case .music(let action, let service):
+            return await music.send(PlayerCommand(action), on: service) ? .done : .problem(text: music.problem ?? "")
+        case .nameSong:
+            guard let song = music.media?.reading, !song.title.isEmpty else { return .problem(text: String(localized: "Nothing playing")) }
+            return .told(text: [song.title, song.artist].filter { !$0.isEmpty }.joined(separator: " · "))
+        case .browser(let action, let name):
+            if case .copied(let address) = try await SystemPrompt.during({ try await browser.run(action, in: name) }) {
+                return .copied(text: address, isAnswer: true)
+            }
+            return .done
+        case .playMusic(let query, let service):
+            switch await library.play(named: query, on: service) {
+            case .playing: return .done
+            case .searching(let app):
+                step(.counted(text: String(localized: "I searched for “\(query)” in \(app). Choose what to play there.")))
+                return .quiet
+            case .failed(let problem): return .problem(text: problem)
+            }
         case .call(let action): return Self.ended(await calls.act(action))
         case .studio(let action): return Self.ended(await studio.act(action))
         case .setAppVolume(let name, let change): return Self.ended(await mixer.act(on: name, change))
@@ -283,6 +332,11 @@ final class AssistantModel {
         case .setWidget(let kind, let on):
             desktop.set(kind, on: on)
             return .done
+        case .count(let from, let to) where lastCounted(from: from, to: to) != to:
+            let text = Self.taste(from: from, to: to)
+            step(.counted(text: text))
+            Task { await speech.answer(text, askedByVoice: true, isWhole: true) }
+            return .quiet
         case .count(let from, let to):
             let isCounting = speech.count(from: from, to: to, asked: request) { [weak self] in self?.step(.counted(text: $0.formatted())) }
             return isCounting ? .quiet : .keepsQuiet
@@ -291,12 +345,29 @@ final class AssistantModel {
             await day.reload()
             onShow(command)
             return .dayShown
+        case .showWeather:
+            guard weather.town != nil else {
+                onShow(command)
+                return .problem(text: String(localized: "Tell me your town first, in Settings."))
+            }
+            guard let text = await weather.tell() else {
+                return .problem(text: String(localized: "The weather did not arrive. Try again in a while."))
+            }
+            return .told(text: text)
         case .system(.recordScreen(let on)): return await record(on)
         case .system(let tool): return try await use(tool)
         default:
             onShow(command)
             return .quiet
         }
+    }
+
+    /// Says how long the whole count would take, at one number per second, and starts it.
+    private static func taste(from: UInt32, to: UInt32) -> String {
+        let last = lastCounted(from: from, to: to), distance = Int64(from < to ? to - from : from - to)
+        let numbers = stride(from: Int64(from), through: Int64(last), by: from < to ? 1 : -1).map { $0.formatted() }.joined(separator: ", ")
+        let time = Duration.seconds(distance).formatted(.units(allowed: [.days, .hours, .minutes], width: .wide, maximumUnitCount: 1))
+        return String(localized: "Counting to \(to.formatted()) would take me about \(time). It starts like this: \(numbers)… and so on.")
     }
 
     private static func ended(_ problem: String?) -> Outcome { problem.map { .problem(text: $0) } ?? .done }
@@ -388,6 +459,11 @@ extension PlayerCommand {
             case .pause: .pause
             case .next: .next
             case .previous: .previous
+            case .shuffle: .shuffle(true)
+            case .inOrder: .shuffle(false)
+            case .repeat: .repeats(true)
+            case .playOnce: .repeats(false)
+            case .favorite: .favorite
             }
     }
 }

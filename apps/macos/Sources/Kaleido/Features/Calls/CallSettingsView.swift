@@ -26,8 +26,6 @@ struct CallSettingsView: View {
                 }
             }
             if model.link == .off, model.isAllowed { Button("Forget the permission", role: .destructive, action: model.disconnect) }
-        } header: {
-            Text(verbatim: "Discord")
         } footer: {
             Text(
                 "See your call on the island, and mute, deafen or leave from there or by voice. Kaleido asks only for your voice settings, never for messages."
@@ -45,10 +43,6 @@ struct CallSettingsView: View {
                     "Discord opens this door only to applications it has approved, or to their owner. Until it approves Kaleido, you use your own, for free."
                 )
             }
-        }
-        Section {
-        } footer: {
-            Text("In any other app, say “mute my microphone”. It turns the microphone off for the whole Mac.")
         }
     }
 }

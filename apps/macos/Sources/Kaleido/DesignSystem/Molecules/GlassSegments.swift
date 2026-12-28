@@ -47,7 +47,7 @@ struct GlassSegments<Value: Hashable, Label: View>: View {
         }
         .frame(height: height)
         .padding(inset)
-        .background(floating ? .clear : Palette.card, in: .capsule)
+        .background(floating ? Palette.smoke : Palette.card, in: .capsule)
         .glassEffect(floating ? .regular.interactive() : .identity, in: .capsule)
         .onGeometryChange(for: CGFloat.self, of: \.size.width) { width = $0 }
         .gesture(drag)

@@ -58,7 +58,7 @@ final class StudioModel {
 
     /// Starts or ends something in OBS. Returns what went wrong, if anything.
     func act(_ action: StudioAction) async -> String? {
-        guard let obs else { return String(localized: "OBS is not connected. Set it up in Settings, Recording.") }
+        guard let obs else { return String(localized: "OBS is not connected. Set it up in Settings, Connections.") }
         do {
             try await obs.act(action: action)
             return nil

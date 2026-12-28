@@ -10,6 +10,8 @@ struct AssistantView: View {
     let agents: AgentsModel
     /// Texts copied lately.
     let clips: ClipsModel
+    /// Weather of the user's town.
+    let weather: WeatherModel
     /// Expression of the mark.
     let mood: MarkMood
     /// Where the mark leans.
@@ -37,6 +39,7 @@ struct AssistantView: View {
         .animation(Motion.content, value: model.files)
         .animation(Motion.content, value: model.showsHelp)
         .animation(Motion.content, value: model.showsClips)
+        .animation(Motion.content, value: model.showsWeather)
         .animation(Motion.content, value: model.choices)
         .animation(Motion.content, value: model.isSpeaking)
         .animation(Motion.content, value: model.input.isEmpty)
@@ -53,6 +56,7 @@ struct AssistantView: View {
                     .onSubmit { Task { await model.pressReturn() } }
                     .onChange(of: model.input) { model.edited() }
                     .onAppear {
+                        model.prepareReasoning()
                         focused = true
                         // Taking focus selects everything, and the next key would erase it.
                         Task { cursor = TextSelection(insertionPoint: model.input.endIndex) }
@@ -63,11 +67,14 @@ struct AssistantView: View {
             if let pending = model.pending {
                 ConfirmCard(command: pending, model: model).transition(.blurReplace)
             } else if let answer = model.answer {
-                AnswerCard(text: answer, isSpeaking: model.isSpeaking, hush: model.hush).transition(.blurReplace)
+                AnswerCard(text: answer, isSpeaking: model.isSpeaking, hush: model.hush) { say in Task { await model.send(say) } }
+                    .transition(.blurReplace)
             } else if model.showsHelp {
                 HelpCard(choose: write).transition(.blurReplace)
             } else if model.showsClips {
                 ClipsCard(model: clips).transition(.blurReplace)
+            } else if model.showsWeather {
+                WeatherCard(model: weather).transition(.blurReplace)
             } else if !model.choices.isEmpty {
                 ChoicesCard(apps: model.choices) { app in Task { await model.choose(app) } }.transition(.blurReplace)
             } else if !model.files.isEmpty {
@@ -77,7 +84,8 @@ struct AssistantView: View {
             } else if model.input.isEmpty, model.feedback == nil {
                 suggestions.transition(.blurReplace)
             }
-            if let feedback = model.feedback {
+            // The card already says it.
+            if let feedback = model.feedback, !model.showsWeather || feedback.isProblem {
                 Label(feedback.text, systemImage: feedback.isProblem ? "questionmark.circle.fill" : "checkmark.circle.fill")
                     .font(.body)
                     .foregroundStyle(feedback.isProblem ? Palette.ember : Palette.mint)
@@ -192,6 +200,7 @@ private struct ConfirmCard: View {
         case .createEvent: ("calendar", .red, "Add Event")
         case .system(.createNote): ("note.text", .orange, "Save")
         case .system(.quitApp): ("xmark.app", .gray, "Quit App")
+        case .browser: ("xmark.square", .gray, "Close Tab")
         case .system(.runShortcut): ("square.2.layers.3d", .indigo, "Run")
         default: ("checklist", .blue, "Save")
         }
@@ -202,7 +211,8 @@ private struct ConfirmCard: View {
         case .createReminder(let title, _, _), .createEvent(let title, _, _, _), .system(.createNote(let title)), .system(.quitApp(let title, _)),
             .system(.runShortcut(let title)):
             title
-        default: ""
+        case .browser(.closeTab, _): String(localized: "Close this tab?")
+        default: Ability.of(command).name
         }
     }
 
@@ -228,8 +238,9 @@ private struct ConfirmCard: View {
                 + again(repeats)
         case .system(.createNote): return String(localized: "New note in Notes")
         case .system(.quitApp): return String(localized: "The app may ask you to save first")
+        case .browser(.closeTab, _): return String(localized: "What you wrote in it may be lost")
         case .system(.runShortcut): return String(localized: "Runs what you made in Shortcuts")
-        default: return ""
+        default: return String(localized: "Is this what you want?")
         }
     }
 }

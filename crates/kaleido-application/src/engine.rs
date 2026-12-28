@@ -2,7 +2,8 @@ use crate::assistant::{Assistant, AssistantEffect, AssistantEvent, AssistantStat
 use crate::crew::{Crew, CrewNews};
 use crate::ports::{Clock, JournalStore, PresenceKeeper, RunningApps, SettingsStore, SleepGuard};
 use jiff::{Timestamp, ToSpan};
-use kaleido_domain::{AgentAsk, AgentSession, AgentStatus, Todo, Call, Clip, Clips, SpeechMoment, in_meeting, spoken, Conversation, Prompt, Reply, DayMosaic, Journal, PieceKind, Inbox, Notice, NoticeKind, AwakeReason, AwakeSpan, AwakeState, Command, MediaReading, Meeting, MissingDetail, NowPlaying, PillFocus, PillInputs, Settings, TimerState, interpret, next_meeting, pill_focus, remaining_today};
+use std::collections::VecDeque;
+use kaleido_domain::{AgentAsk, AgentSession, AgentStatus, Todo, Call, Clip, Clips, SpeechMoment, in_meeting, spoken, Conversation, Prompt, Question, Reply, DayMosaic, Journal, PieceKind, Inbox, Notice, NoticeKind, AwakeReason, AwakeSpan, AwakeState, Command, MediaReading, Meeting, MissingDetail, NowPlaying, PillFocus, PillInputs, Settings, TimerState, interpret, next_meeting, pill_focus, remaining_today};
 
 /// How long the closed island spells the latest news out.
 const FLASH_SECONDS: i64 = 6;
@@ -128,6 +129,11 @@ impl<P: Clock + SleepGuard + PresenceKeeper + RunningApps + SettingsStore + Jour
         }
     }
 
+    /// The current moment.
+    pub fn now(&self) -> jiff::ZonedDateTime {
+        self.ports.now()
+    }
+
     /// What the screen shows about the current request.
     pub fn assistant(&self) -> &AssistantState {
         self.assistant.view()
@@ -140,7 +146,8 @@ impl<P: Clock + SleepGuard + PresenceKeeper + RunningApps + SettingsStore + Jour
             self.conversation.clear();
         }
         let mut left = Vec::new();
-        for effect in effects {
+        let mut waiting = VecDeque::from(effects);
+        while let Some(effect) = waiting.pop_front() {
             let outcome = match &effect {
                 AssistantEffect::Perform { command, .. } => self.perform(command),
                 _ => None,
@@ -148,7 +155,9 @@ impl<P: Clock + SleepGuard + PresenceKeeper + RunningApps + SettingsStore + Jour
             match outcome {
                 Some(outcome) => {
                     left.push(AssistantEffect::Refresh);
-                    left.extend(self.assistant.handle(AssistantEvent::Performed { outcome }, &self.ports.now()));
+                    // The next step may be one of these too.
+                    let next = self.assistant.handle(AssistantEvent::Performed { outcome }, &self.ports.now());
+                    next.into_iter().rev().for_each(|effect| waiting.push_front(effect));
                 }
                 None => left.push(effect),
             }
@@ -192,9 +201,9 @@ impl<P: Clock + SleepGuard + PresenceKeeper + RunningApps + SettingsStore + Jour
     }
 
     /// Builds the request for a question the commands do not cover.
-    pub fn ask(&mut self, question: String, copied: Option<&str>, by_voice: bool) -> Prompt {
-        let is_heard = by_voice && self.settings.speech.enabled;
-        self.conversation.ask(question, copied, is_heard, &self.settings.brain, &self.ports.now())
+    pub fn ask(&mut self, question: Question) -> Prompt {
+        let by_voice = question.by_voice && self.settings.speech.enabled;
+        self.conversation.ask(Question { by_voice, ..question }, &self.settings.brain, &self.ports.now())
     }
 
     /// Reads the model's answer. A proposal is returned, never carried out.
@@ -420,9 +429,11 @@ impl<P: Clock + SleepGuard + PresenceKeeper + RunningApps + SettingsStore + Jour
         self.inbox.dismiss(id);
     }
 
-    /// Removes a "waits in the terminal" notice once its agent moves on.
+    /// The user is back with this source: its news is seen, and nothing waits in its terminal any more.
     pub fn resolve_notice(&mut self, source: &str) {
+        self.flash.take_if(|(latest, _)| latest == source);
         self.inbox.resolve(source);
+        self.inbox.see(source);
     }
 
     /// Removes all news.

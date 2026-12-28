@@ -23,6 +23,6 @@ let package = Package(
             dependencies: ["KaleidoCore", "KaleidoPorts", "KaleidoInfrastructure"],
             swiftSettings: mainActor
         ),
-        .testTarget(name: "KaleidoTests", dependencies: ["Kaleido", "KaleidoCore", "KaleidoInfrastructure", "KaleidoPorts"], swiftSettings: mainActor),
+        .testTarget(name: "KaleidoTests", dependencies: ["Kaleido", "KaleidoCore", "KaleidoInfrastructure", "KaleidoPorts"], exclude: ["Exam"], swiftSettings: mainActor),
     ]
 )

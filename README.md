@@ -9,7 +9,7 @@ All your little tools in one piece, at the top of your screen. Ask in English, S
 - **What you need now**: spoken answers, a shelf for files, an optional clipboard history, lyrics and your Discord call. Built, not in a release yet.
 - **Your screen**: record it, copy its text or a QR code, pick a color, or run OBS with your Twitch chat in view. Also for the next release.
 - **Your sound**: a volume for each app, and where it plays. Also for the next release.
-- **Your desktop**: quick controls, widgets and a wallpaper that moves. Also for the next version.
+- **Your desktop**: quick controls, widgets, the weather and a wallpaper that moves. Also for the next version.
 - **Your coding agents** report here: Claude Code, Codex, Cursor, Antigravity and OpenCode.
 - **No account, no servers, no analytics.** Keys stay in your Keychain.
 
@@ -29,6 +29,8 @@ Download the early preview for [Apple silicon](https://github.com/Hey-Kaleido/ka
 | `crates/kaleido-brain` | Optional answers: the user's Claude Code, the Claude API or any compatible server |
 | `crates/kaleido-discord` | Your Discord call, through the Discord app on the same computer |
 | `crates/kaleido-lyrics` | Optional lyrics from LRCLIB |
+| `crates/kaleido-weather` | Optional weather from MET Norway |
+| `crates/kaleido-music` | Titles and covers of public Spotify links |
 | `crates/kaleido-studio` | OBS on the same computer: record, go live and their state |
 | `crates/kaleido-chat` | The chat of a Twitch channel, to read without an account |
 | `crates/kaleido-voice` | The optional natural voice, on the computer |
@@ -36,6 +38,7 @@ Download the early preview for [Apple silicon](https://github.com/Hey-Kaleido/ka
 | `crates/kaleido-ffi` | UniFFI bridge for the native apps |
 | `apps/macos` | SwiftUI app (macOS 26+, Apple silicon and Intel) |
 | `design/tokens.json` | Shared colors, sizes and motion |
+| `docs/notch.md` | How big the closed island may be, measured on real Macs |
 | `docs/platforms.md` | The plan for Windows and Linux |
 | `docs/landscape.md` | What similar apps offer and what Kaleido leaves out |
 | `brand` | Logo generator, its open font and rendered assets |
@@ -58,19 +61,38 @@ They run on the maintainer's computer, not on GitHub: `./scripts/check.sh` befor
 
 ## Updates
 
-Settings, General looks for a newer release when you ask, or once a day if you turn it on. Kaleido downloads it, compares its SHA-256, and replaces itself only when the same certificate signed it. A copy you built yourself is never replaced.
+Settings, About looks for a newer release when you ask, or once a day if you turn it on. Kaleido downloads it, compares its SHA-256, and replaces itself only when the same certificate signed it. A copy you built yourself is never replaced.
 
 ## Now playing
 
-macOS has no public API for what other apps play. Kaleido reads the system's private "Now Playing" service through `osascript`, so web videos appear too. If a macOS update removes it, Music and Spotify still work through AppleScript. The Mac App Store does not accept private APIs, so Kaleido is distributed outside it.
+macOS has no public API for what other apps play. Kaleido reads the system's private "Now Playing" service through `osascript`, so web videos appear too. It has no pictures, so covers come from the app that plays, once you allow it. If a macOS update removes it, Music and Spotify still work through AppleScript. The Mac App Store does not accept private APIs, so Kaleido is distributed outside it.
 
 ## Answers and keys
 
-Built-in commands work without a model. For everything else, Settings, Assistant offers three ways:
+Kaleido thinks before it acts, and it does so on your Mac:
 
+```mermaid
+flowchart LR
+  request[Your words] --> reason[Model on your Mac:<br>what result do you expect?]
+  reason -->|an answer is enough| answer[Whoever you chose answers]
+  reason -->|a tool gives it| values[Same model:<br>what does the tool need?]
+  values --> check{Kaleido checks<br>every value}
+  check -->|valid| act[Do it, or ask for a yes]
+  check -->|not valid| answer
+```
+
+The model is the one that comes with Apple Intelligence: free, without a key, and nothing leaves the computer. It never runs anything: it names a tool from a fixed list and fills in a form, and Kaleido works out the dates, checks each value and does the rest. There are no keywords in between.
+
+On a Mac without Apple Intelligence, the provider you choose does the thinking. With no model at all, or with "Only built-in commands" in Settings, Kaleido understands a fixed set of phrases word for word.
+
+For questions, Settings, Assistant offers four ways:
+
+- **Apple Intelligence, on this Mac**: the default. Free, without a key, and it works offline. It is a small model: good for explaining, writing and summarizing, weaker on hard facts.
 - **Claude Code on this Mac**: runs the copy you installed, with its own session or a `CLAUDE_CODE_OAUTH_TOKEN` made with `claude setup-token`. Kaleido never sees that token.
 - **Claude, with an API key**, kept in the Keychain and sent only to `api.anthropic.com`.
 - **OpenAI or another server**, including Ollama and LM Studio.
+
+Answers are drawn, not only written: steps, lists, tables, bars, and buttons to go on. The model says what to show and Kaleido paints it with controls of the system; no code from a model ever runs.
 
 Short answers can be read aloud with the voices of your Mac: Settings, Assistant.
 
@@ -82,13 +104,13 @@ Discord reserves voice access for applications it approves, and Kaleido has none
 
 1. Create an application in the [Discord developer portal](https://discord.com/developers/applications).
 2. In OAuth2, turn on Public Client and add the redirect `http://127.0.0.1`.
-3. Paste its application ID in Settings, Calls, and accept in Discord.
+3. Paste its application ID in Settings, Connections, Discord, and accept in Discord.
 
 It works for you and for the testers you invite. The permit stays in your Keychain. This piece is tested against a simulated Discord only: reports are welcome.
 
 ## OBS
 
-In OBS open Tools, WebSocket Server Settings, and turn it on. Copy its password into Settings, Recording. Kaleido connects only to the OBS on your own Mac. Like Discord, this piece is tested against a simulated OBS only.
+In OBS open Tools, WebSocket Server Settings, and turn it on. Copy its password into Settings, Connections, OBS. Kaleido connects only to the OBS on your own Mac. Like Discord, this piece is tested against a simulated OBS only.
 
 ## Contributing
 

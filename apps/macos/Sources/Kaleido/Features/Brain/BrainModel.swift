@@ -21,6 +21,7 @@ final class BrainModel {
     @ObservationIgnored private let core: KaleidoCore
     @ObservationIgnored private let presence: PresenceModel
     @ObservationIgnored private let secrets: any SecretStore
+    @ObservationIgnored private let local: any Reasoner
     /// Whether the current host has a key in the Keychain.
     private(set) var hasKey = false
     /// Models the key can use, once checked.
@@ -29,10 +30,11 @@ final class BrainModel {
     private(set) var check = Check.none
 
     /// Looks for a saved key without reading it.
-    init(core: KaleidoCore, presence: PresenceModel, secrets: any SecretStore) {
+    init(core: KaleidoCore, presence: PresenceModel, secrets: any SecretStore, local: any Reasoner) {
         self.core = core
         self.presence = presence
         self.secrets = secrets
+        self.local = local
         lookForKey()
     }
 
@@ -55,22 +57,29 @@ final class BrainModel {
     /// Whether the server runs on this Mac.
     var isLocal: Bool { brainIsLocal(settings: settings) }
 
+    /// Whether Apple Intelligence can answer now.
+    var canAnswerLocally: Bool { local.isReady }
+
     /// Whether a question can be sent.
     var isReady: Bool {
-        if settings.provider == .claudeCode { return true }
+        switch settings.provider {
+        case .off: return false
+        case .onDevice: return canAnswerLocally
+        case .claudeCode: return true
+        case .claude, .compatible: break
+        }
         let model = settings.provider == .claude ? settings.claudeModel : settings.compatibleModel
         return host != nil && !model.isEmpty && (hasKey || isLocal)
     }
+
+    /// What understands a request now: nothing but the built-in phrases when no model is chosen.
+    var mind: Mind { brainMind(provider: settings.provider, hasLocal: canAnswerLocally, isProviderReady: isReady) }
 
     /// Whether the connection can be tested now.
     var canCheck: Bool { hasKey || isLocal || settings.provider == .claudeCode }
 
     /// Sends a question to the chosen host.
-    /// `copied` is the text the user copied, only when the question is about it.
-    /// `byVoice` tells whether the user said it instead of typing it.
-    func ask(_ question: String, about copied: String? = nil, byVoice: Bool = false) async throws -> Reply {
-        try await core.ask(question: question, copied: copied, byVoice: byVoice, key: key())
-    }
+    func ask(_ question: Question) async throws -> Reply { try await core.ask(question: question, key: key(), model: local) }
 
     /// Forgets the conversation.
     func forget() { core.forgetConversation() }
@@ -113,6 +122,7 @@ final class BrainModel {
         case .NotFound: String(localized: "The provider does not know that model or address.")
         case .Unreachable: String(localized: "Could not reach the provider. Check your connection.")
         case .Declined: String(localized: "The model did not answer that.")
+        case .TooLong: String(localized: "That is too long for this model. Try with less text.")
         case .Failed(let detail): String(localized: "The provider answered: \(detail)")
         }
     }

@@ -6,7 +6,7 @@ struct WorkdayFields: View {
     @Bindable var model: PresenceModel
 
     var body: some View {
-        WorkHoursFields(hours: $model.settings.workHours)
+        if model.settings.workHoursEnabled { WorkHoursFields(hours: $model.settings.workHours) }
         Toggle(isOn: Binding(get: { model.settings.presenceEnabled }, set: model.setPresence)) {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Stay active in Teams and Slack").font(.body)
@@ -15,7 +15,6 @@ struct WorkdayFields: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .toggleStyle(.switch)
-        .tint(Palette.mint)
         if model.settings.presenceEnabled, !model.authorized {
             Button("Allow Access…") { SystemSettings.open(.accessibility) }.buttonStyle(.bordered).buttonBorderShape(.capsule)
                 .frame(maxWidth: .infinity, alignment: .leading)

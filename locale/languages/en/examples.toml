@@ -53,19 +53,27 @@ does = 'StopAwake'
 
 [[example]]
 say = "pause"
-does = 'Music { action: Pause }'
+does = 'Music { action: Pause, service: None }'
 
 [[example]]
 say = "next song"
-does = 'Music { action: Next }'
+does = 'Music { action: Next, service: None }'
 
 [[example]]
 say = "previous song"
-does = 'Music { action: Previous }'
+does = 'Music { action: Previous, service: None }'
 
 [[example]]
 say = "play music"
-does = 'Music { action: Play }'
+does = 'Music { action: Play, service: None }'
+
+[[example]]
+say = "play the playlist Gym"
+does = 'PlayMusic { query: "Gym", service: None }'
+
+[[example]]
+say = "play Paper Boats on Spotify"
+does = 'PlayMusic { query: "Paper Boats", service: Some(Spotify) }'
 
 [[example]]
 say = "what do I have today"
@@ -232,6 +240,14 @@ say = "quick controls"
 does = 'ShowControls'
 
 [[example]]
+say = "what's the weather"
+does = 'ShowWeather'
+
+[[example]]
+say = "add the weather widget"
+does = 'SetWidget { kind: Weather, on: true }'
+
+[[example]]
 say = "volume mixer"
 does = 'ShowMixer'
 
@@ -274,3 +290,47 @@ does = 'CreateReminder { title: "Water the plants", when: Some(When { at: 2026-1
 [[example]]
 say = "count from 1 to 1,000,000"
 does = 'Count { from: 1, to: 1000000 }'
+
+[[example]]
+say = "shuffle the music on Spotify"
+does = 'Music { action: Shuffle, service: Some(Spotify) }'
+
+[[example]]
+say = "what song is this"
+does = 'NameSong'
+
+[[example]]
+say = "I like this song"
+does = 'Music { action: Favorite, service: None }'
+
+[[example]]
+say = "turn on repeat"
+does = 'Music { action: Repeat, service: None }'
+
+[[example]]
+say = "open a new tab in Chrome"
+does = 'Browser { action: NewTab, browser: Some(Chrome) }'
+
+[[example]]
+say = "close this tab"
+does = 'Browser { action: CloseTab, browser: None }'
+
+[[example]]
+say = "copy the link of this page"
+does = 'Browser { action: CopyAddress, browser: None }'
+
+[[example]]
+say = "go to the tab of Gmail"
+does = 'Browser { action: FindTab { name: "Gmail" }, browser: None }'
+
+[[example]]
+say = "reload the page"
+does = 'Browser { action: Reload, browser: None }'
+
+[[example]]
+say = "go back a page"
+does = 'Browser { action: Back, browser: None }'
+
+[[example]]
+say = "open a private window in Chrome"
+does = 'Browser { action: PrivateWindow, browser: Some(Chrome) }'

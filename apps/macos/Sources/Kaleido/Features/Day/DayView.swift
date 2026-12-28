@@ -6,10 +6,14 @@ import SwiftUI
 struct DayView: View {
     /// Feature state.
     let model: DayModel
+    /// Focus timer.
+    let timer: TimerModel
     /// What got done this week.
     let week: WeekModel
     /// What to call the user; may be empty.
     let name: String
+    /// Pieces the user keeps.
+    let kept: [Module]
     @State private var showsMirror = false
 
     var body: some View {
@@ -26,8 +30,11 @@ struct DayView: View {
                     .help("Check your camera before a call")
             }
             if showsMirror { MirrorView().transition(.scale(scale: 0.94, anchor: .top).combined(with: .opacity)) }
-            Card { meetings }
-            Card { todos }
+            if kept.contains(.today) {
+                Card { meetings }
+                Card { todos }
+            }
+            if kept.contains(.focus) { Card { TimerView(model: timer) } }
             WeekCard(model: week)
         }
         .animation(Motion.expand, value: showsMirror)

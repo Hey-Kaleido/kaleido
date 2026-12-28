@@ -33,6 +33,23 @@ stop = ["go to sleep", "let it sleep", "let my mac sleep", "let the mac sleep", 
 until = ["until", "till"]
 
 [music]
+shuffle = ["shuffle", "shuffle the music", "turn on shuffle", "play in random order"]
+in_order = ["turn off shuffle", "stop shuffling", "play in order"]
+repeat = ["turn on repeat", "repeat the playlist", "repeat the album", "repeat the music"]
+play_once = ["turn off repeat", "stop repeating"]
+favorite = ["I like this song", "I love this song", "like this song", "favorite this song", "add this song to my favorites"]
+name_song = ["what song is this", "what song is playing", "what is playing", "what's playing", "name of this song", "who sings this"]
+# What starts a request for music by its name.
+named = [
+  "play", "put on", "play the song", "play the playlist", "play my playlist", "play the album",
+  "play music by", "play songs by", "I want to listen to", "I want to hear",
+]
+# Words after those that name nothing.
+anything = [
+  "music", "the music", "some music", "my music", "a song", "something",
+  "it", "this", "that", "the video", "a video", "the song",
+  "the playlist",
+]
 play = ["play music", "play the music", "play some music", "resume", "resume the music"]
 # Only when it is the whole sentence.
 play_alone = ["play"]
@@ -112,6 +129,26 @@ many = [["mondays"], ["tuesdays"], ["wednesdays"], ["thursdays"], ["fridays"], [
 
 # Requests for the computer. Unless a comment says otherwise, a phrase may be anywhere in a short sentence.
 [requests]
+# Words between two requests in one sentence.
+then = ["and", "then", "also", "after", "afterwards"]
+browser_link = ["in", "on", "of", "with"]
+new_tab = ["new tab", "open a new tab", "open a tab", "open new tab"]
+private_window = [
+  "new private window", "open a private window", "private window", "new incognito window", "open an incognito window",
+  "incognito window",
+]
+close_tab = ["close the tab", "close this tab", "close tab", "close my tab"]
+reload = ["reload the page", "reload the tab", "reload this page", "refresh the page", "refresh the tab", "refresh this page"]
+page_back = ["go back a page", "previous page", "go to the previous page"]
+page_forward = ["go forward a page", "next page", "go to the next page"]
+find_tab = [
+  "go to the tab of", "go to the tab", "switch to the tab of", "switch to the tab", "find the tab of",
+  "find the tab", "show me the tab of", "show me the tab",
+]
+copy_address = [
+  "copy the link of the page", "copy the page link", "copy the link of this page", "copy the address of the page", "copy the address of this page",
+  "copy this page's link",
+]
 # Skipped at the start of any request.
 polite = ["hey", "kaleido", "please", "can", "could", "you"]
 # Skipped around names.
@@ -202,6 +239,13 @@ chat = ["twitch chat", "stream chat", "my stream chat", "my twitch chat", "chat 
 theme = ["theme"]
 hide = ["hide"]
 controls = ["controls", "quick controls", "control center", "my controls"]
+weather = [
+  "weather", "the weather", "weather today", "weather tomorrow", "weather forecast",
+  "forecast", "what's the weather", "what is the weather", "what's the weather like", "how is the weather",
+  "how's the weather", "what's the weather today", "what's the weather tomorrow", "what's the weather like today", "what's the weather like tomorrow",
+  "will it rain", "will it rain today", "will it rain tomorrow", "is it going to rain", "is it going to rain today",
+  "is it going to rain tomorrow", "is it raining", "is it cold outside", "is it hot outside",
+]
 wallpaper = ["wallpaper", "wallpapers", "desktop background"]
 widget = ["widget", "widgets"]
 remove = ["remove", "hide", "delete", "take away"]
@@ -228,6 +272,7 @@ music = ["music"]
 focus = ["timer", "focus"]
 load = ["processor", "memory", "performance"]
 week = ["week"]
+weather = ["weather", "forecast"]
 
 [places]
 you_tube = ["youtube"]

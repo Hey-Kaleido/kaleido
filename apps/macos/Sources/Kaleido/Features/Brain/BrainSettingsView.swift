@@ -1,7 +1,7 @@
 import KaleidoCore
 import SwiftUI
 
-/// Chooses who answers, with the user's own key or Claude Code.
+/// Chooses who answers: this Mac, the user's own key or Claude Code.
 struct BrainSettingsView: View {
     /// Feature state.
     @Bindable var model: BrainModel
@@ -17,13 +17,14 @@ struct BrainSettingsView: View {
     var body: some View {
         Section {
             Picker("Who answers", selection: $model.settings.provider) {
-                Text("Only built-in commands").tag(BrainProvider.off)
+                Text("Apple Intelligence, on this Mac").tag(BrainProvider.onDevice)
                 Text("Claude Code on this Mac").tag(BrainProvider.claudeCode)
                 Text("Claude, with an API key").tag(BrainProvider.claude)
                 Text("OpenAI or another server").tag(BrainProvider.compatible)
+                Text("Only built-in commands").tag(BrainProvider.off)
             }
             switch model.settings.provider {
-            case .off: EmptyView()
+            case .off, .onDevice: EmptyView()
             case .claudeCode: claudeModel
             case .claude:
                 claudeModel
@@ -41,10 +42,14 @@ struct BrainSettingsView: View {
                     compatibleModel
                 }
             }
-            if model.settings.provider != .off { status }
+            if ![.off, .onDevice].contains(model.settings.provider) { status }
         } footer: {
             switch model.settings.provider {
             case .off: Text("Reminders, events, timers and music work without a model. A model answers everything else.")
+            case .onDevice where model.canAnswerLocally:
+                Text("Free and without a key. Your questions never leave this Mac. For harder ones, a larger model answers better.")
+            case .onDevice:
+                Text("Turn on Apple Intelligence in System Settings to use it. It needs a Mac with Apple silicon.")
             case .claudeCode:
                 Text(
                     "Uses your plan and its limits. It also works with “claude setup-token”: save the token in your shell profile as CLAUDE_CODE_OAUTH_TOKEN. Kaleido never sees it."

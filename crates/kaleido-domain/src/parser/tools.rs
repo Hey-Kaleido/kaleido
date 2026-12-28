@@ -1,9 +1,9 @@
 //! Requests for the operating system, in every language at once.
 use super::lexicon::{Phrases, lexicon};
-use super::{Token, apps, calculator, count, desktop, fold, joined, panels, strip, title_from, tokenize, written};
+use super::{Token, apps, browser, calculator, count, desktop, fold, joined, panels, strip, title_from, tokenize, written};
 use crate::{AppRole, Appearance, CallAction, Command, SearchPlace, StudioAction, SystemTool};
 
-pub(super) const VOLUME_STEP: i8 = 12;
+pub(crate) const VOLUME_STEP: i8 = 12;
 
 /// Reads a request for the system; none when the sentence is about something else.
 pub(super) fn interpret(input: &str) -> Option<Command> {
@@ -30,6 +30,15 @@ pub(super) fn interpret(input: &str) -> Option<Command> {
         return Some(command);
     }
     if let Some(command) = panels::interpret(&tokens, input) {
+        return Some(command);
+    }
+    if let Some(command) = browser::interpret(&tokens) {
+        return Some(command);
+    }
+    if let Some((rest, browser)) = browser::split(&tokens)
+        && let Some(tool) = with_argument(rest)
+        && let command @ Command::Browser { .. } = browser::inside(Command::System { tool }, browser)
+    {
         return Some(command);
     }
     if let Some(tool) = with_argument(&tokens) {

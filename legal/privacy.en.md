@@ -14,7 +14,7 @@ Kaleido has no accounts, no servers and no analytics. We cannot see what you do 
 
 ## What is sent when a model answers
 
-This is off until you turn it on. When you ask something that is not a built-in command, Kaleido sends to your provider:
+By default the model of Apple Intelligence on your Mac answers, and nothing is sent. This section applies only after you choose another provider in Settings. Then, if your Mac has Apple Intelligence, it still works out what you want on your Mac, and Kaleido sends to your provider only what needs an answer or what it could not work out. If your Mac does not have it, your provider reads everything you ask for, orders included. Kaleido sends:
 
 - your words, up to six recent questions and answers of the same conversation, and the current date and time;
 - the text you copied, only when you ask about it, for example "summarize what I copied".
@@ -39,19 +39,25 @@ Your calendar, reminders, files, name, microphone audio and screen are never sen
 - The name and progress of what your browser saves in Downloads, which macOS shares while it lasts. Kaleido does not open or list your files, and keeps nothing. You can turn it off.
 - The camera mirror, which is never recorded.
 - The activity of your coding agents and the names of their sessions, which reaches Kaleido through a private connection inside your Mac.
+- What you ask for, which the model of Apple Intelligence reads on this Mac to work out what you mean and to answer you, if you have it on. Kaleido keeps no copy.
 - The conversation with a model, which lives in memory and is forgotten after ten minutes without questions or when you quit.
 
 ## Other connections
 
 - The cover of a Spotify song is downloaded from the address Spotify gives.
+- A Spotify link, only when you paste it: Kaleido asks open.spotify.com for its title and its picture, and shows the picture from there. Spotify sees that address and your internet address, as any site does. The link, its title and the address of the picture are kept in your settings until you remove them.
+- Your Apple Music playlists and songs, only if you allow it: Kaleido asks the Music app inside your Mac, and keeps nothing.
+- The titles and addresses of your open tabs, only when you ask for a tab or a link, and only if you allow it: Kaleido compares them inside your Mac and keeps nothing. A link you ask for goes to your clipboard.
+- The picture of a YouTube video is downloaded from YouTube. To find it, Kaleido asks the browser for the address of the tab with that video, only if you allowed it, and keeps nothing.
 - Lyrics, only if you turn them on: when you open them, Kaleido sends the title, artist and length of that song to lrclib.net, a community collection. That site also sees your internet address, as any site does. Lyrics are kept in memory and forgotten when you quit.
+- The weather, only if you write a town in Settings: Kaleido sends that name once to Apple Maps to find it. While the weather widget is on the desktop, or when you ask, it sends the coordinates, rounded to about one kilometer, to api.met.no, the service of the Norwegian Meteorological Institute. Both see your internet address, as any site does. The town is kept in your settings until you remove it, the forecast stays in memory, and Kaleido never reads your location.
 - If you connect OBS, Kaleido starts and stops its recording or stream and reads their state, inside your Mac. The password is stored in your Keychain. Going live waits for your yes.
 - The natural voice, only if you press Download: Kaleido takes its files from huggingface.co, which sees your internet address, as any site does. After that it works without the internet, and what it says never leaves your Mac.
 - New versions, only when you press Check for Updates or turn on the daily check, which is off at first: Kaleido asks github.com which version is the newest and, if you press Update, downloads it from there. GitHub sees your internet address, as any site does. Kaleido does not say which version you have, and installs only a file with its own signature.
 - The chat of the Twitch channel you write in Settings, only while it is on screen. Kaleido joins without an account, so Twitch receives the name of the channel and your internet address. It cannot write. Messages are kept in memory and forgotten when you close it.
 - AirDrop sends the files on the shelf only when you press it and choose who receives them.
 - macOS may download Apple's speech models for the languages in your Mac's settings.
-- A web search opens Google in your browser, a video search opens YouTube, and a place opens Apple Maps. Those services receive your search.
+- A web search opens Google in your browser, a video search opens YouTube, a place opens Apple Maps, and a music search opens Spotify or Apple Music. Those services receive your search.
 - If you connect Discord, Kaleido reads who is in your current call and who is talking, and can mute you, deafen you or leave the call, through the Discord app on your Mac. To get that permission it exchanges a code with discord.com, using the application ID you entered. The permission is stored in your Keychain. Names of people in the call are shown and not saved.
 - Asking a coding agent opens it in your terminal with your question. From there its own terms apply.
 
@@ -61,7 +67,7 @@ Kaleido asks for each permission when you use its feature: calendar, reminders, 
 
 ## Erasing everything
 
-- Remove your keys in Settings, Assistant, disconnect your agents in Settings, Agents, disconnect Discord in Settings, Calls, and disconnect OBS in Settings, Recording.
+- Remove your keys in Settings, Assistant, and disconnect your agents, Discord and OBS in Settings, Connections.
 - Delete the recordings you do not want from the folder "Kaleido" inside Movies.
 - Quit Kaleido and delete the folder "Kaleido" inside Library, Application Support.
 - Run "defaults delete com.heykaleido.mac" in Terminal to erase settings and journal.

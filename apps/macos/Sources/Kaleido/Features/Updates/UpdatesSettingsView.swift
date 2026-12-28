@@ -61,7 +61,7 @@ struct UpdatesMenuItem: View {
     }
 
     private func show() {
-        UserDefaults.standard.set(SettingsPage.general.rawValue, forKey: SettingsPage.key)
+        UserDefaults.standard.set(SettingsPage.about.rawValue, forKey: SettingsPage.key)
         model.check()
         NSApp.activate()
         openSettings()

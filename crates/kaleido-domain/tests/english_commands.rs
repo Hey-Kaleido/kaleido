@@ -62,9 +62,9 @@ fn quick_actions() {
         ("stay awake for 2 hours", Command::StartAwake { span: AwakeSpan::Minutes(120) }),
         ("stay awake until 6", Command::StartAwake { span: AwakeSpan::UntilMinute(18 * 60) }),
         ("you can sleep", Command::StopAwake),
-        ("pause", Command::Music { action: MusicAction::Pause }),
-        ("play some music", Command::Music { action: MusicAction::Play }),
-        ("next song", Command::Music { action: MusicAction::Next }),
+        ("pause", Command::Music { action: MusicAction::Pause, service: None }),
+        ("play some music", Command::Music { action: MusicAction::Play, service: None }),
+        ("next song", Command::Music { action: MusicAction::Next, service: None }),
         ("What do I have today?", Command::ShowDay),
     ];
     for (input, command) in cases {

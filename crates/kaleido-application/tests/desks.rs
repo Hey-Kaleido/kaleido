@@ -1,7 +1,7 @@
 //! Connections, words, volumes and files, without a computer.
-use jiff::Timestamp;
-use kaleido_application::{Link, LinkState, LyricsDesk, LyricsState, Shelf, VolumeDesk};
-use kaleido_domain::{MediaKind, MediaReading, NowPlaying};
+use jiff::{Timestamp, tz::TimeZone};
+use kaleido_application::{Link, LinkState, LyricsDesk, LyricsState, Shelf, VolumeDesk, WeatherAnswer, WeatherDesk, WeatherError};
+use kaleido_domain::{Forecast, MediaKind, MediaReading, NowPlaying, Sky, Town, WeatherStep};
 
 fn at(second: i64) -> Timestamp {
     Timestamp::from_second(second).unwrap()
@@ -81,4 +81,42 @@ fn the_shelf_keeps_the_newest_files_once() {
     assert_eq!(shelf.files(), ["c", "a"]);
     shelf.add((0..20).map(|number| number.to_string()).collect());
     assert_eq!(shelf.files().len(), 12);
+}
+
+#[test]
+fn the_weather_is_asked_for_only_when_there_may_be_news() {
+    let town = Town::new("Here", 20.97, -89.59).unwrap();
+    let mut desk = WeatherDesk::default();
+    assert!(!desk.follow(None, true, at(0)) && !desk.follow(Some(&town), false, at(0)));
+    assert!(desk.follow(Some(&town), true, at(0)) && !desk.follow(Some(&town), true, at(1)));
+    let step = WeatherStep { at: at(0), sky: Sky::Clear, is_night: false, celsius: 20.0 };
+    let answer = WeatherAnswer { forecast: Some(Forecast { steps: vec![step] }), stamp: Some("one".into()), expires: Some(at(3600)) };
+    desk.answered(&town, Ok(answer), at(2));
+    assert_eq!(desk.report(&at(60).to_zoned_datetime(TimeZone::UTC)).unwrap().now, step);
+    assert!(!desk.follow(Some(&town), true, at(3600)) && desk.follow(Some(&town), true, at(3600 + 180)));
+    // No news: the old forecast stays, and the service rests ten minutes even without a date.
+    desk.answered(&town, Ok(WeatherAnswer::default()), at(3800));
+    assert_eq!(desk.stamp(), Some("one"));
+    assert!(desk.report(&at(3801).to_zoned_datetime(TimeZone::UTC)).is_some() && !desk.follow(Some(&town), true, at(4399)));
+    let other = Town::new("There", 0.0, 0.0).unwrap();
+    assert!(desk.follow(Some(&other), true, at(3802)) && desk.stamp().is_none());
+    assert!(desk.report(&at(3802).to_zoned_datetime(TimeZone::UTC)).is_none());
+    desk.answered(&town, Err(WeatherError::Busy), at(3803));
+    assert!(!desk.has_failed() && desk.is_asking());
+}
+
+#[test]
+fn a_weather_service_in_trouble_is_left_alone_longer_each_time() {
+    let town = Town::new("Here", 0.0, 0.0).unwrap();
+    let mut desk = WeatherDesk::default();
+    let mut now = 0;
+    for pause in [60, 120, 240, 480] {
+        assert!(desk.follow(Some(&town), true, at(now)));
+        desk.answered(&town, Err(WeatherError::Unreachable), at(now));
+        assert!(desk.has_failed() && !desk.follow(Some(&town), true, at(now + pause - 1)));
+        now += pause;
+    }
+    assert!(desk.follow(Some(&town), true, at(now)));
+    desk.answered(&town, Err(WeatherError::Busy), at(now));
+    assert!(!desk.follow(Some(&town), true, at(now + 3599)) && desk.follow(Some(&town), true, at(now + 3600)));
 }

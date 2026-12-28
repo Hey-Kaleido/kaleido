@@ -14,6 +14,8 @@ final class AppModel {
     let day: DayModel
     /// Now playing.
     let music: MusicModel
+    /// Playlists, favorites and search.
+    let library: LibraryModel
     /// Words of what plays.
     let lyrics: LyricsModel
     /// Focus timer.
@@ -36,6 +38,8 @@ final class AppModel {
     let controls: ControlsModel
     /// Widgets and wallpaper.
     let desktop: DesktopModel
+    /// Weather of the user's town.
+    let weather: WeatherModel
     /// Chat of the user's stream.
     let chat: ChatModel
     /// What the browser is downloading.
@@ -78,10 +82,11 @@ final class AppModel {
         presence = PresenceModel(core: core)
         week = WeekModel(core: core)
         day = DayModel(core: core, store: adapters.agenda)
-        music = MusicModel(core: core, player: adapters.player)
+        music = MusicModel(core: core, player: adapters.player, artwork: adapters.artwork)
+        library = LibraryModel(presence: presence, library: adapters.library)
         lyrics = LyricsModel(presence: presence, search: adapters.lyrics)
         timer = TimerModel(core: core)
-        brain = BrainModel(core: core, presence: presence, secrets: adapters.secrets)
+        brain = BrainModel(core: core, presence: presence, secrets: adapters.secrets, local: adapters.reasoner)
         speech = SpeechModel(core: core, presence: presence, music: music, output: adapters.speech, library: adapters.voiceLibrary)
         calls = CallModel(core: core, presence: presence, secrets: adapters.secrets)
         recording = RecordingModel(recorder: adapters.recorder)
@@ -89,14 +94,16 @@ final class AppModel {
         mixer = MixerModel(mixer: adapters.mixer)
         controls = ControlsModel(controls: adapters.controls, tools: adapters.tools)
         desktop = DesktopModel(presence: presence, tools: adapters.tools)
+        weather = WeatherModel(presence: presence, finder: adapters.towns, read: adapters.weather)
         chat = ChatModel(core: core, presence: presence, read: adapters.chat)
         downloads = DownloadsModel(core: core, presence: presence, source: adapters.downloads)
         updates = UpdatesModel(presence: presence, updater: adapters.updater)
         clips = ClipsModel(core: core, presence: presence, source: adapters.clipboard)
         assistant = AssistantModel(
-            core: core, presence: presence, day: day, music: music, timer: timer, brain: brain, tools: adapters.tools,
+            core: core, presence: presence, day: day, music: music, library: library, timer: timer, brain: brain, tools: adapters.tools,
+            browser: adapters.browser, reasoner: adapters.reasoner,
             copied: { NSPasteboard.general.string(forType: .string) }, voice: adapters.voice, speech: speech,
-            calls: calls, recording: recording, studio: studio, mixer: mixer, desktop: desktop, chat: chat)
+            calls: calls, recording: recording, studio: studio, mixer: mixer, desktop: desktop, chat: chat, weather: weather)
         connect()
         tasks = [
             Task { [weak self] in
@@ -127,10 +134,17 @@ final class AppModel {
     func prepareToOpen() {
         let kept = presence.settings.modules
         island.show(pageToOpen(last: island.tab, kept: kept, agentWaits: !agents.asks.isEmpty, news: notices.flash?.kind))
+        island.showsNews = notices.hasUnseen
     }
 
     /// Goes to the page about what the closed island shows.
     func showFocus() { if let page = focusPage(focus: focus) { island.show(page) } }
+
+    /// Picks again what the closed island shows. Waiting for the next second would leave old news on it.
+    func refreshFocus() {
+        let next = core.focus()
+        if next != focus { focus = next }
+    }
 
     private func connect() {
         assistant.onShow = { [weak self] in self?.show($0) }
@@ -153,13 +167,18 @@ final class AppModel {
             guard let self else { return }
             // Nobody can see the island before the welcome ends, so the terminal must ask.
             guard island.isPresent else { return agents.returnToTerminal() }
+            refreshFocus()
             play("Funk")
             onAttention()
         }
-        agents.onClear = { [weak self] in self?.onRelax() }
-        agents.onChange = { [notices, week] in
-            notices.refresh()
-            week.refresh()
+        agents.onClear = { [weak self] in
+            self?.refreshFocus()
+            self?.onRelax()
+        }
+        agents.onChange = { [weak self] in
+            self?.notices.refresh()
+            self?.week.refresh()
+            self?.refreshFocus()
         }
         agents.start()
     }
@@ -174,8 +193,9 @@ final class AppModel {
             lyrics.isOpen = command == .showLyrics
             mixer.isOpen = command == .showMixer
             island.show(.music)
-        case .showControls: island.show(.presence)
-        case .showDesktop: island.requestedSettings = .desktop
+        case .showControls: island.show(.mac)
+        case .showDesktop: island.requestedSettings = .appearance
+        case .showWeather: island.requestedSettings = .connections
         default: break
         }
     }
@@ -231,13 +251,13 @@ final class AppModel {
         mixer.tick()
         controls.tick()
         desktop.tick()
+        weather.tick()
         onTick()
         lyrics.follow(music.media)
         core.setOnAir(onAir: recording.startedAt != nil || studio.state.isRecording || studio.state.isLive)
         greet()
         listenForAwakeKey()
         listenForMicrophoneKey()
-        let next = core.focus()
-        if next != focus { focus = next }
+        refreshFocus()
     }
 }

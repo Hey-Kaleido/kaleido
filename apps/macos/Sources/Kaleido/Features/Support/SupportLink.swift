@@ -12,18 +12,13 @@ struct SupportLink: View {
     }
 
     private var label: some View {
-        HStack(spacing: 12) {
-            Image(systemName: "heart.fill").font(.system(size: 14, weight: .semibold)).foregroundStyle(.black)
-                .frame(width: 30, height: 30).background(Palette.blush, in: .circle)
-            VStack(alignment: .leading, spacing: 1) {
-                Text("Support Kaleido").font(.body.weight(.medium)).foregroundStyle(.primary)
-                Text("Helps keep it free").font(.caption).foregroundStyle(.secondary).lineLimit(1)
-            }
+        HStack(spacing: 8) {
+            Image(systemName: "heart.fill").foregroundStyle(Palette.blush).frame(width: 20)
+            Text("Support Kaleido").lineLimit(1)
             Spacer(minLength: 0)
             Image(systemName: "arrow.up.right").font(.caption.weight(.semibold)).foregroundStyle(.secondary).accessibilityHidden(true)
         }
-        .padding(10)
-        .background(Palette.blush.opacity(0.16), in: .rect(cornerRadius: 12, style: .continuous))
+        .padding(.horizontal, 10).padding(.vertical, 8)
         .contentShape(.rect)
     }
 }

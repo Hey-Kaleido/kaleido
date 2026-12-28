@@ -1,6 +1,6 @@
-use jiff::ZonedDateTime;
+use jiff::{Timestamp, ZonedDateTime};
 use std::{collections::HashSet, path::Path};
-use kaleido_domain::{BrainSettings, Call, CallAction, ChatMessage, Journal, Lyrics, Prompt, Release, Settings, SongQuery, Studio, StudioAction};
+use kaleido_domain::{BrainSettings, Call, CallAction, ChatMessage, Forecast, Questionnaire, Journal, Lyrics, Prompt, Release, SavedMusic, Settings, SongQuery, Studio, StudioAction, Town};
 
 /// Tells the time in the user's time zone.
 pub trait Clock {
@@ -67,6 +67,8 @@ pub enum BrainError {
     Unreachable,
     /// The model declined to answer.
     Declined,
+    /// The question does not fit in what the model can read at once.
+    TooLong,
     /// Anything else, in the server's own words.
     Failed(String),
 }
@@ -77,6 +79,14 @@ pub trait Brain {
     fn complete(&self, prompt: &Prompt, key: &str) -> impl Future<Output = Result<String, BrainError>> + Send;
     /// Lists the models the key can use, which also proves that it works.
     fn models(&self, settings: &BrainSettings, key: &str) -> impl Future<Output = Result<Vec<String>, BrainError>> + Send;
+}
+
+/// A language model that runs on this computer and sends nothing anywhere.
+pub trait LocalModel {
+    /// Fills in a form, from one to `most` times, each with one answer per field and in order. None when it cannot.
+    fn fill(&self, form: &Questionnaire) -> impl Future<Output = Option<Vec<Vec<String>>>> + Send;
+    /// Answers a question in its own words, following the instructions and the recent turns of the prompt.
+    fn write(&self, prompt: &Prompt) -> impl Future<Output = Result<String, BrainError>> + Send;
 }
 
 /// Why a chat app could not be reached or did not obey.
@@ -123,6 +133,47 @@ pub enum LyricsError {
 pub trait LyricsSource {
     /// Sends only what the query holds. None when nobody has written them down, or the song has no words.
     fn find(&self, song: &SongQuery) -> impl Future<Output = Result<Option<Lyrics>, LyricsError>> + Send;
+}
+
+/// Why the weather did not arrive.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WeatherError {
+    /// Too many questions; wait a long time before asking again.
+    Busy,
+    /// The service could not be reached or did not make sense.
+    Unreachable,
+}
+
+/// What a weather service answers.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct WeatherAnswer {
+    /// The forecast; none when it is still the one that was already known.
+    pub forecast: Option<Forecast>,
+    /// Mark to send with the next question.
+    pub stamp: Option<String>,
+    /// There is nothing new before this moment.
+    pub expires: Option<Timestamp>,
+}
+
+/// Knows the weather.
+pub trait WeatherSource {
+    /// Sends only the coordinates of the town, never its name, and the stamp of the last answer.
+    fn read(&self, town: &Town, stamp: Option<&str>) -> impl Future<Output = Result<WeatherAnswer, WeatherError>> + Send;
+}
+
+/// Why something from Spotify could not be looked up.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MusicLookupError {
+    /// Spotify does not know it, or it is private.
+    Missing,
+    /// The service could not be reached or did not make sense.
+    Unreachable,
+}
+
+/// Tells the title and the picture of something public on Spotify, without an account.
+pub trait MusicLookup {
+    /// Sends only the public address of `uri`.
+    fn find(&self, uri: &str) -> impl Future<Output = Result<SavedMusic, MusicLookupError>> + Send;
 }
 
 /// Why the studio app could not be reached or did not obey.

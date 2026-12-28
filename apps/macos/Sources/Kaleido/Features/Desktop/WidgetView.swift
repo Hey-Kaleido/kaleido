@@ -42,6 +42,7 @@ struct WidgetView: View {
         case .focus: FocusWidget(timer: model.timer)
         case .load: LoadWidget(load: model.desktop.load)
         case .week: WeekMosaic(days: model.week.days, tile: 36)
+        case .weather: WeatherWidget(model: model.weather) { model.island.requestedSettings = .connections }
         }
     }
 }
