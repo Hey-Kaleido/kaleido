@@ -1,0 +1,79 @@
+import { Tokens } from "@tokens";
+import { Icon, Glyph } from "../atoms/icon.slint";
+import { Body, Note, Quiet, Strong } from "../atoms/type.slint";
+import { Pill } from "../atoms/buttons.slint";
+
+// A quiet surface.
+export component Panel inherits Rectangle {
+    background: Tokens.card;
+    border-radius: Tokens.cardRadius;
+}
+
+// Rows on a quiet surface. Each row brings its own padding and line.
+export component Card inherits Panel {
+    clip: true;
+    VerticalLayout { @children }
+}
+
+// One row of a card, with a line above unless it is the first. With `act`, its name, the whole row is a button.
+export component Row inherits Rectangle {
+    in property <bool> first;
+    in property <string> act;
+    callback acted;
+    in property <length> gap: 10px;
+    in property <length> inset: 12px;
+    in property <length> air: 9px;
+    // How far from the right edge its line ends.
+    in property <length> tail;
+    if root.act != "": Rectangle {
+        accessible-role: button;
+        accessible-label: root.act;
+        accessible-action-default => { root.acted(); }
+        background: area.has-hover ? Tokens.text.with-alpha(0.05) : transparent;
+        keys := FocusScope {
+            focus-on-click: false;
+            key-pressed(event) => {
+                if (event.text == Key.Return || event.text == " ") { root.acted(); return accept; }
+                reject
+            }
+        }
+        area := TouchArea { clicked => { root.acted(); } }
+        if keys.has-focus: Rectangle { border-width: 2px; border-color: Quiet.accent; border-radius: 6px; }
+    }
+    if !root.first: Rectangle { x: root.inset; y: 0; width: parent.width - root.inset - root.tail; height: 1px; background: Quiet.line; }
+    HorizontalLayout {
+        padding-left: root.inset;
+        padding-right: root.inset;
+        padding-top: root.air;
+        padding-bottom: root.air;
+        spacing: root.gap;
+        @children
+    }
+}
+
+// A row of a card that says one thing.
+export component NoteRow inherits Row {
+    in property <string> text;
+    Note { text: root.text; wrap: word-wrap; horizontal-stretch: 1; }
+}
+
+// Picture, title, reason and a button to go on.
+export component OfferRow inherits Row {
+    in property <Glyph> glyph;
+    in property <string> title;
+    in property <string> reason;
+    in property <string> action;
+    in property <color> tint: Tokens.text;
+    in property <color> fill: Quiet.fill;
+    callback clicked;
+    gap: 12px;
+    VerticalLayout { width: 28px; alignment: center; HorizontalLayout { alignment: center; Icon { glyph: root.glyph; size: 20px; tint: root.tint; } } }
+    VerticalLayout {
+        horizontal-stretch: 1;
+        alignment: center;
+        spacing: 2px;
+        Strong { text: root.title; }
+        Note { text: root.reason; wrap: word-wrap; }
+    }
+    VerticalLayout { alignment: center; Pill { text: root.action; fill: root.fill; clicked => { root.clicked(); } } }
+}

@@ -1,0 +1,145 @@
+// The motion of the macOS app. Its springs are solved exactly, with the same two numbers: response and damping.
+export global Motion {
+    in property <bool> reduced;
+    // Splits a text into its letters.
+    pure callback letters(string) -> [string];
+    out property <duration> quick: root.reduced ? 0ms : 160ms;
+}
+
+export struct Feel { response: float, damping: float }
+
+// Mirrors `Motion` of the macOS app and `design/tokens.json`.
+export global Feels {
+    out property <Feel> expand: { response: 0.42, damping: 0.78 };
+    out property <Feel> peek: { response: 0.28, damping: 0.7 };
+    out property <Feel> bubble: { response: 0.36, damping: 0.76 };
+    out property <Feel> settle: { response: 0.5, damping: 0.42 };
+    out property <Feel> content: { response: 0.32, damping: 1 };
+    out property <Feel> press: { response: 0.25, damping: 0.6 };
+    out property <Feel> cover: { response: 0.45, damping: 0.6 };
+    out property <Feel> leaf: { response: 0.42, damping: 0.6 };
+    out property <Feel> turn: { response: 0.5, damping: 0.72 };
+    out property <Feel> tile: { response: 0.5, damping: 0.6 };
+    out property <Feel> bounce: { response: 0.5, damping: 0.5 };
+    out property <Feel> bloom: { response: 0.55, damping: 0.58 };
+    out property <Feel> arrival: { response: 0.7, damping: 0.68 };
+    out property <Feel> bite: { response: 0.14, damping: 1 };
+    out property <Feel> gulp: { response: 0.32, damping: 0.45 };
+    out property <Feel> smooth: { response: 0.5, damping: 1 };
+    out property <Feel> snappy: { response: 0.5, damping: 0.85 };
+}
+
+// Follows `target` like a SwiftUI spring, and keeps its speed when the target changes on the way.
+export component Spring inherits Rectangle {
+    in property <float> target;
+    in property <Feel> feel: Feels.content;
+    // Where it starts when it appears.
+    in property <float> initial: root.target;
+    out property <float> value: root.moves ? root.at(root.seconds) : root.goal;
+    private property <float> goal;
+    private property <float> gap;
+    private property <float> speed;
+    private property <duration> start;
+    private property <bool> moves;
+    private property <float> seconds: root.moves ? max(0, (animation-tick() - root.start) / 1s) : 0;
+    private property <float> pace: 6.283185307 / root.feel.response;
+    private property <float> decay: root.pace * root.feel.damping;
+    private property <float> beat: root.pace * sqrt(max(0.0001, 1 - root.feel.damping * root.feel.damping));
+    pure function at(t: float) -> float {
+        root.feel.damping >= 1
+            ? root.goal + (root.gap + (root.speed + root.pace * root.gap) * t) * exp(-root.pace * t)
+            : root.goal + (root.gap * cos(root.beat * t * 1rad) + (root.speed + root.decay * root.gap) / root.beat * sin(root.beat * t * 1rad)) * exp(-root.decay * t)
+    }
+    function go(from: float, to: float, speed: float) {
+        root.speed = speed;
+        root.goal = to;
+        root.gap = from - to;
+        root.start = animation-tick();
+        root.moves = !Motion.reduced && root.gap != 0;
+    }
+    // Starts again from another place.
+    public function play(from: float) { root.go(from, root.target, 0); }
+    width: 0;
+    height: 0;
+    init => { root.go(root.initial, root.target, 0); }
+    changed target => {
+        // The slope of the curve now is the speed it carries on with.
+        root.go(root.value, root.target, root.moves ? (root.at(root.seconds + 0.001) - root.at(root.seconds)) * 1000 : 0);
+    }
+    Timer {
+        interval: 100ms;
+        running: root.moves;
+        triggered => { if (root.seconds > root.feel.response * 5 / root.feel.damping) { root.moves = false; } }
+    }
+}
+
+// Appears out of a blur, like `blurReplace`.
+export component Reveal inherits Rectangle {
+    in property <Feel> feel: Feels.content;
+    in property <length> slide;
+    in property <float> smallest: 0.94;
+    in property <length> blur: 8px;
+    in property <bool> is-leaving;
+    private property <float> seen: clamp(p.value, 0, 1);
+    min-width: inner.min-width;
+    min-height: inner.min-height;
+    preferred-width: inner.preferred-width;
+    preferred-height: inner.preferred-height;
+    p := Spring { initial: root.is-leaving ? 1 : 0; target: root.is-leaving ? 0 : 1; feel: root.feel; }
+    Rectangle {
+        x: root.is-leaving ? 0 : (1 - p.value) * root.slide;
+        opacity: root.seen;
+        transform-scale: root.smallest + (1 - root.smallest) * p.value;
+        inner := VerticalLayout { @children }
+    }
+    if root.seen < 0.99: Rectangle { backdrop-blur: (1 - root.seen) * root.blur; }
+}
+
+// Slides to its new place when what is above it changes.
+export component Glide inherits Rectangle {
+    in property <Feel> feel: Feels.expand;
+    min-width: inner.min-width;
+    min-height: inner.min-height;
+    preferred-width: inner.preferred-width;
+    preferred-height: inner.preferred-height;
+    place := Spring { target: root.y / 1px; feel: root.feel; }
+    Rectangle {
+        y: place.value * 1px - root.y;
+        inner := VerticalLayout { @children }
+    }
+}
+
+component Letter inherits Rectangle {
+    in property <string> letter;
+    in property <color> ink;
+    in property <length> size;
+    in property <int> weight;
+    in property <bool> down;
+    private property <string> now;
+    private property <string> old;
+    private property <float> way: root.down ? -1 : 1;
+    width: glyph.preferred-width;
+    height: glyph.preferred-height;
+    init => { root.now = root.letter; }
+    changed letter => {
+        root.old = root.now;
+        root.now = root.letter;
+        roll.play(0);
+    }
+    roll := Spring { target: 1; feel: Feels.snappy; }
+    glyph := Text { y: (1 - roll.value) * root.way * root.size * 0.7; text: root.now; color: root.ink; font-size: root.size; font-weight: root.weight; opacity: clamp(roll.value, 0, 1); }
+    if roll.value < 0.98: Text { y: -roll.value * root.way * root.size * 0.7; text: root.old; color: root.ink; font-size: root.size; font-weight: root.weight; opacity: clamp(1 - roll.value, 0, 1); }
+}
+
+// Numbers whose digits roll when they change, like `numericText`.
+export component Rolling inherits HorizontalLayout {
+    in property <string> text;
+    in property <color> ink: white;
+    in property <length> size: 12px;
+    in property <int> weight: 400;
+    in property <bool> down;
+    accessible-role: AccessibleRole.text;
+    accessible-label: root.text;
+    alignment: start;
+    for letter in Motion.letters(root.text): VerticalLayout { alignment: center; Letter { letter: letter; ink: root.ink; size: root.size; weight: root.weight; down: root.down; } }
+}

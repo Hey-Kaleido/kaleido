@@ -1,0 +1,146 @@
+import { Tokens } from "@tokens";
+import { Hinted } from "../../design/molecules/form.slint";
+import { Dots, Glyph, Icon } from "../../design/atoms/icon.slint";
+import { Body, Heading, Note, Problem, Quiet, Strong } from "../../design/atoms/type.slint";
+import { Pill, Switch, Words } from "../../design/atoms/buttons.slint";
+import { Feels, Reveal } from "../../design/motion.slint";
+import { Card, NoteRow, OfferRow, Panel, Row } from "../../design/molecules/card.slint";
+
+export struct SessionRow { glyph: Glyph, name: string, line: string, badge: Glyph, tint: color, status: string, is-working: bool }
+export struct ConnectionRow { id: int, glyph: Glyph, name: string, note: string, is-on: bool }
+export struct AskOption { text: string, is-on: bool }
+export struct AskQuestion { text: string, options: [AskOption] }
+
+export global AgentState {
+    in property <bool> has-ask;
+    in property <Glyph> ask-glyph;
+    in property <string> ask-title;
+    in property <string> ask-origin;
+    in property <int> waiting;
+    in property <string> ask-detail;
+    in property <string> ask-rule;
+    in property <[AskQuestion]> questions;
+    in property <bool> can-answer;
+    in property <bool> is-armed;
+    in property <[SessionRow]> sessions;
+    in property <[ConnectionRow]> offers;
+    in property <[ConnectionRow]> all;
+    in property <bool> trusts-codex: true;
+    in property <string> note;
+    in property <bool> is-deaf;
+    in property <string> problem;
+    // 0 deny, 1 allow, 2 always, 3 in the terminal, 4 answer
+    callback decided(int);
+    callback picked(int, int);
+    callback connected(int);
+    callback codex-reviewed();
+    callback retried();
+}
+
+component AskView inherits VerticalLayout {
+    spacing: 12px;
+    HorizontalLayout {
+        spacing: 12px;
+        Rectangle { width: 38px; height: 38px; border-radius: 10px; background: Tokens.ember; Icon { glyph: AgentState.ask-glyph; size: 20px; } }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            spacing: 2px;
+            Strong { text: AgentState.ask-title; font-weight: 700; }
+            Note { text: AgentState.ask-origin; overflow: elide; }
+        }
+        if AgentState.waiting > 0: Note { text: @tr("{} more", AgentState.waiting); }
+    }
+    if AgentState.questions.length == 0: Panel {
+        height: min(170px, detail.preferred-height + 24px);
+        clip: true;
+        Flickable {
+            content-height: detail.preferred-height + 24px;
+            detail := TextInput {
+                x: 12px;
+                y: 12px;
+                width: parent.width - 24px;
+                height: self.preferred-height;
+                read-only: true;
+                single-line: false;
+                wrap: word-wrap;
+                text: AgentState.ask-detail;
+                color: Tokens.text;
+                font-size: 12px;
+                font-family: "monospace";
+            }
+        }
+    }
+    if AgentState.questions.length == 0: HorizontalLayout {
+        spacing: 8px;
+        Pill { large: true; horizontal-stretch: 1; preferred-width: 0; min-width: 0; enabled: AgentState.is-armed; text: @tr("Deny"); clicked => { AgentState.decided(0); } }
+        Pill { large: true; horizontal-stretch: 1; preferred-width: 0; min-width: 0; enabled: AgentState.is-armed; text: @tr("Allow Once"); fill: Quiet.accent; clicked => { AgentState.decided(1); } }
+    }
+    if AgentState.questions.length == 0 && AgentState.ask-rule != "": Pill { large: true; enabled: AgentState.is-armed; text: @tr("Always allow {}", AgentState.ask-rule); clicked => { AgentState.decided(2); } }
+    for question[at] in AgentState.questions: VerticalLayout {
+        spacing: 12px;
+        Strong { text: question.text; wrap: word-wrap; }
+        Card {
+            for option[index] in question.options: Row {
+                first: index == 0;
+                act: option.text;
+                acted => { AgentState.picked(at, index); }
+                Body { text: option.text; horizontal-stretch: 1; wrap: word-wrap; }
+                VerticalLayout { alignment: center; Icon { glyph: option.is-on ? Glyph.check-circle : Glyph.circle; tint: option.is-on ? Quiet.accent : Quiet.ink; } }
+            }
+        }
+    }
+    if AgentState.questions.length > 0: Pill { large: true; enabled: AgentState.is-armed && AgentState.can-answer; text: @tr("Send Answer"); fill: Quiet.accent; clicked => { AgentState.decided(4); } }
+    HorizontalLayout { alignment: center; Words { enabled: AgentState.is-armed; text: @tr("Answer in the terminal"); clicked => { AgentState.decided(3); } } }
+}
+
+export component ConnectRow inherits Row {
+    in property <ConnectionRow> agent;
+    in property <bool> brief;
+    callback toggled;
+    gap: 12px;
+    VerticalLayout { width: root.brief ? 20px : 28px; alignment: center; HorizontalLayout { alignment: center; Icon { glyph: root.agent.glyph; size: root.brief ? 16px : 20px; } } }
+    VerticalLayout {
+        horizontal-stretch: 1;
+        alignment: center;
+        spacing: 2px;
+        if root.brief: Hinted { text: root.agent.name; hint: root.agent.note; }
+        if !root.brief: Strong { text: root.agent.name; }
+        if !root.brief: Note { text: root.agent.note; wrap: word-wrap; }
+    }
+    VerticalLayout { alignment: center; Switch { large: !root.brief; label: root.agent.name; on: root.agent.is-on; toggled => { root.toggled(); } } }
+}
+
+export component AgentsPage inherits VerticalLayout {
+    spacing: 14px;
+    if AgentState.has-ask: Reveal { feel: Feels.expand; AskView { } }
+    if !AgentState.has-ask: Heading { text: @tr("Agents"); }
+    if !AgentState.has-ask: Card {
+        if !AgentState.trusts-codex: OfferRow {
+            first: true;
+            glyph: Glyph.codex;
+            tint: Tokens.ember;
+            title: @tr("Finish connecting Codex");
+            reason: @tr("Paste /hooks in Codex and trust the ones from Kaleido.");
+            action: @tr("Open Codex");
+            fill: Tokens.ember;
+            clicked => { AgentState.codex-reviewed(); }
+        }
+        for agent[index] in AgentState.offers: ConnectRow { first: index == 0 && AgentState.trusts-codex; agent: agent; toggled => { AgentState.connected(agent.id); } }
+        if AgentState.note != "": NoteRow { first: AgentState.offers.length == 0 && AgentState.trusts-codex; text: AgentState.note; }
+        for session[index] in AgentState.sessions: Row {
+            first: index == 0 && AgentState.offers.length == 0 && AgentState.trusts-codex && AgentState.note == "";
+            gap: 12px;
+            VerticalLayout { width: 28px; alignment: center; HorizontalLayout { alignment: center; Icon { glyph: session.glyph; size: 20px; pulses: session.is-working; } } }
+            VerticalLayout { horizontal-stretch: 1; spacing: 1px; Strong { text: session.name; overflow: elide; } Note { text: session.line; overflow: elide; } }
+            if session.is-working: VerticalLayout { alignment: center; Dots { tint: session.tint; accessible-role: image; accessible-label: session.status; } }
+            if !session.is-working: VerticalLayout { alignment: center; Icon { glyph: session.badge; tint: session.tint; accessible-role: image; accessible-label: session.status; } }
+        }
+    }
+    if AgentState.is-deaf: HorizontalLayout {
+        spacing: 8px;
+        Problem { horizontal-stretch: 1; text: @tr("Kaleido cannot hear your agents. Close any other copy of the app."); }
+        VerticalLayout { alignment: center; Pill { text: @tr("Try Again"); clicked => { AgentState.retried(); } } }
+    }
+    if AgentState.problem != "": Problem { text: AgentState.problem; }
+}

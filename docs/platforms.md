@@ -19,7 +19,7 @@ A rule written in an app is a defect: the next app would have to write it again.
 ## What does not change
 
 - Rules live once, in Rust. `kaleido-domain` and `kaleido-application` are reused as they are.
-- Each system gets a native interface and its own adapters. No web view and no shared interface toolkit.
+- macOS has its own interface in Swift. Windows and Linux share one in Rust with Slint. Each system has its own adapters. No web view.
 - Behavior, colors, sizes and springs come from `design/tokens.json`.
 - The promises are the same: nothing is saved without a yes, no agent request is approved without a click, and keys live only in the system's own secret store.
 
@@ -27,8 +27,8 @@ A rule written in an app is a defect: the next app would have to write it again.
 
 | Path | Windows | Linux |
 | --- | --- | --- |
-| Interface | `apps/windows`: C#, WinUI 3 | `apps/linux`: Rust, GTK 4 |
-| Reaches the core through | `kaleido-ffi`, with generated C# bindings | The crates directly |
+| Interface | `apps/desktop`: Rust, Slint | The same |
+| Reaches the core through | The crates directly | The same |
 | Package | Signed MSIX | Flatpak, if hooks and hotkeys work inside it; otherwise a distribution package |
 
 ## Ports
@@ -49,19 +49,19 @@ The core defines what it needs and each system provides it.
 | Wi-Fi switch | CoreWLAN | `Windows.Devices.Radios`, also for Bluetooth | NetworkManager |
 | Natural voice | `kaleido-voice` | The same crate, unchanged | The same crate, unchanged |
 | Thinking and answering without a key (`LocalModel`) | FoundationModels | Phi Silica, or a local server | A local server |
-| Reading answers aloud | AVSpeechSynthesizer | `Windows.Media.SpeechSynthesis` | Speech Dispatcher |
-| Clipboard changes, and marks of secrets | Pasteboard | Clipboard listener, `ExcludeClipboardContentFromMonitorProcessing` | To decide on Wayland |
-| Volume and microphone | CoreAudio | Core Audio, `IAudioEndpointVolume` | PipeWire |
-| Volume of each app | Core Audio process taps | Audio sessions, `ISimpleAudioVolume` | PipeWire |
+| Reading answers aloud | AVSpeechSynthesizer | Only the natural voice, through `rodio` | Only the natural voice, through `rodio` |
+| Clipboard changes, and marks of secrets | Pasteboard | Clipboard sequence, `ExcludeClipboardContentFromMonitorProcessing` | Text only: nothing is remembered, because nothing marks a secret |
+| Volume and microphone | CoreAudio | Core Audio, `IAudioEndpointVolume` | `pactl` |
+| Volume of each app | Core Audio process taps | Audio sessions, `ISimpleAudioVolume` | `pactl` |
 | Processor and memory | Mach | `GetSystemTimes`, `GlobalMemoryStatusEx` | `/proc` |
 | Screen recording | ScreenCaptureKit, with the system picker | `Windows.Graphics.Capture`, with its picker | ScreenCast portal, PipeWire |
 | Text and codes in an image | Vision | `Windows.Media.Ocr`; codes to decide | To decide |
 | Color from the screen | `NSColorSampler` | To decide | Screenshot portal, `PickColor` |
 | Files to a nearby device | AirDrop | Nearby Sharing, through the share sheet | To decide |
-| Progress of downloads | Published `Progress` of a folder | To decide: `.crdownload` and `.part` files give a size, not a total | To decide |
+| Progress of downloads | Published `Progress` of a folder | The size of `.crdownload` and `.part` files, without a total | The same |
 | New versions: find and download | `kaleido-updates` | The same crate, unchanged | The same crate, unchanged |
 | New versions: check the signature and replace the app | Disk image, code signature | To decide with the installer | To decide with the package |
-| Finding the town for the weather | MapKit | To decide | To decide |
+| Finding the town for the weather | MapKit | OpenStreetMap, in `kaleido-weather` | The same |
 | Weather, lyrics, Spotify links, OBS, stream chat | `kaleido-weather`, `kaleido-lyrics`, `kaleido-music`, `kaleido-studio`, `kaleido-chat` | The same crates, unchanged | The same crates, unchanged |
 | Secrets | Keychain | Credential Manager | Secret Service |
 | Discord call | Unix socket | Named pipe, already in `kaleido-discord` | Unix socket, unchanged |
@@ -75,11 +75,10 @@ These need a small prototype before anything is built on top.
 2. **Speech without a cloud.** Whatever is chosen must run on the device, understand the languages of `locale/languages`, and detect which one is spoken.
 3. **GNOME on Wayland.** Its compositor does not offer layer shell, so the surface may need a Shell extension.
 4. **Presence on Wayland.** Simulated input needs a portal and the user's consent. If it is not honest and simple, that piece stays out.
-5. **C# bindings.** The generator is a community project, so this workspace stays on the UniFFI version it supports, 0.32. The generated code has not been compiled yet.
 
 ## Milestones
 
-The steps for Windows are in [windows-port.md](windows-port.md).
+The steps for Windows are in [desktop-port.md](desktop-port.md).
 
 1. **Portable core.** Every crate builds and passes its tests on the three systems. The agent bridge moves behind a transport with a Unix socket and a named pipe.
 2. **Windows, first light.** The closed and open surface, the shortcut, asking by keyboard and the built-in commands that need no permission.

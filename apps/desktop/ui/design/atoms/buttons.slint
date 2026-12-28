@@ -1,0 +1,136 @@
+import { Tokens } from "@tokens";
+import { Icon, Glyph } from "icon.slint";
+import { Quiet } from "type.slint";
+import { Feels, Spring } from "../motion.slint";
+
+// What every button shares: pointer, keyboard, ring of focus and name for screen readers.
+export component Press inherits Rectangle {
+    in property <string> label;
+    in property <bool> enabled: true;
+    in property <length> ring: self.height / 2;
+    // Shrinks and dims while pressed, like the controls of the system player.
+    in property <bool> shrinks;
+    out property <bool> has-hover: touch.has-hover;
+    out property <bool> pressed: touch.pressed;
+    callback clicked;
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-enabled: root.enabled;
+    accessible-action-default => { root.clicked(); }
+    focus := FocusScope {
+        enabled: root.enabled;
+        focus-on-click: false;
+        key-pressed(event) => {
+            if (event.text == Key.Return || event.text == " ") { root.clicked(); return accept; }
+            reject
+        }
+    }
+    touch := TouchArea { enabled: root.enabled; clicked => { root.clicked(); } }
+    held := Spring { target: touch.pressed ? 1 : 0; feel: Feels.press; }
+    Rectangle {
+        opacity: !root.enabled ? 0.4 : 1 - 0.4 * clamp(held.value, 0, 1);
+        transform-scale: root.shrinks ? 1 - 0.14 * held.value : 1;
+        @children
+    }
+    if focus.has-focus: Rectangle { border-radius: root.ring; border-width: 2px; border-color: Quiet.accent; }
+}
+
+// A round button with a picture.
+export component RoundButton inherits Press {
+    in property <Glyph> glyph;
+    in property <length> side: 32px;
+    in property <length> icon-size: root.side * 0.5;
+    in property <color> fill: Tokens.card;
+    in property <color> ink: Tokens.text;
+    shrinks: true;
+    width: root.side;
+    height: root.side;
+    Rectangle {
+        border-radius: self.width / 2;
+        background: root.has-hover ? root.fill.brighter(0.2) : root.fill;
+        Icon { glyph: root.glyph; tint: root.ink; size: root.icon-size; }
+    }
+}
+
+// A picture without a surface.
+export component BareButton inherits Press {
+    in property <Glyph> glyph;
+    in property <length> icon-size: 14px;
+    in property <color> ink: Quiet.ink;
+    shrinks: true;
+    width: 28px;
+    height: 28px;
+    Icon { glyph: root.glyph; tint: root.has-hover ? root.ink.brighter(0.3) : root.ink; size: root.icon-size; }
+}
+
+// Words on a capsule.
+export component Pill inherits Press {
+    in property <string> text;
+    in property <Glyph> glyph;
+    in property <color> fill: Quiet.fill;
+    in property <color> ink: Tokens.text;
+    in property <bool> large;
+    label: root.text;
+    height: root.large ? 28px : 24px;
+    min-width: layout.preferred-width;
+    preferred-width: layout.preferred-width;
+    Rectangle { border-radius: self.height / 2; background: root.has-hover ? root.fill.brighter(0.15) : root.fill; }
+    layout := HorizontalLayout {
+        alignment: center;
+        padding-left: 12px;
+        padding-right: 12px;
+        spacing: 7px;
+        if root.glyph != Glyph.none: VerticalLayout { alignment: center; Icon { glyph: root.glyph; tint: root.ink; size: 14px; } }
+        Text { text: root.text; color: root.ink; font-size: 13px; vertical-alignment: center; }
+    }
+}
+
+// Words that act, without a surface.
+export component Words inherits Press {
+    in property <string> text;
+    in property <color> ink: Quiet.ink;
+    in property <length> size: 12px;
+    in property <int> weight: 400;
+    label: root.text;
+    height: 18px;
+    min-width: words.preferred-width;
+    preferred-width: words.preferred-width;
+    horizontal-stretch: 0;
+    words := Text { text: root.text; color: root.has-hover ? root.ink.brighter(0.3) : root.ink; font-size: root.size; font-weight: root.weight; }
+}
+
+// The switch of the system.
+export component Switch inherits Rectangle {
+    in property <bool> on;
+    in property <string> label;
+    in property <bool> large;
+    in property <color> tint: root.large ? Tokens.mint : Quiet.accent;
+    callback toggled;
+    width: root.large ? 54px : 36px;
+    height: root.large ? 26px : 20px;
+    border-radius: self.height / 2;
+    background: Quiet.fill.mix(root.tint, 1 - clamp(knob.value, 0, 1));
+    accessible-role: switch;
+    accessible-label: root.label;
+    accessible-checkable: true;
+    accessible-checked: root.on;
+    accessible-action-default => { root.toggled(); }
+    focus := FocusScope {
+        focus-on-click: false;
+        key-pressed(event) => {
+            if (event.text == Key.Return || event.text == " ") { root.toggled(); return accept; }
+            reject
+        }
+    }
+    knob := Spring { target: root.on ? 1 : 0; }
+    Rectangle {
+        x: 2px + (parent.width - self.width - 4px) * knob.value;
+        y: 2px;
+        width: root.large ? 33px : 21px;
+        height: parent.height - 4px;
+        border-radius: self.height / 2;
+        background: #F2F2F2;
+    }
+    TouchArea { clicked => { root.toggled(); } }
+    if focus.has-focus: Rectangle { border-radius: self.height / 2; border-width: 2px; border-color: Tokens.text; }
+}

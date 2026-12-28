@@ -23,11 +23,12 @@ Hexagonal with Clean Architecture. Dependencies point inward only.
 | Domain | `crates/kaleido-domain` | Shared from Rust through `KaleidoCore` | Nothing in this repo |
 | Application | `crates/kaleido-application` | `KaleidoPorts`, `KaleidoBoard` (what the widgets show), feature models | Domain |
 | Infrastructure | `crates/kaleido-agents`, `crates/kaleido-brain`, `crates/kaleido-chat`, `crates/kaleido-discord`, `crates/kaleido-lyrics`, `crates/kaleido-music`, `crates/kaleido-studio`, `crates/kaleido-updates`, `crates/kaleido-voice`, `crates/kaleido-weather` | `KaleidoInfrastructure` | Domain, application ports |
-| Entry points | `crates/kaleido-ffi` | `Kaleido/App`, `KaleidoWidgets` (only `KaleidoBoard`) | Everything |
+| Entry points | `crates/kaleido-ffi`, `apps/desktop` for Windows and Linux | `Kaleido/App`, `KaleidoWidgets` (only `KaleidoBoard`) | Everything |
 
 - Rules and entities shared by all platforms live in Rust, never twice. Native apps hold UI, operating system ports and their adapters.
 - The domain has no I/O, no clock and no framework types. Pass time in.
 - Every external system sits behind a port. Wire adapters only in the composition root.
+- macOS is Swift. Windows and Linux are one app in Rust with Slint: `apps/desktop`, with its own `AGENTS.md`.
 - UI is feature-based (`Features/<Name>`) plus Atomic Design (`DesignSystem/Atoms`, `Molecules`).
 - Accounts and payments never enter this repository. The app works in full without them.
 
@@ -49,7 +50,6 @@ Document every declaration that is not private, with the language's own tool:
 | Rust | rustdoc | `///`, `//!` |
 | Swift | DocC | `///` |
 | JavaScript, TypeScript | JSDoc, TSDoc | `/** */` |
-| C# | XML documentation | `/// <summary>` |
 
 Say what it guarantees, not what its name already says. One sentence is usually enough.
 
@@ -62,7 +62,6 @@ Never hand-write a file that a tool can generate.
 | Rust crate, dependency | `cargo new`, `cargo add` |
 | Swift package | `swift package init` |
 | Swift bindings, XCFramework | `scripts/build-core-macos.sh` |
-| C# bindings | `scripts/build-core-windows.ps1` |
 | Interface keys | `scripts/sync-strings.sh`, then `scripts/sync-languages.sh back` |
 | Languages and voices | `scripts/sync-languages.sh` |
 | Entries of `examples.toml` | `cargo run -p kaleido-domain --example understand -- "<sentence>"` |
@@ -71,7 +70,7 @@ Never hand-write a file that a tool can generate.
 | Logos, icons, favicons | `swift brand/scripts/render.swift` |
 | Web or Node project | The framework's official CLI |
 
-Never edit generated output: `apps/macos/Generated`, `apps/windows/Generated`, `brand/out`, `dist`, lockfiles.
+Never edit generated output: `apps/macos/Generated`, `brand/out`, `dist`, lockfiles.
 
 ## Interface
 

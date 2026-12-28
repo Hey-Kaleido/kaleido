@@ -1,0 +1,19 @@
+import { Tokens } from "@tokens";
+
+// The text styles of the island, with the sizes of the macOS app.
+export component Title inherits Text { color: Tokens.text; font-size: 17px; font-weight: 600; vertical-alignment: center; overflow: elide; }
+export component Heading inherits Text { color: Tokens.text; font-size: 15px; font-weight: 600; vertical-alignment: center; overflow: elide; }
+export component Body inherits Text { color: Tokens.text; font-size: 13px; vertical-alignment: center; }
+export component Strong inherits Body { font-weight: 500; }
+export component Note inherits Text { color: Quiet.ink; font-size: 12px; vertical-alignment: center; }
+export component Caption inherits Text { color: Quiet.ink; font-size: 10px; vertical-alignment: center; }
+export component Problem inherits Text { color: Tokens.ember; font-size: 12px; wrap: word-wrap; }
+
+export global Quiet {
+    out property <color> ink: Tokens.text.with-alpha(0.55);
+    out property <color> faint: Tokens.text.with-alpha(0.25);
+    out property <color> line: Tokens.text.with-alpha(0.14);
+    out property <color> fill: Tokens.text.with-alpha(0.14);
+    out property <color> accent: #0A84FF;
+    out property <color> red: #FF453A;
+}

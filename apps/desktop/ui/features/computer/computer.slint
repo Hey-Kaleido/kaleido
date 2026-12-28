@@ -1,0 +1,139 @@
+import { Tokens } from "@tokens";
+import { Glyph, Icon } from "../../design/atoms/icon.slint";
+import { Body, Caption, Note, Problem, Quiet, Strong, Title } from "../../design/atoms/type.slint";
+import { BareButton, Pill, Press, Switch } from "../../design/atoms/buttons.slint";
+import { Card, Panel, Row } from "../../design/molecules/card.slint";
+import { Scrubber } from "../../design/molecules/scrubber.slint";
+import { Segment, Segments } from "../../design/molecules/segments.slint";
+import { Reveal, Rolling, Spring } from "../../design/motion.slint";
+import { ClockField } from "../../design/molecules/clock.slint";
+
+export enum Control { wifi, bluetooth, microphone, dark, screenshot, display }
+export enum Power { action, off, on }
+export struct ControlRow { control: Control, title: string, glyph: Glyph, power: Power }
+
+export global ComputerState {
+    in property <bool> is-awake;
+    in property <bool> is-manual;
+    in property <string> title;
+    in property <string> summary;
+    in property <string> countdown;
+    in property <int> extend-minutes: 15;
+    in property <[Segment]> spans;
+    in property <int> span: -1;
+    in property <bool> picks-hour;
+    in property <int> until-minute;
+    in property <string> until;
+    in property <bool> has-volume;
+    in property <float> volume;
+    in property <bool> is-muted;
+    in property <[ControlRow]> controls;
+    in property <string> problem;
+    in property <string> hours;
+    in property <bool> hours-on;
+    callback toggled();
+    callback extended();
+    callback span-chosen(int);
+    callback until-changed(int);
+    callback volume-changed(float);
+    callback muted();
+    callback pressed(Control);
+    callback hours-toggled();
+    callback hours-edited();
+}
+
+component ControlButton inherits Press {
+    in property <ControlRow> control;
+    label: root.control.title;
+    shrinks: true;
+    ring: 12px;
+    horizontal-stretch: 1;
+    preferred-width: 0;
+    clicked => { ComputerState.pressed(root.control.control); }
+    VerticalLayout {
+        spacing: 5px;
+        HorizontalLayout {
+            alignment: center;
+            Rectangle {
+                width: 42px;
+                height: 42px;
+                border-radius: 21px;
+                background: root.control.power == Power.on ? Quiet.accent : Tokens.text.with-alpha(root.has-hover ? 0.18 : 0.12);
+                Icon { glyph: root.control.glyph; size: 20px; }
+            }
+        }
+        Caption { text: root.control.title; horizontal-alignment: center; overflow: elide; }
+    }
+}
+
+export component ComputerPage inherits VerticalLayout {
+    spacing: 14px;
+    HorizontalLayout {
+        spacing: 14px;
+        Press {
+            shrinks: true;
+            width: 52px;
+            height: 52px;
+            label: ComputerState.is-manual ? @tr("Let the computer sleep") : @tr("Keep the computer awake");
+            clicked => { ComputerState.toggled(); }
+            Rectangle {
+                border-radius: 26px;
+                background: Tokens.card;
+                sun := Spring { target: ComputerState.is-awake ? 1 : 0; }
+                Rectangle { border-radius: 26px; opacity: clamp(sun.value, 0, 1); background: @linear-gradient(180deg, Tokens.sun.brighter(0.25) 0%, Tokens.sun 100%); }
+                Icon { glyph: ComputerState.is-awake ? Glyph.sun : Glyph.moon; size: 26px; }
+            }
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            spacing: 2px;
+            Title { font-size: 15px; text: ComputerState.title; }
+            Note { text: ComputerState.summary; overflow: elide; }
+        }
+        if ComputerState.countdown != "": Reveal { Rolling { text: ComputerState.countdown; ink: Quiet.ink; size: 17px; weight: 500; down: true; } }
+        if ComputerState.countdown != "": VerticalLayout { alignment: center; Pill { text: @tr("+{} min", ComputerState.extend-minutes); clicked => { ComputerState.extended(); } } }
+    }
+    Segments { options: ComputerState.spans; selected: ComputerState.span; chosen(index) => { ComputerState.span-chosen(index); } }
+    if ComputerState.picks-hour: HorizontalLayout {
+        spacing: 8px;
+        Body { text: @tr("Until"); horizontal-stretch: 1; }
+        ClockField { minute: ComputerState.until-minute; text: ComputerState.until; label: @tr("Until"); changed-to(minute) => { ComputerState.until-changed(minute); } }
+    }
+    Panel {
+        VerticalLayout {
+            padding: 12px;
+            spacing: 12px;
+            if ComputerState.has-volume: HorizontalLayout {
+                spacing: 12px;
+                BareButton {
+                    glyph: ComputerState.is-muted ? Glyph.speaker-off : Glyph.speaker;
+                    ink: ComputerState.is-muted ? Tokens.ember : Tokens.text;
+                    icon-size: 18px;
+                    label: ComputerState.is-muted ? @tr("Unmute") : @tr("Mute");
+                    clicked => { ComputerState.muted(); }
+                }
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    alignment: center;
+                    Scrubber { label: @tr("Volume"); fraction: ComputerState.volume; tint: ComputerState.is-muted ? Quiet.ink : Tokens.text; moved(to) => { ComputerState.volume-changed(to); } }
+                }
+            }
+            HorizontalLayout { for control in ComputerState.controls: ControlButton { control: control; } }
+            if ComputerState.problem != "": Problem { text: ComputerState.problem; }
+        }
+    }
+    Card {
+        Row {
+            first: true;
+            VerticalLayout {
+                horizontal-stretch: 1;
+                spacing: 2px;
+                Body { text: @tr("My work hours"); }
+                Note { text: ComputerState.hours; overflow: elide; }
+            }
+            VerticalLayout { alignment: center; Pill { text: @tr("Edit"); clicked => { ComputerState.hours-edited(); } } }
+            VerticalLayout { alignment: center; Switch { large: true; label: @tr("My work hours"); on: ComputerState.hours-on; toggled => { ComputerState.hours-toggled(); } } }
+        }
+    }
+}

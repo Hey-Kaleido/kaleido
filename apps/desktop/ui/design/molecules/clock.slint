@@ -1,0 +1,38 @@
+import { Tokens } from "@tokens";
+import { Glyph, Icon } from "../atoms/icon.slint";
+import { Quiet } from "../atoms/type.slint";
+
+// A time of the day that moves in quarters of an hour, with its arrows or the ones of the keyboard.
+export component ClockField inherits Rectangle {
+    in property <int> minute;
+    in property <string> text;
+    in property <string> label;
+    callback changed-to(int);
+    function step(by: int) { root.changed-to(mod(root.minute + by + 1440, 1440)); }
+    width: 92px;
+    height: 24px;
+    border-radius: 6px;
+    border-width: focus.has-focus ? 2px : 1px;
+    border-color: focus.has-focus ? Quiet.accent : Quiet.line;
+    accessible-role: spinbox;
+    accessible-label: root.label;
+    accessible-value: root.text;
+    accessible-action-increment => { root.step(15); }
+    accessible-action-decrement => { root.step(-15); }
+    focus := FocusScope {
+        key-pressed(event) => {
+            if (event.text == Key.UpArrow) { root.step(15); return accept; }
+            if (event.text == Key.DownArrow) { root.step(-15); return accept; }
+            reject
+        }
+    }
+    Text { x: 8px; text: root.text; color: Tokens.text; font-size: 13px; }
+    Rectangle {
+        x: parent.width - 20px;
+        width: 18px;
+        Icon { y: 3px; glyph: Glyph.up; size: 9px; tint: Quiet.ink; }
+        Icon { y: 12px; glyph: Glyph.down; size: 9px; tint: Quiet.ink; }
+        TouchArea { y: 0; height: 50%; clicked => { root.step(15); } }
+        TouchArea { y: parent.height / 2; height: 50%; clicked => { root.step(-15); } }
+    }
+}

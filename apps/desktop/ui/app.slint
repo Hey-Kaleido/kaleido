@@ -1,0 +1,244 @@
+import { Tokens } from "@tokens";
+import { Glyph, Icons } from "@icons";
+import { Shapes, MarkMood } from "design/atoms/mark.slint";
+import { Feels, Glide, Motion, Reveal, Spring } from "design/motion.slint";
+import { Segment } from "design/molecules/segments.slint";
+import { AssistantPage, AssistantState, CardKind } from "features/assistant/assistant.slint";
+import { DayPage, DayState } from "features/day/day.slint";
+import { MusicPage, MusicState, MusicPanel, LyricsPhase } from "features/music/music.slint";
+import { ComputerPage, ComputerState } from "features/computer/computer.slint";
+import { AgentsPage, AgentState } from "features/agents/agents.slint";
+import { NoticeState, NoticeStrips } from "features/notices/notices.slint";
+import { AirStrips, CallStrip, ChatStrip, DownloadsStrip, ShelfStrip, StripState } from "features/strips/strips.slint";
+import { Bar } from "features/island/bar.slint";
+import { ClosedIsland, Status } from "features/island/closed.slint";
+import { SettingsWindow, SettingsState } from "features/settings/settings.slint";
+import { WelcomeWindow, WelcomeState } from "features/onboarding/welcome.slint";
+export { AssistantState, DayState, MusicState, ComputerState, AgentState, NoticeState, StripState, Shapes, Motion, SettingsWindow, SettingsState, WelcomeWindow, WelcomeState }
+
+export enum PageKind { ask, day, music, computer, agents }
+
+component PageView inherits VerticalLayout {
+    in property <PageKind> page;
+    if root.page == PageKind.ask: AssistantPage { }
+    if root.page == PageKind.day: DayPage { }
+    if root.page == PageKind.music: MusicPage { }
+    if root.page == PageKind.computer: ComputerPage { }
+    if root.page == PageKind.agents: AgentsPage { }
+}
+
+// The page on screen. The one before leaves below it while this one arrives.
+component Pages inherits Rectangle {
+    in property <PageKind> page;
+    in property <bool> moves-forward: true;
+    private property <PageKind> shown;
+    private property <PageKind> left;
+    private property <bool> changes;
+    private property <bool> even;
+    min-height: here.min-height;
+    preferred-height: here.preferred-height;
+    init => { root.shown = root.page; }
+    changed page => {
+        root.left = root.shown;
+        root.shown = root.page;
+        root.changes = !Motion.reduced;
+        root.even = !root.even;
+    }
+    Timer { interval: 420ms; running: root.changes; triggered => { root.changes = false; } }
+    if root.changes: Rectangle { height: old.preferred-height; y: 0; old := Reveal { is-leaving: true; smallest: 0.97; feel: Feels.expand; PageView { page: root.left; } } }
+    here := VerticalLayout {
+        // Two places take turns, so every change starts its own arrival.
+        if !root.even: Reveal { feel: Feels.expand; smallest: 1; slide: root.moves-forward ? 44px : -44px; PageView { page: root.shown; } }
+        if root.even: Reveal { feel: Feels.expand; smallest: 1; slide: root.moves-forward ? 44px : -44px; PageView { page: root.shown; } }
+    }
+}
+
+// Light around the edge while Kaleido thinks. Wide faint strokes stand for its blur.
+component Glow inherits Rectangle {
+    in property <string> outline;
+    in property <float> level: 0.35;
+    private property <angle> turn: Motion.reduced ? 0deg : animation-tick() / 1s * 40deg;
+    private property <brush> light: @conic-gradient(from root.turn, Tokens.ember 0deg, Tokens.sun 72deg, Tokens.mint 144deg, Tokens.sky 216deg, Tokens.blush 288deg, Tokens.ember 360deg);
+    for width in [46, 36, 27, 19, 12, 6]: Path { width: 100%; height: 100%; viewbox-width: root.width / 1px; viewbox-height: root.height / 1px; commands: root.outline; stroke: root.light; stroke-width: (width + 26 * root.level) * 1px; opacity: 0.09; }
+    Path { width: 100%; height: 100%; viewbox-width: root.width / 1px; viewbox-height: root.height / 1px; commands: root.outline; stroke: root.light; stroke-width: 3px; opacity: 0.9; }
+}
+
+export component AppWindow inherits Window {
+    in property <length> island-width: 240px;
+    in property <length> island-height: 32px;
+    in property <string> outline;
+    in property <float> openness;
+    // How far the edge stretches now; the bar moves with it.
+    in property <length> swell;
+    in property <bool> is-open;
+    // False until the welcome ends; the island then slides in from the edge.
+    in property <bool> is-present: true;
+    in property <bool> moves-forward: true;
+    // Grows each time the island swallows something.
+    in property <int> catches;
+    in property <PageKind> page;
+    in property <[Segment]> tabs;
+    in property <int> tab;
+    in property <Status> status;
+    in property <MarkMood> mood;
+    in property <color> theme: black;
+    out property <length> closed-width: closed.preferred-width;
+    out property <length> open-height: open.preferred-height;
+    out property <bool> has-hover: hover.has-hover;
+    callback opened();
+    callback escaped();
+    callback frame();
+    callback tab-chosen(int);
+    callback settings-opened();
+    callback hovered();
+
+    title: "Kaleido";
+    icon: @image-url("../../../brand/out/icon-512.png");
+    background: transparent;
+    no-frame: true;
+    always-on-top: true;
+    preferred-width: 256px;
+    preferred-height: 32px;
+
+    FocusScope {
+        capture-key-pressed(event) => {
+            if (event.text == Key.Escape) { root.escaped(); return accept; }
+            reject
+        }
+        arrival := Spring { initial: 0; target: root.is-present ? 1 : 0; feel: Feels.arrival; }
+        gulp := Spring { target: bite.running ? 1 : 0; feel: bite.running ? Feels.bite : Feels.gulp; }
+        bite := Timer { interval: 110ms; running: false; triggered => { self.running = false; } }
+        surface := Rectangle {
+            property <int> catches: root.catches;
+            changed catches => { bite.restart(); }
+            x: (root.width - self.width) / 2;
+            y: -(1 - arrival.value) * 44px;
+            transform-origin: { x: self.width / 2, y: 0px };
+            transform-scale-x: 1 + (0.09 - 0.075 * root.openness) * gulp.value;
+            transform-scale-y: 1 + (0.55 - 0.5 * root.openness) * gulp.value;
+            width: root.island-width;
+            height: root.island-height;
+            if root.openness > 0.02: Rectangle {
+                x: Tokens.shoulder;
+                width: parent.width - 2 * Tokens.shoulder;
+                border-radius: Tokens.islandRadius;
+                background: black;
+                opacity: root.openness;
+                drop-shadow-color: #00000066;
+                drop-shadow-blur: 22px;
+                drop-shadow-offset-y: 8px;
+            }
+            light := Spring { target: AssistantState.is-thinking ? 1 : 0; }
+            if light.value > 0.01: Glow { height: parent.height + 40px; y: 0; outline: root.outline; opacity: clamp(light.value, 0, 1); }
+            // Taller than the island, so the drop has room.
+            Path {
+                x: 0;
+                y: 0;
+                width: parent.width;
+                height: parent.height + 40px;
+                viewbox-width: parent.width / 1px;
+                viewbox-height: parent.height / 1px + 40;
+                commands: root.outline;
+                fill: black;
+            }
+            // Black at the top and tinted below, only while it is open.
+            if root.theme != black: Path {
+                x: 0;
+                y: 0;
+                width: parent.width;
+                height: parent.height + 40px;
+                viewbox-width: parent.width / 1px;
+                viewbox-height: parent.height / 1px + 40;
+                commands: root.outline;
+                opacity: root.openness;
+                fill: @linear-gradient(180deg, root.theme.with-alpha(0) 0%, root.theme.with-alpha(0) 12%, root.theme.with-alpha(0.35) 50%, root.theme.with-alpha(0.92) 100%);
+            }
+            hover := TouchArea {
+                changed has-hover => { root.hovered(); self.look(); }
+                changed mouse-x => { self.look(); }
+                changed mouse-y => { self.look(); }
+                // The mark follows the pointer while it is over the open island.
+                function look() {
+                    if (!root.is-open || !self.has-hover) {
+                        AssistantState.gaze-x = 0;
+                        AssistantState.gaze-y = 0;
+                        return;
+                    }
+                    self.point((self.mouse-x - self.width / 2 + 235px) / 1px, (self.mouse-y - 36px) / 1px);
+                }
+                function point(x: float, y: float) {
+                    AssistantState.gaze-x = x / max(1, sqrt(x * x + y * y)) * min(1, sqrt(x * x + y * y) / 220);
+                    AssistantState.gaze-y = y / max(1, sqrt(x * x + y * y)) * min(1, sqrt(x * x + y * y) / 220);
+                }
+            }
+            Rectangle {
+                clip: true;
+                closed := ClosedIsland {
+                    x: Tokens.shoulder;
+                    width: parent.width - 2 * Tokens.shoulder;
+                    height: min(38px, parent.height);
+                    opacity: max(0, 1 - root.openness * 3);
+                    status: root.status;
+                    cover: MusicState.cover;
+                    mood: root.mood;
+                    has-unseen: NoticeState.count > 0 && NoticeState.has-unseen;
+                }
+                open := VerticalLayout {
+                    x: (parent.width - self.width) / 2;
+                    y: 0;
+                    width: Tokens.islandWidth;
+                    height: self.preferred-height;
+                    padding-left: 20px;
+                    padding-right: 20px;
+                    padding-top: 18px;
+                    padding-bottom: 20px;
+                    spacing: 14px;
+                    alignment: start;
+                    opacity: max(0, root.openness * 2 - 1);
+                    private property <bool> is-seen: root.is-open || root.openness > 0.4;
+                    if is-seen && (NoticeState.ask != "" || (NoticeState.is-shown && NoticeState.count > 0)): Reveal { feel: Feels.expand; NoticeStrips { } }
+                    if is-seen && StripState.on-air.length > 0: Glide { Reveal { feel: Feels.expand; AirStrips { } } }
+                    if is-seen && StripState.shows-chat: Glide { Reveal { feel: Feels.expand; ChatStrip { } } }
+                    if is-seen && StripState.in-call: Glide { Reveal { feel: Feels.expand; CallStrip { } } }
+                    if is-seen && StripState.downloads.length > 0: Glide { Reveal { feel: Feels.expand; DownloadsStrip { } } }
+                    if is-seen && (StripState.is-targeted || StripState.shelf.length > 0): Glide { Reveal { feel: Feels.expand; ShelfStrip { } } }
+                    if is-seen: Glide { Pages { page: root.page; moves-forward: root.moves-forward; } }
+                }
+                if !root.is-open: TouchArea {
+                    accessible-role: button;
+                    accessible-label: @tr("Open Kaleido");
+                    accessible-action-default => { root.opened(); }
+                    mouse-cursor: pointer;
+                    clicked => { root.opened(); }
+                }
+            }
+        }
+        if root.is-open || root.openness > 0.05: Bar {
+            x: (root.width - self.width) / 2;
+            y: root.island-height + 10px - (1 - root.openness) * 44px + max(0px, root.swell - 4px);
+            opacity: clamp(root.openness, 0, 1);
+            transform-origin: { x: self.width / 2, y: 0px };
+            transform-scale: 0.35 + 0.65 * root.openness;
+            tabs: root.tabs;
+            selected: root.tab;
+            news: NoticeState.count;
+            shows-news: NoticeState.is-shown;
+            chosen(index) => { root.tab-chosen(index); }
+            news-toggled => { NoticeState.is-shown = !NoticeState.is-shown; }
+            settings-opened => { root.settings-opened(); }
+        }
+    }
+}
+
+export component Tray inherits SystemTrayIcon {
+    callback opened();
+    callback settings();
+    callback quit();
+    icon: @image-url("../../../brand/out/icon-512.png");
+    tooltip: "Kaleido";
+    Menu {
+        MenuItem { title: @tr("Open Kaleido"); activated => { root.opened(); } }
+        MenuItem { title: @tr("Settings…"); activated => { root.settings(); } }
+        MenuItem { title: @tr("Quit Kaleido"); activated => { root.quit(); } }
+    }
+}

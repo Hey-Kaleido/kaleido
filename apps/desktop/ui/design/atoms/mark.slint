@@ -1,0 +1,79 @@
+import { Tokens } from "@tokens";
+import { Feels, Motion, Spring } from "../motion.slint";
+
+export enum MarkMood { awake, asleep, thinking, happy, needs-you }
+
+// Outlines that Rust draws, the same for every system.
+export global Shapes {
+    in property <string> upper;
+    in property <string> lower;
+    in property <string> petal;
+}
+
+component Leaf inherits Rectangle {
+    in property <string> outline;
+    in property <color> tint;
+    in property <angle> turn;
+    in property <angle> lean;
+    in property <float> size: 1;
+    // Its own center, and the corner it hangs from.
+    in property <float> middle;
+    in property <float> hinge;
+    Rectangle {
+        transform-origin: { x: root.width * 0.42, y: root.height * root.hinge };
+        transform-rotation: root.lean;
+        transform-scale: root.size;
+        Path {
+            width: 100%;
+            height: 100%;
+            viewbox-width: 96;
+            viewbox-height: 96;
+            commands: root.outline;
+            fill: root.tint;
+            transform-origin: { x: root.width * 63 / 96, y: root.height * root.middle / 96 };
+            transform-rotation: root.turn;
+        }
+    }
+}
+
+// The letter K: a stem and two mirrored leaves that tell how Kaleido is.
+export component Mark inherits Rectangle {
+    in property <MarkMood> mood;
+    // Where the pointer is, from -1 to 1; the leaves lean to it.
+    in property <float> gaze-x;
+    in property <float> gaze-y;
+    private property <float> turns;
+    private property <angle> lean: (look-y.value - look-x.value * 0.4) * 7deg;
+    private property <bool> beats: root.mood == MarkMood.needs-you && !Motion.reduced;
+    private property <duration> beat-start;
+    private property <float> beat: root.beats ? mod((animation-tick() - root.beat-start) / 550ms, 3) : 0;
+    private property <float> wave: root.beat < 1 ? root.ease(root.beat) : root.beat < 2 ? 1 - root.ease(root.beat - 1) : 0;
+    pure function ease(t: float) -> float { (1 - cos(t * 180deg)) / 2 }
+    changed beats => { root.beat-start = animation-tick(); }
+    look-x := Spring { target: root.gaze-x; feel: { response: 0.2, damping: 1 }; }
+    look-y := Spring { target: root.gaze-y; feel: { response: 0.2, damping: 1 }; }
+    sleep := Spring { target: root.mood == MarkMood.asleep ? 1 : 0; feel: Feels.leaf; }
+    turn := Spring { target: root.turns; feel: Feels.turn; }
+    joy := Spring { target: 1; feel: Feels.bounce; }
+    Timer { interval: 550ms; running: root.mood == MarkMood.thinking && !Motion.reduced; triggered => { root.turns += 1; } }
+    changed mood => {
+        if (root.mood == MarkMood.thinking) { root.turns += 1; }
+        // Ends on a whole turn, so the letter reads again.
+        if (root.mood != MarkMood.thinking) { root.turns = ceil(root.turns / 2) * 2; }
+        if (root.mood == MarkMood.happy) { joy.play(0.78); }
+    }
+    Rectangle {
+        opacity: 1 - 0.5 * clamp(sleep.value, 0, 1);
+        transform-scale: joy.value;
+        Rectangle {
+            x: root.width * 10 / 96;
+            y: root.height * 8 / 96;
+            width: root.width * 24 / 96;
+            height: root.height * 80 / 96;
+            border-radius: self.width / 2;
+            background: Tokens.text;
+        }
+        Leaf { outline: Shapes.upper; tint: Tokens.ember; middle: 27; hinge: 0.48; turn: turn.value * 90deg; lean: root.lean; size: (1 - 0.14 * sleep.value) * (1 + 0.22 * root.wave); }
+        Leaf { outline: Shapes.lower; tint: Tokens.sky; middle: 69; hinge: 0.52; turn: turn.value * -90deg; lean: root.lean; size: 1 - 0.14 * sleep.value; }
+    }
+}

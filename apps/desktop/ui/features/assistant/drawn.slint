@@ -1,0 +1,59 @@
+import { Tokens } from "@tokens";
+import { Body, Note, Quiet, Strong } from "../../design/atoms/type.slint";
+import { Pill } from "../../design/atoms/buttons.slint";
+
+export enum PieceKind { text, heading, list, table, bars, choices }
+export struct ListItem { mark: string, text: styled-text }
+export struct TableRow { cells: [styled-text] }
+export struct BarItem { label: string, shown: string, fraction: float }
+export struct DrawnPiece { kind: PieceKind, text: styled-text, items: [ListItem], header: [string], rows: [TableRow], bars: [BarItem], choices: [string] }
+
+component Styled inherits StyledText { default-color: Tokens.text; default-font-size: 13px; horizontal-stretch: 1; }
+
+// Paints what a model answered with the controls of the app.
+export component DrawnAnswer inherits VerticalLayout {
+    in property <[DrawnPiece]> pieces;
+    callback chosen(string);
+    spacing: 12px;
+    alignment: start;
+    for piece in root.pieces: VerticalLayout {
+        if piece.kind == PieceKind.text: Styled { text: piece.text; }
+        if piece.kind == PieceKind.heading: StyledText { text: piece.text; default-color: Tokens.text; default-font-size: 14px; }
+        if piece.kind == PieceKind.list: VerticalLayout {
+            spacing: 8px;
+            for item in piece.items: HorizontalLayout {
+                spacing: 10px;
+                Body { text: item.mark; color: Quiet.ink; min-width: 14px; horizontal-alignment: right; vertical-alignment: top; }
+                Styled { text: item.text; }
+            }
+        }
+        if piece.kind == PieceKind.table: VerticalLayout {
+            private property <length> column: (root.width - (piece.header.length - 1) * 16px) / max(1, piece.header.length);
+            spacing: 7px;
+            HorizontalLayout { alignment: start; spacing: 16px; for name in piece.header: Note { width: column; text: name; font-weight: 500; overflow: elide; } }
+            for row in piece.rows: VerticalLayout {
+                spacing: 7px;
+                Rectangle { height: 1px; background: Quiet.line; }
+                HorizontalLayout { alignment: start; spacing: 16px; for cell in row.cells: Styled { width: column; text: cell; } }
+            }
+        }
+        if piece.kind == PieceKind.bars: GridLayout {
+            spacing-horizontal: 12px;
+            spacing-vertical: 10px;
+            for bar in piece.bars: Row {
+                Body { text: bar.label; max-width: 120px; horizontal-stretch: 0; overflow: elide; }
+                Rectangle {
+                    horizontal-stretch: 1;
+                    height: 16px;
+                    Rectangle { x: 0; height: 8px; width: max(8px, parent.width * bar.fraction); border-radius: 4px; background: Tokens.sky; }
+                }
+                Body { text: bar.shown; color: Quiet.ink; horizontal-stretch: 0; horizontal-alignment: right; }
+            }
+        }
+        if piece.kind == PieceKind.choices: HorizontalLayout {
+            alignment: start;
+            spacing: 8px;
+            for option in piece.choices: Pill { large: true; text: option; clicked => { root.chosen(option); } }
+        }
+    }
+}

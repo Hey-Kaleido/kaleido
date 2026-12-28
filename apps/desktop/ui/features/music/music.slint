@@ -1,0 +1,349 @@
+import { Tokens } from "@tokens";
+import { Glyph, Icon } from "../../design/atoms/icon.slint";
+import { Body, Caption, Note, Problem, Quiet, Strong, Title } from "../../design/atoms/type.slint";
+import { BareButton, Press, RoundButton, Words } from "../../design/atoms/buttons.slint";
+import { Panel } from "../../design/molecules/card.slint";
+import { Scrubber } from "../../design/molecules/scrubber.slint";
+import { Equalizer } from "../../design/atoms/equalizer.slint";
+import { Feels, Motion, Reveal, Rolling, Spring } from "../../design/motion.slint";
+
+export enum MusicPanel { none, library, mixer, lyrics }
+export enum LyricsPhase { off, searching, missing, failed, found }
+export struct PlayableRow { uri: string, title: string, subtitle: string, cover: image }
+export struct SoundOutput { id: string, name: string, is-used: bool }
+export struct SoundApp { id: string, name: string, percent: int }
+
+export global MusicState {
+    in property <bool> has-media;
+    in property <string> title;
+    in property <string> subtitle;
+    in property <bool> is-playing;
+    in property <bool> is-web;
+    in property <image> cover;
+    in property <float> fraction;
+    in property <string> elapsed;
+    in property <string> remaining;
+    in property <bool> has-length;
+    in property <string> problem;
+    in-out property <MusicPanel> panel;
+    in property <bool> can-read;
+    in-out property <string> query;
+    in property <[PlayableRow]> library;
+    in property <int> arriving;
+    in property <[string]> services;
+    in property <[SoundOutput]> outputs;
+    in property <[SoundApp]> apps;
+    in property <LyricsPhase> phase;
+    in property <[string]> lines;
+    in property <bool> is-timed;
+    in property <int> line: -1;
+    callback played();
+    callback previous();
+    callback next();
+    callback scrubbed(float);
+    callback sought();
+    callback searched();
+    callback submitted();
+    callback chosen(string);
+    callback removed(string);
+    callback service-chosen(int);
+    callback output-chosen(string);
+    callback volume-changed(string, int);
+    callback lyrics-allowed();
+    callback lyrics-retried();
+    callback line-chosen(int);
+}
+
+component PanelButton inherits BareButton {
+    in property <bool> on;
+    width: 40px;
+    height: 40px;
+    icon-size: 18px;
+    ink: root.on ? Tokens.blush : Quiet.ink;
+}
+
+component Transport inherits Press {
+    in property <Glyph> glyph;
+    in property <length> size: 28px;
+    shrinks: true;
+    width: 44px;
+    height: 40px;
+    Icon { glyph: root.glyph; size: root.size; }
+}
+
+component Cover inherits Rectangle {
+    in property <image> picture;
+    in property <length> side: 64px;
+    width: root.side;
+    height: root.side;
+    border-radius: root.side * 0.18;
+    background: Tokens.card;
+    clip: true;
+    if root.picture.width == 0: Icon { glyph: Glyph.music; tint: Tokens.blush; size: root.side * 0.42; }
+    if root.picture.width > 0: Image { width: 100%; height: 100%; source: root.picture; image-fit: cover; }
+}
+
+// Light that crosses a picture on its way.
+component Shimmer inherits Rectangle {
+    private property <float> phase: Motion.reduced ? 0.5 : mod(animation-tick() / 1400ms, 1) * 2.4 - 0.7;
+    Rectangle { x: parent.width * (root.phase - 0.5); width: 100%; background: @linear-gradient(110deg, transparent 0%, Tokens.text.with-alpha(0.16) 50%, transparent 100%); }
+}
+
+component LibraryPanel inherits VerticalLayout {
+    spacing: 12px;
+    Rectangle {
+        height: 36px;
+        border-radius: 18px;
+        background: Tokens.card;
+        HorizontalLayout {
+            padding-left: 12px;
+            padding-right: 8px;
+            spacing: 8px;
+            VerticalLayout { alignment: center; Icon { glyph: Glyph.search; tint: Quiet.ink; size: 15px; } }
+            Rectangle {
+                horizontal-stretch: 1;
+                clip: true;
+                if field.text == "": Body { x: 0; text: @tr("Search, or paste a Spotify link"); color: Quiet.ink; }
+                field := TextInput {
+                    width: 100%;
+                    height: 100%;
+                    vertical-alignment: center;
+                    single-line: true;
+                    font-size: 13px;
+                    color: Tokens.text;
+                    text <=> MusicState.query;
+                    accessible-label: @tr("Search, or paste a Spotify link");
+                    edited => { MusicState.searched(); }
+                    accepted => { MusicState.submitted(); }
+                }
+            }
+            if MusicState.query != "": VerticalLayout { alignment: center; BareButton { glyph: Glyph.error; label: @tr("Clear"); clicked => { MusicState.query = ""; MusicState.searched(); } } }
+        }
+    }
+    if MusicState.query == "" && (MusicState.library.length > 0 || MusicState.arriving > 0): Flickable {
+        height: 105px;
+        content-width: max(self.width, (MusicState.library.length + MusicState.arriving) * 96px);
+        HorizontalLayout {
+            alignment: start;
+            spacing: 12px;
+            for _ in MusicState.arriving: VerticalLayout { alignment: start; Rectangle { width: 84px; height: 84px; border-radius: 12px; background: Tokens.card; clip: true; Shimmer { } } }
+            for item in MusicState.library: Press {
+                width: 84px;
+                ring: 12px;
+                label: item.title;
+                clicked => { MusicState.chosen(item.uri); }
+                VerticalLayout {
+                    spacing: 6px;
+                    alignment: start;
+                    Cover { side: 84px; border-radius: 12px; picture: item.cover; }
+                    Strong { text: item.title; font-size: 12px; overflow: elide; }
+                }
+                if self.has-hover: RoundButton { x: 58px; y: 4px; side: 22px; glyph: Glyph.close; fill: #000000A0; label: @tr("Remove"); clicked => { MusicState.removed(item.uri); } }
+            }
+        }
+    }
+    if MusicState.query == "" && MusicState.library.length == 0 && MusicState.arriving == 0: Note {
+        text: @tr("Paste the link of a playlist, an album or a song from Spotify to keep it here.");
+        wrap: word-wrap;
+        horizontal-alignment: center;
+    }
+    if MusicState.query != "": VerticalLayout {
+        for item[index] in MusicState.library: Press {
+            height: 48px;
+            ring: 12px;
+            label: item.title;
+            clicked => { MusicState.chosen(item.uri); }
+            Rectangle { border-radius: 12px; background: index == 0 || parent.has-hover ? Tokens.card : transparent; }
+            HorizontalLayout {
+                padding-left: 8px;
+                padding-right: 8px;
+                spacing: 10px;
+                VerticalLayout { alignment: center; Cover { side: 34px; picture: item.cover; } }
+                VerticalLayout { alignment: center; spacing: 1px; horizontal-stretch: 1; Strong { text: item.title; overflow: elide; } Note { text: item.subtitle; } }
+            }
+        }
+        for service[index] in MusicState.services: Press {
+            height: 48px;
+            ring: 12px;
+            label: service;
+            clicked => { MusicState.service-chosen(index); }
+            Rectangle { border-radius: 12px; background: (index == 0 && MusicState.library.length == 0) || parent.has-hover ? Tokens.card : transparent; }
+            HorizontalLayout {
+                padding-left: 8px;
+                spacing: 10px;
+                VerticalLayout { width: 34px; alignment: center; HorizontalLayout { alignment: center; Icon { glyph: Glyph.outside; tint: Quiet.ink; } } }
+                Strong { text: @tr("Search in {}", service); }
+            }
+        }
+    }
+}
+
+component MixerPanel inherits VerticalLayout {
+    spacing: 10px;
+    if MusicState.outputs.length > 1: Flickable {
+        height: 28px;
+        content-width: max(self.width, outputs.preferred-width);
+        outputs := HorizontalLayout {
+            alignment: start;
+            spacing: 8px;
+            for output in MusicState.outputs: Press {
+                height: 28px;
+                label: output.name;
+                width: name.preferred-width + 24px;
+                clicked => { MusicState.output-chosen(output.id); }
+                Rectangle { border-radius: 14px; background: output.is-used ? Tokens.blush : Tokens.card; }
+                name := Text { text: output.name; font-size: 12px; font-weight: 500; color: output.is-used ? black : Tokens.text; }
+            }
+        }
+    }
+    if MusicState.apps.length == 0: VerticalLayout { padding: 14px; Note { text: @tr("No app is making sound."); horizontal-alignment: center; } }
+    if MusicState.apps.length > 0: Panel {
+        height: min(MusicState.apps.length, 5) * 42px;
+        clip: true;
+        Flickable {
+            content-height: MusicState.apps.length * 42px;
+            VerticalLayout {
+                for app in MusicState.apps: HorizontalLayout {
+                    height: 42px;
+                    padding-left: 12px;
+                    padding-right: 12px;
+                    spacing: 10px;
+                    VerticalLayout { alignment: center; Icon { glyph: Glyph.window; size: 20px; } }
+                    Body { text: app.name; width: 130px; overflow: elide; }
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        alignment: center;
+                        Scrubber {
+                            label: @tr("Volume");
+                            fraction: app.percent / 100;
+                            tint: app.percent == 0 ? Quiet.ink : Tokens.blush;
+                            moved(to) => { MusicState.volume-changed(app.id, round(to * 100)); }
+                        }
+                    }
+                    Note { text: app.percent == 0 ? @tr("Muted") : app.percent + "%"; width: 58px; horizontal-alignment: right; }
+                    VerticalLayout {
+                        alignment: center;
+                        RoundButton {
+                            side: 28px;
+                            glyph: app.percent == 0 ? Glyph.speaker-off : Glyph.speaker;
+                            ink: app.percent == 0 ? Tokens.ember : Tokens.text;
+                            label: app.percent == 0 ? @tr("Unmute") : @tr("Mute");
+                            clicked => { MusicState.volume-changed(app.id, app.percent == 0 ? 100 : 0); }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+component LyricsPanel inherits Rectangle {
+    height: 156px;
+    clip: true;
+    if MusicState.phase == LyricsPhase.off: VerticalLayout {
+        alignment: center;
+        padding-left: 24px;
+        padding-right: 24px;
+        spacing: 10px;
+        Strong { text: @tr("See the words of your songs?"); horizontal-alignment: center; }
+        Note {
+            text: @tr("Kaleido asks lrclib.net, a free database. It sends the title, the artist and the length of the songs whose words you open, and nothing else.");
+            wrap: word-wrap;
+            horizontal-alignment: center;
+        }
+        HorizontalLayout { alignment: center; Words { text: @tr("Look them up"); ink: Tokens.blush; size: 13px; weight: 500; clicked => { MusicState.lyrics-allowed(); } } }
+    }
+    if MusicState.phase == LyricsPhase.searching: Note { text: "…"; font-size: 24px; }
+    if MusicState.phase == LyricsPhase.missing: Note { text: @tr("Nobody has written these words down yet."); }
+    if MusicState.phase == LyricsPhase.failed: VerticalLayout {
+        alignment: center;
+        spacing: 8px;
+        Note { text: @tr("The lyrics did not arrive."); horizontal-alignment: center; }
+        HorizontalLayout { alignment: center; Words { text: @tr("Try again"); ink: Tokens.blush; clicked => { MusicState.lyrics-retried(); } } }
+    }
+    if MusicState.phase == LyricsPhase.found: Flickable {
+        interactive: !MusicState.is-timed;
+        content-height: MusicState.lines.length * 29px + (MusicState.is-timed ? 128px : 24px);
+        content-y: MusicState.is-timed ? -scroll.value * 29px : 0;
+        scroll := Spring { target: max(0, MusicState.line); feel: Feels.expand; }
+        for line[index] in MusicState.lines: Rectangle {
+            y: (MusicState.is-timed ? 64px : 12px) + index * 29px;
+            x: 0;
+            width: 100%;
+            height: 29px;
+            private property <bool> is-now: index == MusicState.line || !MusicState.is-timed;
+            // Lines fade towards both edges, like a mask.
+            private property <float> far: MusicState.is-timed ? clamp(1.35 - abs(index - max(0, MusicState.line)) * 0.35, 0, 1) : 1;
+            Text {
+                x: 0;
+                width: 100%;
+                text: line == "" ? "♪" : line;
+                font-size: MusicState.is-timed ? 15px : 13px;
+                font-weight: MusicState.is-timed ? 600 : 400;
+                color: Tokens.text;
+                overflow: elide;
+                bright := Spring { target: (is-now ? 1 : 0.35) * far; }
+                opacity: clamp(bright.value, 0, 1);
+            }
+            if MusicState.is-timed: TouchArea { clicked => { MusicState.line-chosen(index); } }
+        }
+    }
+}
+
+export component MusicPage inherits Rectangle {
+    // The colors of the cover, blurred behind it.
+    if MusicState.cover.width > 0: Rectangle {
+        x: -20px;
+        y: -18px;
+        width: 170px;
+        height: 130px;
+        opacity: MusicState.is-playing ? 0.5 : 0.2;
+        clip: true;
+        Image { width: 100%; height: 100%; source: MusicState.cover; image-fit: fill; }
+        Rectangle { backdrop-blur: 46px; }
+        Rectangle { background: @radial-gradient(circle, transparent 0%, transparent 30%, black 100%); }
+    }
+    beat := Spring { target: MusicState.is-playing ? 1 : 0.9; feel: Feels.cover; }
+    VerticalLayout {
+        spacing: 12px;
+        HorizontalLayout {
+            spacing: 14px;
+            Cover { picture: MusicState.cover; transform-scale: beat.value; }
+            VerticalLayout {
+                horizontal-stretch: 1;
+                alignment: center;
+                spacing: 2px;
+                Title { font-size: 15px; text: MusicState.has-media ? MusicState.title : @tr("Nothing playing"); }
+                Note { overflow: elide; text: MusicState.has-media ? MusicState.subtitle : @tr("Play a song or a video in any app"); }
+            }
+            if MusicState.is-playing: Reveal { horizontal-stretch: 0; max-width: self.preferred-width; VerticalLayout { alignment: center; Equalizer { } } }
+        }
+        if MusicState.has-length: HorizontalLayout {
+            spacing: 10px;
+            HorizontalLayout { width: 40px; Rolling { text: MusicState.elapsed; ink: Quiet.ink; size: 10px; } }
+            Scrubber { label: @tr("Position"); fraction: MusicState.fraction; moved(to) => { MusicState.scrubbed(to); } released => { MusicState.sought(); } }
+            HorizontalLayout { width: 40px; alignment: end; Rolling { text: MusicState.remaining; ink: Quiet.ink; size: 10px; down: true; } }
+        }
+        Rectangle {
+            height: 40px;
+            HorizontalLayout {
+                alignment: center;
+                spacing: 34px;
+                Transport { glyph: MusicState.is-web ? Glyph.back : Glyph.previous; label: MusicState.is-web ? @tr("Back 10 seconds") : @tr("Previous"); clicked => { MusicState.previous(); } }
+                Transport { size: 32px; glyph: MusicState.is-playing ? Glyph.pause : Glyph.play; label: MusicState.is-playing ? @tr("Pause") : @tr("Play"); clicked => { MusicState.played(); } }
+                Transport { glyph: MusicState.is-web ? Glyph.forward : Glyph.next; label: MusicState.is-web ? @tr("Forward 10 seconds") : @tr("Next"); clicked => { MusicState.next(); } }
+            }
+            HorizontalLayout {
+                x: 0;
+                width: 80px;
+                PanelButton { on: MusicState.panel == MusicPanel.library; glyph: Glyph.search; label: @tr("Search and playlists"); clicked => { MusicState.panel = self.on ? MusicPanel.none : MusicPanel.library; } }
+                PanelButton { on: MusicState.panel == MusicPanel.mixer; glyph: Glyph.mixer; label: @tr("Volume of each app"); clicked => { MusicState.panel = self.on ? MusicPanel.none : MusicPanel.mixer; } }
+            }
+            if MusicState.can-read: PanelButton { x: parent.width - self.width; on: MusicState.panel == MusicPanel.lyrics; glyph: Glyph.lyrics; label: @tr("Lyrics"); clicked => { MusicState.panel = self.on ? MusicPanel.none : MusicPanel.lyrics; } }
+        }
+        if MusicState.panel == MusicPanel.library || (!MusicState.has-media && MusicState.panel == MusicPanel.none): Reveal { feel: Feels.expand; LibraryPanel { } }
+        if MusicState.panel == MusicPanel.lyrics && MusicState.can-read: Reveal { feel: Feels.expand; LyricsPanel { } }
+        if MusicState.panel == MusicPanel.mixer: Reveal { feel: Feels.expand; MixerPanel { } }
+        if MusicState.problem != "": Problem { text: MusicState.problem; horizontal-alignment: center; }
+    }
+}

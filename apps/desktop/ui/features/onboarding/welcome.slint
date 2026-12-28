@@ -1,0 +1,223 @@
+import { Tokens } from "@tokens";
+import { Glyph, Icon } from "../../design/atoms/icon.slint";
+import { Body, Note, Problem, Quiet, Strong } from "../../design/atoms/type.slint";
+import { Press, Switch, Words } from "../../design/atoms/buttons.slint";
+import { Card, NoteRow, Panel, Row } from "../../design/molecules/card.slint";
+import { Mark, MarkMood, Shapes } from "../../design/atoms/mark.slint";
+import { AgentState, ConnectRow } from "../agents/agents.slint";
+import { Flag, SettingsState } from "../settings/settings.slint";
+import { Feels, Reveal, Spring } from "../../design/motion.slint";
+
+export enum WelcomePage { hello, you, presence, agents, ready }
+
+export global WelcomeState {
+    in property <WelcomePage> page;
+    in property <int> step;
+    in property <int> steps: 5;
+    // What is written so far, as strokes on a sheet of 440 by 189.
+    in property <string> greeting;
+    // The light, small: it is stretched to the window.
+    in property <image> aurora;
+    in property <bool> moves-forward: true;
+    in property <string> word;
+    in property <length> pen: 13px;
+    in property <bool> is-explained;
+    in property <bool> is-awake;
+    callback moved(int);
+}
+
+// Slow light rising from the bottom edge.
+component Aurora inherits Image {
+    width: 100%;
+    height: 100%;
+    source: WelcomeState.aurora;
+    image-fit: fill;
+    accessible-role: none;
+}
+
+component Step inherits VerticalLayout {
+    in property <Glyph> glyph;
+    in property <color> tint;
+    in property <string> title;
+    in property <string> text;
+    alignment: center;
+    spacing: 16px;
+    HorizontalLayout { alignment: center; Rectangle { width: 76px; height: 76px; border-radius: 19px; background: @linear-gradient(180deg, root.tint.mix(Tokens.text, 0.85) 0%, root.tint 100%); Icon { glyph: root.glyph; size: 40px; } } }
+    Text { text: root.title; color: Tokens.text; font-size: 26px; font-weight: 700; horizontal-alignment: center; wrap: word-wrap; }
+    Text { text: root.text; color: Quiet.ink; font-size: 15px; horizontal-alignment: center; wrap: word-wrap; }
+    VerticalLayout { padding-top: 8px; spacing: 10px; @children }
+}
+
+component Arrival inherits Reveal { width: 100%; height: 100%; feel: Feels.smooth; smallest: 1; slide: WelcomeState.moves-forward ? 44px : -44px; }
+
+export component WelcomeWindow inherits Window {
+    title: "Kaleido";
+    icon: @image-url("../../../../../brand/out/icon-512.png");
+    background: black;
+    width: 640px;
+    height: 560px;
+    Aurora { opacity: WelcomeState.page == WelcomePage.hello ? 1 : WelcomeState.page == WelcomePage.ready ? 0.7 : 0; visible: self.opacity > 0; animate opacity { duration: 1s; easing: ease-out; } }
+    FocusScope {
+        key-pressed(event) => {
+            if (event.text == Key.Return) { WelcomeState.moved(1); return accept; }
+            reject
+        }
+        VerticalLayout {
+            padding-left: 56px;
+            padding-right: 56px;
+            padding-top: 48px;
+            padding-bottom: 32px;
+            Rectangle {
+                vertical-stretch: 1;
+                if WelcomeState.page == WelcomePage.hello: Arrival { VerticalLayout {
+                    alignment: center;
+                    spacing: 24px;
+                    HorizontalLayout {
+                        alignment: center;
+                        Rectangle {
+                            width: 440px;
+                            height: 189px;
+                            accessible-role: text;
+                            accessible-label: WelcomeState.word;
+                            if WelcomeState.greeting != "": Path {
+                                // Slint shrinks a path so that its stroke fits; the pen of macOS goes past the sheet.
+                                width: parent.width + WelcomeState.pen;
+                                height: parent.height + WelcomeState.pen;
+                                viewbox-width: 440;
+                                viewbox-height: 189;
+                                commands: WelcomeState.greeting;
+                                stroke: Tokens.text;
+                                stroke-width: WelcomeState.pen;
+                                stroke-line-cap: round;
+                                stroke-line-join: round;
+                            }
+                            if WelcomeState.greeting == "" && WelcomeState.is-explained: Text { text: WelcomeState.word; color: Tokens.text; font-size: 84px; font-weight: 700; }
+                        }
+                    }
+                    HorizontalLayout {
+                        alignment: center;
+                        Rectangle {
+                            width: 44px;
+                            height: 44px;
+                            opacity: clamp(explained.value, 0, 1);
+                            explained := Spring { target: WelcomeState.is-explained ? 1 : 0; feel: { response: 0.9, damping: 1 }; }
+                            glow := Spring { target: WelcomeState.is-awake ? 1 : 0; feel: { response: 0.6, damping: 0.55 }; }
+                            Rectangle { width: 124px; height: 124px; opacity: clamp(glow.value, 0, 1); background: @radial-gradient(circle, Tokens.ember.with-alpha(0.22) 0%, Tokens.ember.with-alpha(0.10) 35%, transparent 70%); }
+                            Mark { width: 44px; height: 44px; mood: WelcomeState.is-awake ? MarkMood.awake : MarkMood.asleep; }
+                        }
+                    }
+                    HorizontalLayout {
+                        alignment: center;
+                        Rectangle {
+                            width: 380px;
+                            height: about.preferred-height;
+                            told := Spring { target: WelcomeState.is-explained ? 1 : 0; feel: { response: 0.9, damping: 1 }; }
+                            about := Text {
+                            y: (1 - told.value) * 8px;
+                            width: 380px;
+                            opacity: clamp(told.value, 0, 1);
+                            text: @tr("I'm Kaleido. All your little tools, in one piece, at the top of your screen.");
+                            color: Quiet.ink;
+                            font-size: 15px;
+                            wrap: word-wrap;
+                            horizontal-alignment: center;
+                            }
+                        }
+                    }
+                } }
+                if WelcomeState.page == WelcomePage.you: Arrival { VerticalLayout {
+                    alignment: center;
+                    spacing: 14px;
+                    Text { text: @tr("Make it yours"); color: Tokens.text; font-size: 26px; font-weight: 700; horizontal-alignment: center; }
+                    Text { text: @tr("Choose the pieces you want close. You can change them later."); color: Quiet.ink; font-size: 15px; horizontal-alignment: center; wrap: word-wrap; }
+                    VerticalLayout {
+                        padding-top: 8px;
+                        spacing: 10px;
+                        Panel {
+                            height: 38px;
+                            if field.text == "": Text { x: 12px; text: @tr("What should I call you?"); color: Quiet.ink; font-size: 15px; }
+                            field := TextInput { x: 12px; width: parent.width - 24px; height: 100%; vertical-alignment: center; single-line: true; font-size: 15px; color: Tokens.text; text <=> SettingsState.name; accessible-label: @tr("What should I call you?"); edited => { SettingsState.named(); } accepted => { WelcomeState.moved(1); } }
+                        }
+                        Card {
+                            for module[index] in SettingsState.modules: Row {
+                                first: index == 0;
+                                VerticalLayout { width: 22px; alignment: center; Icon { glyph: module.glyph; tint: module.tint; } }
+                                Strong { text: module.title; horizontal-stretch: 1; }
+                                VerticalLayout { alignment: center; Switch { large: true; label: module.title; on: module.is-on; toggled => { SettingsState.module-toggled(module.id); } } }
+                            }
+                        }
+                    }
+                    Note { text: @tr("Your name and choices never leave this computer."); horizontal-alignment: center; }
+                } }
+                if WelcomeState.page == WelcomePage.presence: Arrival { Step {
+                    glyph: Glyph.sun;
+                    tint: Tokens.sky;
+                    title: @tr("Awake when you need it");
+                    text: SettingsState.can-nudge ? @tr("Keep your computer from sleeping, and Teams and Slack from marking you away while you read or think.") : @tr("Keep your computer from sleeping while you read or think.");
+                    if SettingsState.can-nudge: Card {
+                        Row {
+                            first: true;
+                            VerticalLayout { horizontal-stretch: 1; spacing: 2px; Strong { text: @tr("Stay active in Teams and Slack"); } Note { text: @tr("Moves the pointer one pixel and back. Check that your company allows it."); wrap: word-wrap; } }
+                            VerticalLayout { alignment: center; Switch { large: true; label: @tr("Stay active in Teams and Slack"); on: SettingsState.presence; toggled => { SettingsState.flipped(Flag.presence); } } }
+                        }
+                    }
+                } }
+                if WelcomeState.page == WelcomePage.agents: Arrival { Step {
+                    glyph: Glyph.agents;
+                    tint: Tokens.mint;
+                    title: @tr("Your agents, under control");
+                    text: @tr("See what your coding agents are doing and answer their requests from here. Nothing is approved without your click.");
+                    Panel {
+                        height: min(236px, max(36px, AgentState.all.length * 59px));
+                        clip: true;
+                        Flickable {
+                            content-height: offers.preferred-height;
+                            offers := VerticalLayout {
+                                for agent[index] in AgentState.all: ConnectRow { first: index == 0; agent: agent; toggled => { AgentState.connected(agent.id); } }
+                                if AgentState.all.length == 0: NoteRow { first: true; text: @tr("No compatible agents are installed on this computer."); }
+                            }
+                        }
+                    }
+                    if AgentState.problem != "": Problem { text: AgentState.problem; }
+                } }
+                if WelcomeState.page == WelcomePage.ready: Arrival { VerticalLayout {
+                    alignment: center;
+                    spacing: 22px;
+                    HorizontalLayout { alignment: center; Mark { width: 60px; height: 60px; mood: MarkMood.happy; } }
+                    Text { text: @tr("All set"); color: Tokens.text; font-size: 26px; font-weight: 700; horizontal-alignment: center; }
+                    Text { text: @tr("Click the K at the top of the screen, or press"); color: Quiet.ink; font-size: 15px; horizontal-alignment: center; }
+                    HorizontalLayout {
+                        alignment: center;
+                        spacing: 8px;
+                        for key in ["Ctrl", "Alt", "K"]: Rectangle { width: 56px; height: 48px; border-radius: 11px; background: Tokens.card; Text { text: key; color: Tokens.text; font-size: 17px; font-weight: 600; } }
+                    }
+                    Text { text: "“" + @tr("Set a timer for 25 minutes") + "”"; color: Tokens.text; font-size: 15px; font-italic: true; horizontal-alignment: center; }
+                } }
+            }
+            HorizontalLayout {
+                height: 36px;
+                HorizontalLayout { width: 110px; alignment: start; Words { height: 36px; size: 13px; text: @tr("Back"); visible: WelcomeState.step > 0; clicked => { WelcomeState.moved(-1); } } }
+                HorizontalLayout {
+                    horizontal-stretch: 1;
+                    alignment: center;
+                    spacing: 7px;
+                    for dot in WelcomeState.steps: VerticalLayout {
+                        alignment: center;
+                        Rectangle { grow := Spring { target: dot == WelcomeState.step ? 1 : 0; feel: Feels.bubble; } width: 6px + 12px * grow.value; height: 6px; border-radius: 3px; background: Tokens.text.with-alpha(dot == WelcomeState.step ? 1 : 0.25); }
+                    }
+                }
+                HorizontalLayout {
+                    width: 110px;
+                    alignment: end;
+                    Press {
+                        width: max(94px, go.preferred-width + 36px);
+                        label: go.text;
+                        clicked => { WelcomeState.moved(1); }
+                        Rectangle { border-radius: 18px; background: Tokens.text.with-alpha(parent.has-hover ? 0.3 : 0.22); }
+                        go := Text { text: WelcomeState.page == WelcomePage.ready ? @tr("Start") : @tr("Continue"); color: Tokens.text; font-size: 13px; }
+                    }
+                }
+            }
+        }
+    }
+}

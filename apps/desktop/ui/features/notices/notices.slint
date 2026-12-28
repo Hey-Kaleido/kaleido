@@ -1,0 +1,81 @@
+import { Tokens } from "@tokens";
+import { Glyph, Icon } from "../../design/atoms/icon.slint";
+import { Note, Quiet, Strong } from "../../design/atoms/type.slint";
+import { BareButton, Pill, Words } from "../../design/atoms/buttons.slint";
+import { Panel } from "../../design/molecules/card.slint";
+
+export struct NoticeRow { id: int, glyph: Glyph, tint: color, text: string, detail: string, time: string }
+
+export global NoticeState {
+    in property <string> ask;
+    in property <[NoticeRow]> rows;
+    in property <int> count;
+    in property <bool> has-unseen;
+    in-out property <bool> is-shown;
+    callback reviewed();
+    callback opened(int);
+    callback dismissed(int);
+    callback cleared();
+}
+
+component Strip inherits Panel {
+    in property <Glyph> glyph;
+    in property <color> tint;
+    in property <string> text;
+    in property <string> detail;
+    in property <string> time;
+    callback clicked;
+    TouchArea { clicked => { root.clicked(); } }
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 8px;
+        padding-top: 8px;
+        padding-bottom: 8px;
+        spacing: 10px;
+        VerticalLayout { alignment: center; Icon { glyph: root.glyph; tint: root.tint; size: 19px; } }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            min-height: 28px;
+            alignment: center;
+            spacing: 1px;
+            Strong { text: root.text; overflow: elide; }
+            if root.detail != "": Note { text: root.detail; overflow: elide; }
+        }
+        if root.time != "": Note { text: root.time; }
+        VerticalLayout { alignment: center; @children }
+    }
+}
+
+// News above every page. Closing the island does not remove it.
+export component NoticeStrips inherits VerticalLayout {
+    private property <bool> shows-all;
+    spacing: 6px;
+    if NoticeState.ask != "": Strip {
+        glyph: Glyph.alert;
+        tint: Tokens.ember;
+        text: NoticeState.ask;
+        clicked => { NoticeState.reviewed(); }
+        Pill { text: @tr("Review"); fill: Tokens.ember; clicked => { NoticeState.reviewed(); } }
+    }
+    if NoticeState.is-shown: VerticalLayout {
+        spacing: 6px;
+        for row[index] in NoticeState.rows: VerticalLayout {
+            if index == 0 || root.shows-all: Strip {
+                glyph: row.glyph;
+                tint: row.tint;
+                text: row.text;
+                detail: row.detail;
+                time: row.time;
+                clicked => { NoticeState.opened(row.id); }
+                BareButton { glyph: Glyph.close; icon-size: 11px; label: @tr("Dismiss"); clicked => { NoticeState.dismissed(row.id); } }
+            }
+        }
+        if NoticeState.count > 1: HorizontalLayout {
+            padding-left: 12px;
+            padding-right: 12px;
+            Words { text: root.shows-all ? @tr("Show less") : @tr("{} more", NoticeState.count - 1); clicked => { root.shows-all = !root.shows-all; } }
+            Rectangle { }
+            Words { text: @tr("Dismiss all"); clicked => { NoticeState.cleared(); } }
+        }
+    }
+}

@@ -1,0 +1,621 @@
+import { Tokens } from "@tokens";
+import { Glyph, Icon } from "../../design/atoms/icon.slint";
+import { Body, Caption, Heading, Note, Problem, Quiet } from "../../design/atoms/type.slint";
+import { BareButton, Pill, Press, Words } from "../../design/atoms/buttons.slint";
+import { ClockField } from "../../design/molecules/clock.slint";
+import { FieldRow, FormRow, Group, LinkRow, PickerRow, SwitchRow, Hinted } from "../../design/molecules/form.slint";
+import { AgentState, ConnectRow } from "../agents/agents.slint";
+import { Scrubber } from "../../design/molecules/scrubber.slint";
+
+export enum SettingsPage { general, appearance, assistant, presence, connections, about, discord, obs, twitch, weather, document }
+export enum Flag { login, awake-key, microphone-key, brief, clips, sounds, downloads, hours, presence, app-rules, display, agents-awake, updates, voice }
+export enum Link { off, connecting, on, failed }
+export enum Provider { off, claude-code, claude, compatible }
+export enum Check { none, running, works, failed }
+export enum UpdateStage { idle, checking, current, available, installing, installed }
+export struct ModuleRow { id: int, title: string, glyph: Glyph, tint: color, is-on: bool }
+export struct WorkDay { id: int, letter: string, name: string, is-on: bool }
+export struct RuleRow { id: string, name: string }
+export struct VoiceRow { title: string, license: string, action: string, is-loading: bool, progress: float, is-enabled: bool }
+
+export global SettingsState {
+    in-out property <SettingsPage> page;
+    // How far the page is, to take pictures of its end.
+    in property <length> scroll;
+    in property <string> problem;
+    in-out property <string> name;
+    in property <[string]> languages;
+    in property <int> language;
+    in property <string> hold-hint;
+    in property <bool> opens-at-login;
+    in property <bool> awake-key;
+    in property <bool> microphone-key;
+    in property <bool> brief;
+    in property <bool> clips;
+    in property <bool> sounds;
+    in property <[color]> themes;
+    in property <[string]> theme-names;
+    in property <int> theme;
+    in property <[ModuleRow]> modules;
+    in property <bool> downloads;
+    in property <Provider> provider;
+    in property <[string]> claude-models;
+    in property <int> claude-model;
+    in-out property <string> address;
+    in property <string> host;
+    in property <bool> is-local;
+    in property <bool> has-key;
+    in-out property <string> key;
+    in property <[string]> models;
+    in property <int> model: -1;
+    in-out property <string> typed-model;
+    in property <Check> check;
+    in property <string> check-reason;
+    in property <bool> can-check;
+    in property <bool> speaks;
+    in property <[string]> voices;
+    in property <int> voice;
+    in property <int> speed: 1;
+    in property <[VoiceRow]> voice-packs;
+    in property <string> voice-problem;
+    in property <bool> can-speak;
+    in property <bool> is-speaking;
+    in property <bool> hours-on;
+    in property <[WorkDay]> days;
+    in property <int> start-minute;
+    in property <int> end-minute;
+    in property <string> start;
+    in property <string> end;
+    in property <bool> can-nudge;
+    in property <bool> presence;
+    in property <[string]> idles;
+    in property <int> idle;
+    in property <bool> app-rules-on;
+    in property <[RuleRow]> rules;
+    in property <[string]> open-apps;
+    in property <bool> display;
+    in property <[string]> extends;
+    in property <int> extend;
+    in property <[string]> lengths;
+    in property <[bool]> length-marks;
+    in property <string> shown-lengths;
+    in property <bool> agents-awake;
+    in property <bool> has-agents;
+    in-out property <string> discord-id;
+    in property <Link> discord;
+    in property <string> discord-problem;
+    in property <bool> discord-allowed;
+    in-out property <string> port;
+    in-out property <string> password;
+    in property <Link> obs;
+    in property <string> obs-problem;
+    in-out property <string> channel;
+    in property <string> kept-channel;
+    in property <bool> is-wrong-channel;
+    in-out property <string> town;
+    in property <string> kept-town;
+    in property <[string]> towns;
+    in property <string> town-problem;
+    in property <bool> is-searching;
+    in property <string> version;
+    in property <UpdateStage> stage;
+    in property <string> stage-text;
+    in property <float> progress;
+    in property <string> update-label;
+    in property <bool> updates;
+    in property <string> document-title;
+    in property <[styled-text]> document;
+    callback named();
+    callback language-picked(int);
+    callback flipped(Flag);
+    callback theme-picked(int);
+    callback module-toggled(int);
+    callback provider-picked(int);
+    callback claude-picked(int);
+    callback address-changed();
+    callback server-picked(int);
+    callback key-saved();
+    callback key-removed();
+    callback model-picked(int);
+    callback model-typed();
+    callback checked();
+    callback voice-picked(int);
+    callback speed-picked(int);
+    callback voice-acted(int);
+    callback voice-tried();
+    callback day-toggled(int);
+    callback start-changed(int);
+    callback end-changed(int);
+    callback idle-picked(int);
+    callback rule-added(int);
+    callback rule-removed(string);
+    callback extend-picked(int);
+    callback length-toggled(int);
+    callback discord-changed();
+    callback discord-connected();
+    callback discord-left();
+    callback obs-connected();
+    callback obs-left();
+    callback channel-saved();
+    callback town-searched();
+    callback town-picked(int);
+    callback town-removed();
+    callback update-acted();
+    callback update-cancelled();
+    callback document-opened(int);
+    callback link-opened(string);
+    callback supported();
+}
+
+component General inherits VerticalLayout {
+    spacing: 12px;
+    Group {
+        FieldRow { first: true; text: @tr("What should I call you?"); value <=> SettingsState.name; edited => { SettingsState.named(); } }
+        PickerRow { text: @tr("Language"); options: SettingsState.languages; selected: SettingsState.language; picked(index) => { SettingsState.language-picked(index); } }
+        SwitchRow { text: @tr("Open at login"); on: SettingsState.opens-at-login; toggled => { SettingsState.flipped(Flag.login); } }
+        if SettingsState.problem != "": FormRow { Problem { text: SettingsState.problem; } }
+    }
+    Group {
+        title: @tr("Shortcuts");
+        FormRow { first: true; Body { text: @tr("Open Kaleido"); horizontal-stretch: 1; } Body { text: "Ctrl+Alt+K"; color: Quiet.ink; } }
+        SwitchRow { text: @tr("Keep the computer awake with {}", "Ctrl+Alt+A"); on: SettingsState.awake-key; toggled => { SettingsState.flipped(Flag.awake-key); } }
+        SwitchRow { text: @tr("Mute the microphone with {}", "Ctrl+Alt+M"); on: SettingsState.microphone-key; toggled => { SettingsState.flipped(Flag.microphone-key); } }
+    }
+    Group {
+        SwitchRow { first: true; text: @tr("Greet me with my day, once a day"); on: SettingsState.brief; toggled => { SettingsState.flipped(Flag.brief); } }
+        SwitchRow { text: @tr("Remember the last texts I copy, until I quit"); on: SettingsState.clips; toggled => { SettingsState.flipped(Flag.clips); } }
+        SwitchRow { text: @tr("Play sounds"); on: SettingsState.sounds; toggled => { SettingsState.flipped(Flag.sounds); } }
+    }
+}
+
+component ThemeTile inherits Press {
+    in property <color> tint;
+    in property <bool> on;
+    height: 42px;
+    ring: 11px;
+    horizontal-stretch: 1;
+    preferred-width: 0;
+    border-radius: 11px;
+    border-width: root.on ? 2px : 0;
+    border-color: Quiet.accent;
+    Rectangle {
+        x: 4px;
+        y: 4px;
+        width: parent.width - 8px;
+        height: 34px;
+        border-bottom-left-radius: 9px;
+        border-bottom-right-radius: 9px;
+        border-width: 1px;
+        border-color: Tokens.text.with-alpha(0.2);
+        background: @linear-gradient(180deg, black 0%, root.tint.mix(black, 0.35) 50%, root.tint.mix(black, 0.92) 100%);
+    }
+}
+
+component ModuleTile inherits Press {
+    in property <ModuleRow> module;
+    height: 48px;
+    ring: 10px;
+    horizontal-stretch: 1;
+    preferred-width: 0;
+    min-width: 0;
+    label: root.module.title;
+    accessible-checkable: true;
+    accessible-checked: root.module.is-on;
+    Rectangle {
+        border-radius: 10px;
+        background: root.module.is-on ? black : transparent;
+        border-width: root.module.is-on ? 0 : 1px;
+        border-color: Quiet.faint;
+        VerticalLayout {
+            alignment: center;
+            spacing: 3px;
+            HorizontalLayout { alignment: center; Icon { glyph: root.module.glyph; tint: root.module.is-on ? root.module.tint : Quiet.faint; } }
+            Text { text: root.module.title; font-size: 10px; font-weight: 500; color: root.module.is-on ? Tokens.text : Quiet.ink; horizontal-alignment: center; }
+        }
+    }
+}
+
+component Appearance inherits VerticalLayout {
+    Group {
+        leads: true;
+        title: @tr("Island");
+        FormRow {
+            first: true;
+            VerticalLayout {
+                spacing: 8px;
+                Body { text: @tr("Color of the open island"); }
+                HorizontalLayout {
+                    spacing: 6px;
+                    for tint[index] in SettingsState.themes: ThemeTile { tint: tint; label: SettingsState.theme-names[index]; on: index == SettingsState.theme; clicked => { SettingsState.theme-picked(index); } }
+                }
+            }
+        }
+        FormRow {
+            VerticalLayout {
+                spacing: 8px;
+                Hinted { text: @tr("Pieces on the island"); hint: @tr("Press one to take it off or bring it back. The focus timer is on the Today page."); }
+                HorizontalLayout { spacing: 6px; for module in SettingsState.modules: ModuleTile { module: module; clicked => { SettingsState.module-toggled(module.id); } } }
+            }
+        }
+        SwitchRow { text: @tr("Show the progress of downloads"); on: SettingsState.downloads; toggled => { SettingsState.flipped(Flag.downloads); } }
+    }
+}
+
+component Assistant inherits VerticalLayout {
+    private property <bool> asks-claude: SettingsState.provider == Provider.claude || SettingsState.provider == Provider.claude-code;
+    private property <bool> is-server: SettingsState.provider == Provider.compatible;
+    private property <bool> takes-key: SettingsState.provider == Provider.claude || (root.is-server && SettingsState.host != "");
+    Group {
+        footer: SettingsState.provider == Provider.off ? @tr("Reminders, events, timers and music work without a model. A model answers everything else.")
+            : SettingsState.provider == Provider.claude-code ? @tr("Uses your plan and its limits. It also works with “claude setup-token”: save the token in your shell profile as CLAUDE_CODE_OAUTH_TOKEN. Kaleido never sees it.")
+            : SettingsState.is-local ? @tr("Your questions never leave this computer.")
+            : @tr("Your key stays in the password store of this computer and is sent only to {}, which bills you directly.", SettingsState.host == "" ? "—" : SettingsState.host);
+        PickerRow {
+            first: true;
+            text: @tr("Who answers");
+            options: [@tr("Only built-in commands"), @tr("Claude Code on this computer"), @tr("Claude, with an API key"), @tr("OpenAI or another server")];
+            selected: SettingsState.provider == Provider.off ? 0 : SettingsState.provider == Provider.claude-code ? 1 : SettingsState.provider == Provider.claude ? 2 : 3;
+            picked(index) => { SettingsState.provider-picked(index); }
+        }
+        if root.asks-claude: PickerRow { text: @tr("Model"); options: SettingsState.claude-models; selected: SettingsState.claude-model; picked(index) => { SettingsState.claude-picked(index); } }
+        if root.is-server: FieldRow { text: @tr("Address"); value <=> SettingsState.address; edited => { SettingsState.address-changed(); } }
+        if root.is-server: PickerRow { text: @tr("Choose a server"); options: ["OpenAI", "OpenRouter", "Ollama", "LM Studio"]; picked(index) => { SettingsState.server-picked(index); } }
+        if root.is-server && SettingsState.host == "": FormRow { Problem { text: @tr("The address must start with https://, unless the server is on this computer."); } }
+        if root.takes-key && SettingsState.has-key: FormRow {
+            Body { text: @tr("API key"); horizontal-stretch: 1; }
+            Icon { glyph: Glyph.lock; tint: Quiet.ink; size: 15px; }
+            Body { text: @tr("Saved on this computer"); color: Quiet.ink; }
+            Pill { text: @tr("Remove"); clicked => { SettingsState.key-removed(); } }
+        }
+        if root.takes-key && !SettingsState.has-key: FieldRow {
+            text: SettingsState.is-local ? @tr("API key, if it needs one") : @tr("API key");
+            secret: true;
+            value <=> SettingsState.key;
+            accepted => { SettingsState.key-saved(); }
+            Pill { text: @tr("Save"); enabled: SettingsState.key != ""; clicked => { SettingsState.key-saved(); } }
+        }
+        if SettingsState.provider == Provider.claude && !SettingsState.has-key: FormRow {
+            Words { size: 13px; ink: Quiet.accent; text: @tr("Get a key from Anthropic"); clicked => { SettingsState.link-opened("https://platform.claude.com/settings/keys"); } }
+            Rectangle { }
+        }
+        if root.is-server && SettingsState.host != "" && SettingsState.models.length == 0: FieldRow { text: @tr("Model"); value <=> SettingsState.typed-model; edited => { SettingsState.model-typed(); } }
+        if root.is-server && SettingsState.host != "" && SettingsState.models.length > 0: PickerRow {
+            text: @tr("Model");
+            options: SettingsState.models;
+            selected: SettingsState.model;
+            shown: SettingsState.model >= 0 ? SettingsState.models[SettingsState.model] : @tr("Choose one");
+            picked(index) => { SettingsState.model-picked(index); }
+        }
+        if SettingsState.provider != Provider.off: FormRow {
+            if SettingsState.check == Check.none: Body { text: @tr("Connection"); horizontal-stretch: 1; }
+            if SettingsState.check == Check.running: Body { text: @tr("Asking…"); color: Quiet.ink; horizontal-stretch: 1; }
+            if SettingsState.check == Check.works: Icon { glyph: Glyph.check-circle; tint: Tokens.mint; }
+            if SettingsState.check == Check.works: Body { text: @tr("It works"); color: Tokens.mint; horizontal-stretch: 1; }
+            if SettingsState.check == Check.failed: Problem { text: SettingsState.check-reason; horizontal-stretch: 1; }
+            VerticalLayout { alignment: center; Pill { text: @tr("Check"); enabled: SettingsState.can-check && SettingsState.check != Check.running; clicked => { SettingsState.checked(); } } }
+        }
+        if SettingsState.problem != "": FormRow { Problem { text: SettingsState.problem; } }
+    }
+    Group {
+        title: @tr("Voice");
+        SwitchRow {
+            first: true;
+            text: @tr("Say answers out loud");
+            hint: @tr("Speaks on your computer, without the internet. It stays silent in calls, during your events and when the sound is off.");
+            on: SettingsState.speaks;
+            toggled => { SettingsState.flipped(Flag.voice); }
+        }
+        if SettingsState.speaks && SettingsState.can-speak: PickerRow { text: @tr("Voice"); options: SettingsState.voices; selected: SettingsState.voice; picked(index) => { SettingsState.voice-picked(index); } }
+        for pack[index] in SettingsState.speaks ? SettingsState.voice-packs : []: FormRow {
+            VerticalLayout {
+                horizontal-stretch: 1;
+                alignment: center;
+                spacing: 2px;
+                Body { text: @tr("Natural voice"); }
+                Note { text: pack.title; font-size: 11px; }
+                HorizontalLayout { alignment: start; Words { size: 11px; ink: Quiet.accent; text: @tr("Its license forbids some uses, such as imitating someone to deceive."); clicked => { SettingsState.link-opened(pack.license); } } }
+            }
+            if pack.is-loading: VerticalLayout {
+                width: 110px;
+                alignment: center;
+                Rectangle {
+                    height: 6px;
+                    border-radius: 3px;
+                    background: Quiet.fill;
+                    clip: true;
+                    accessible-role: progress-indicator;
+                    accessible-label: pack.title;
+                    accessible-value: round(pack.progress * 100) + "%";
+                    Rectangle { x: 0; width: parent.width * pack.progress; background: Quiet.accent; }
+                }
+            }
+            VerticalLayout { alignment: center; Pill { text: pack.action; enabled: pack.is-enabled; clicked => { SettingsState.voice-acted(index); } } }
+        }
+        if SettingsState.voice-problem != "": FormRow { Problem { text: SettingsState.voice-problem; } }
+        if SettingsState.speaks && SettingsState.can-speak: PickerRow { text: @tr("Speed"); options: [@tr("Slow"), @tr("Normal"), @tr("Fast")]; selected: SettingsState.speed; picked(index) => { SettingsState.speed-picked(index); } }
+        if SettingsState.speaks && SettingsState.can-speak: FormRow {
+            Pill { text: SettingsState.is-speaking ? @tr("Stop") : @tr("Listen to a sample"); clicked => { SettingsState.voice-tried(); } }
+            Rectangle { }
+        }
+    }
+}
+
+component Presence inherits VerticalLayout {
+    spacing: 12px;
+    Group {
+        footer: SettingsState.can-nudge
+            ? @tr("The computer stays awake during these hours. When you are idle, Kaleido moves the pointer one pixel and back so chat apps see you as active. Check that your company allows it.")
+            : @tr("The computer stays awake during these hours.");
+        SwitchRow { first: true; text: @tr("My work hours"); on: SettingsState.hours-on; toggled => { SettingsState.flipped(Flag.hours); } }
+        FormRow {
+            Body { text: @tr("Days"); horizontal-stretch: 1; }
+            HorizontalLayout {
+                spacing: 4px;
+                for day in SettingsState.days: Press {
+                    width: 32px;
+                    height: 24px;
+                    ring: 6px;
+                    label: day.name;
+                    accessible-checkable: true;
+                    accessible-checked: day.is-on;
+                    clicked => { SettingsState.day-toggled(day.id); }
+                    Rectangle { border-radius: 6px; background: Tokens.text.with-alpha(day.is-on ? 0.25 : 0.06); Text { text: day.letter; font-size: 13px; color: day.is-on ? Tokens.text : Quiet.ink; } }
+                }
+            }
+        }
+        FormRow { Body { text: @tr("From"); horizontal-stretch: 1; } ClockField { label: @tr("From"); minute: SettingsState.start-minute; text: SettingsState.start; changed-to(minute) => { SettingsState.start-changed(minute); } } }
+        FormRow { Body { text: @tr("To"); horizontal-stretch: 1; } ClockField { label: @tr("To"); minute: SettingsState.end-minute; text: SettingsState.end; changed-to(minute) => { SettingsState.end-changed(minute); } } }
+        if SettingsState.can-nudge: SwitchRow { text: @tr("Stay active in Teams and Slack"); detail: @tr("They may show you as away"); on: SettingsState.presence; toggled => { SettingsState.flipped(Flag.presence); } }
+        if SettingsState.can-nudge && SettingsState.presence: PickerRow { text: @tr("Move the pointer after"); options: SettingsState.idles; selected: SettingsState.idle; picked(index) => { SettingsState.idle-picked(index); } }
+    }
+    Group {
+        SwitchRow { first: true; text: @tr("Keep the computer awake while these apps are open"); on: SettingsState.app-rules-on; toggled => { SettingsState.flipped(Flag.app-rules); } }
+        if SettingsState.app-rules-on: VerticalLayout {
+            for rule in SettingsState.rules: FormRow { Body { text: rule.name; horizontal-stretch: 1; } Pill { text: @tr("Remove"); clicked => { SettingsState.rule-removed(rule.id); } } }
+            PickerRow { text: @tr("Add App…"); options: SettingsState.open-apps; picked(index) => { SettingsState.rule-added(index); } }
+        }
+        SwitchRow { text: @tr("Keep the display on too"); on: SettingsState.display; toggled => { SettingsState.flipped(Flag.display); } }
+    }
+    Group {
+        PickerRow { first: true; text: @tr("Extend by"); options: SettingsState.extends; selected: SettingsState.extend; picked(index) => { SettingsState.extend-picked(index); } }
+        PickerRow { text: @tr("Lengths on the island"); many: true; options: SettingsState.lengths; marks: SettingsState.length-marks; shown: SettingsState.shown-lengths; picked(index) => { SettingsState.length-toggled(index); } }
+    }
+}
+
+component Connections inherits VerticalLayout {
+    spacing: 12px;
+    private property <string> yes: @tr("Connected");
+    private property <string> no: @tr("Set Up");
+    Group {
+        leads: true;
+        title: @tr("Agents");
+        for agent[index] in AgentState.all: ConnectRow { inset: 10px; tail: 10px; air: 7px; min-height: 37px; first: index == 0; brief: true; agent: agent; toggled => { AgentState.connected(agent.id); } }
+        if AgentState.all.length == 0: FormRow { first: true; Note { text: @tr("No compatible agents are installed on this computer."); } }
+        if AgentState.problem != "": FormRow { Problem { text: AgentState.problem; } }
+        if SettingsState.has-agents: SwitchRow { text: @tr("Keep the computer awake while they work"); on: SettingsState.agents-awake; toggled => { SettingsState.flipped(Flag.agents-awake); } }
+    }
+    Group {
+        title: @tr("Apps");
+        LinkRow { first: true; glyph: Glyph.headphones; text: "Discord"; value: SettingsState.discord == Link.on ? root.yes : root.no; clicked => { SettingsState.page = SettingsPage.discord; } }
+        LinkRow { glyph: Glyph.record; text: "OBS"; value: SettingsState.obs == Link.on ? root.yes : root.no; clicked => { SettingsState.page = SettingsPage.obs; } }
+        LinkRow { glyph: Glyph.chat; text: "Twitch"; value: SettingsState.kept-channel != "" ? SettingsState.kept-channel : root.no; clicked => { SettingsState.page = SettingsPage.twitch; } }
+        LinkRow { glyph: Glyph.cloud-sun; text: @tr("Weather"); value: SettingsState.kept-town != "" ? SettingsState.kept-town : root.no; clicked => { SettingsState.page = SettingsPage.weather; } }
+    }
+}
+
+component About inherits VerticalLayout {
+    spacing: 12px;
+    Group {
+        FormRow {
+            first: true;
+            VerticalLayout { horizontal-stretch: 1; alignment: center; spacing: 2px; Body { text: @tr("Version {}", SettingsState.version); } if SettingsState.stage-text != "": Note { text: SettingsState.stage-text; wrap: word-wrap; } }
+            if SettingsState.stage == UpdateStage.installing: VerticalLayout {
+                alignment: center;
+                Rectangle { width: 110px; height: 6px; border-radius: 3px; background: Quiet.fill; clip: true; Rectangle { x: 0; width: parent.width * SettingsState.progress; background: Quiet.accent; } }
+            }
+            VerticalLayout {
+                alignment: center;
+                Pill {
+                    enabled: SettingsState.stage != UpdateStage.checking;
+                    text: SettingsState.update-label;
+                    clicked => { if (SettingsState.stage == UpdateStage.installing) { SettingsState.update-cancelled(); } else { SettingsState.update-acted(); } }
+                }
+            }
+        }
+        SwitchRow { text: @tr("Look for new versions once a day"); detail: @tr("Kaleido asks GitHub, which sees your internet address and nothing else."); on: SettingsState.updates; toggled => { SettingsState.flipped(Flag.updates); } }
+        if SettingsState.problem != "": FormRow { Problem { text: SettingsState.problem; } }
+    }
+    Group {
+        LinkRow { first: true; glyph: Glyph.hand; text: @tr("Privacy"); clicked => { SettingsState.document-opened(0); } }
+        LinkRow { glyph: Glyph.lock; text: @tr("Security"); clicked => { SettingsState.document-opened(1); } }
+        LinkRow { glyph: Glyph.terms; text: @tr("Terms"); clicked => { SettingsState.document-opened(2); } }
+        LinkRow { glyph: Glyph.license; text: @tr("Kaleido license"); clicked => { SettingsState.document-opened(3); } }
+        LinkRow { glyph: Glyph.package; text: @tr("Open-source licenses"); clicked => { SettingsState.document-opened(4); } }
+    }
+}
+
+component LinkState inherits HorizontalLayout {
+    in property <Link> link;
+    in property <string> idle;
+    in property <string> waiting;
+    in property <string> problem;
+    horizontal-stretch: 1;
+    spacing: 6px;
+    if root.link == Link.on: VerticalLayout { alignment: center; Icon { glyph: Glyph.check-circle; tint: Tokens.mint; } }
+    if root.link != Link.failed: Body { text: root.link == Link.on ? @tr("Connected") : root.link == Link.connecting ? root.waiting : root.idle; color: root.link == Link.on ? Tokens.mint : Tokens.text; horizontal-stretch: 1; }
+    if root.link == Link.failed: Problem { text: root.problem; horizontal-stretch: 1; }
+}
+
+component Discord inherits VerticalLayout {
+    private property <bool> is-busy: SettingsState.discord == Link.on || SettingsState.discord == Link.connecting;
+    spacing: 12px;
+    Group {
+        footer: @tr("See your call on the island, and mute, deafen or leave from there or by voice. Kaleido asks only for your voice settings, never for messages.");
+        FieldRow { first: true; text: @tr("Application ID"); enabled: !root.is-busy; value <=> SettingsState.discord-id; edited => { SettingsState.discord-changed(); } }
+        FormRow {
+            LinkState { link: SettingsState.discord; idle: SettingsState.discord-allowed ? @tr("Waiting for Discord to open") : "Discord"; waiting: @tr("Allow it in Discord…"); problem: SettingsState.discord-problem; }
+            if root.is-busy: Pill { text: SettingsState.discord == Link.on ? @tr("Disconnect") : @tr("Cancel"); clicked => { SettingsState.discord-left(); } }
+            if !root.is-busy: Pill { text: @tr("Connect"); enabled: SettingsState.discord-id != ""; clicked => { SettingsState.discord-connected(); } }
+        }
+        if SettingsState.discord == Link.off && SettingsState.discord-allowed: FormRow { Pill { text: @tr("Forget the permission"); clicked => { SettingsState.discord-left(); } } Rectangle { } }
+    }
+    if SettingsState.discord != Link.on: Group {
+        title: @tr("Before you connect");
+        footer: @tr("Discord opens this door only to applications it has approved, or to their owner. Until it approves Kaleido, you use your own, for free.");
+        FormRow { first: true; Words { size: 13px; ink: Quiet.accent; text: @tr("Create an application in Discord"); clicked => { SettingsState.link-opened("https://discord.com/developers/applications"); } } Rectangle { } }
+        FormRow { Body { text: @tr("Redirect to add in OAuth2"); horizontal-stretch: 1; } TextInput { read-only: true; text: "http://127.0.0.1"; color: Quiet.ink; font-size: 13px; } }
+        FormRow { Body { text: @tr("Public Client"); horizontal-stretch: 1; } Body { text: @tr("On"); color: Quiet.ink; } }
+    }
+}
+
+component Obs inherits VerticalLayout {
+    private property <bool> is-busy: SettingsState.obs == Link.on || SettingsState.obs == Link.connecting;
+    Group {
+        footer: @tr("In OBS open Tools, WebSocket Server Settings, turn it on and copy the password from there. Going live always waits for your yes.");
+        FieldRow { first: true; text: @tr("Port"); enabled: !root.is-busy; value <=> SettingsState.port; }
+        if !root.is-busy: FieldRow { text: @tr("Password"); placeholder: @tr("From OBS"); secret: true; value <=> SettingsState.password; accepted => { SettingsState.obs-connected(); } }
+        FormRow {
+            LinkState { link: SettingsState.obs; idle: "OBS"; waiting: @tr("Looking for OBS…"); problem: SettingsState.obs-problem; }
+            Pill { text: root.is-busy ? @tr("Disconnect") : @tr("Connect"); clicked => { if (root.is-busy) { SettingsState.obs-left(); } else { SettingsState.obs-connected(); } } }
+        }
+    }
+}
+
+component Twitch inherits VerticalLayout {
+    Group {
+        footer: @tr("The chat appears when you go live with OBS, or when you say “show the Twitch chat”. Kaleido reads it without your account and cannot write.");
+        FieldRow {
+            first: true;
+            text: @tr("Your channel");
+            placeholder: @tr("Name or link");
+            value <=> SettingsState.channel;
+            accepted => { SettingsState.channel-saved(); }
+            Pill { text: @tr("Save"); clicked => { SettingsState.channel-saved(); } }
+        }
+        if SettingsState.is-wrong-channel: FormRow { Problem { text: @tr("That is not a Twitch channel."); } }
+    }
+}
+
+component Weather inherits VerticalLayout {
+    Group {
+        footer: @tr("Off until you write a town. OpenStreetMap finds it, and MET Norway tells its weather from a point rounded to about one kilometer. Your location is never read.");
+        if SettingsState.kept-town != "": FormRow { first: true; Body { text: @tr("Your town"); horizontal-stretch: 1; } Body { text: SettingsState.kept-town; color: Quiet.ink; } Pill { text: @tr("Remove"); clicked => { SettingsState.town-removed(); } } }
+        if SettingsState.kept-town == "": FieldRow { first: true; text: @tr("Your town"); placeholder: @tr("City and country"); value <=> SettingsState.town; accepted => { SettingsState.town-searched(); } }
+        if SettingsState.is-searching: FormRow { Note { text: "…"; } }
+        if SettingsState.town-problem != "": FormRow { Problem { text: SettingsState.town-problem; } }
+        for town[index] in SettingsState.towns: FormRow { Body { text: town; horizontal-stretch: 1; overflow: elide; } Pill { text: @tr("Choose"); clicked => { SettingsState.town-picked(index); } } }
+    }
+}
+
+export component SettingsWindow inherits Window {
+    title: @tr("Settings");
+    icon: @image-url("../../../../../brand/out/icon-512.png");
+    background: #1A1A1B;
+    min-width: 740px;
+    max-width: 740px;
+    min-height: 586px;
+    max-height: 586px;
+    private property <SettingsPage> page: SettingsState.page;
+    private property <bool> is-detail: root.page == SettingsPage.discord || root.page == SettingsPage.obs || root.page == SettingsPage.twitch || root.page == SettingsPage.weather || root.page == SettingsPage.document;
+    private property <SettingsPage> area: !root.is-detail ? root.page : root.page == SettingsPage.document ? SettingsPage.about : SettingsPage.connections;
+    private property <[{ page: SettingsPage, title: string, glyph: Glyph }]> areas: [
+        { page: SettingsPage.general, title: @tr("General"), glyph: Glyph.gear-line },
+        { page: SettingsPage.appearance, title: @tr("Appearance"), glyph: Glyph.brush },
+        { page: SettingsPage.assistant, title: @tr("Assistant"), glyph: Glyph.sparkle-line },
+        { page: SettingsPage.presence, title: @tr("Presence"), glyph: Glyph.sun-line },
+        { page: SettingsPage.connections, title: @tr("Connections"), glyph: Glyph.link-line },
+        { page: SettingsPage.about, title: @tr("About"), glyph: Glyph.info },
+    ];
+    private property <string> heading: root.page == SettingsPage.general ? @tr("General") : root.page == SettingsPage.appearance ? @tr("Appearance") : root.page == SettingsPage.assistant ? @tr("Assistant")
+        : root.page == SettingsPage.presence ? @tr("Presence") : root.page == SettingsPage.connections ? @tr("Connections") : root.page == SettingsPage.about ? @tr("About") : root.page == SettingsPage.discord ? "Discord"
+        : root.page == SettingsPage.obs ? "OBS" : root.page == SettingsPage.twitch ? "Twitch" : root.page == SettingsPage.weather ? @tr("Weather") : SettingsState.document-title;
+    changed page => { scroll.content-y = 0; }
+    FocusScope {
+        key-pressed(event) => {
+            if (event.text == Key.Escape && root.is-detail) { SettingsState.page = root.area; return accept; }
+            reject
+        }
+    }
+    HorizontalLayout {
+        Rectangle {
+            width: 220px;
+            Rectangle {
+                x: 8px;
+                y: 8px;
+                width: 204px;
+                height: parent.height - 16px;
+                border-radius: 18px;
+                background: #2C2C2E;
+                border-width: 1px;
+                border-color: Tokens.text.with-alpha(0.06);
+                VerticalLayout {
+                    padding: 10px;
+                    padding-top: 20px;
+                    for area in root.areas: Press {
+                        height: 38px;
+                        ring: 8px;
+                        label: area.title;
+                        clicked => { SettingsState.page = area.page; }
+                        Rectangle { border-radius: 8px; background: area.page == root.area ? Tokens.text.with-alpha(0.1) : transparent; }
+                        HorizontalLayout {
+                            padding-left: 10px;
+                            spacing: 8px;
+                            VerticalLayout { alignment: center; Icon { glyph: area.glyph; size: 19px; tint: Quiet.ink; } }
+                            Body { text: area.title; color: Tokens.text.with-alpha(area.page == root.area ? 0.95 : 0.7); }
+                        }
+                    }
+                    Rectangle { vertical-stretch: 1; }
+                    Press {
+                        height: 36px;
+                        ring: 8px;
+                        label: @tr("Support Kaleido");
+                        clicked => { SettingsState.supported(); }
+                        HorizontalLayout {
+                            padding-left: 10px;
+                            padding-right: 8px;
+                            spacing: 10px;
+                            VerticalLayout { alignment: center; Icon { glyph: Glyph.heart; tint: Tokens.blush; size: 16px; } }
+                            Body { text: @tr("Support Kaleido"); horizontal-stretch: 1; }
+                            VerticalLayout { alignment: center; Icon { glyph: Glyph.outside; tint: Quiet.ink; size: 13px; } }
+                        }
+                    }
+                }
+            }
+        }
+        VerticalLayout {
+            HorizontalLayout {
+                height: 60px;
+                padding-left: root.is-detail ? 18px : 28px;
+                spacing: 6px;
+                if root.is-detail: VerticalLayout { alignment: center; BareButton { glyph: Glyph.caret-left; ink: Tokens.text; label: @tr("Back"); clicked => { SettingsState.page = root.area; } } }
+                Heading { text: root.heading; }
+            }
+            scroll := Flickable {
+                private property <length> asked: SettingsState.scroll;
+                changed asked => { self.content-y = -clamp(self.asked, 0px, max(0px, self.content-height - self.height)); }
+                content-height: detail.preferred-height;
+                detail := VerticalLayout {
+                    width: scroll.width;
+                    padding: 20px;
+                    padding-top: 18px;
+                    alignment: start;
+                    if root.page == SettingsPage.general: General { }
+                    if root.page == SettingsPage.appearance: Appearance { }
+                    if root.page == SettingsPage.assistant: Assistant { }
+                    if root.page == SettingsPage.presence: Presence { }
+                    if root.page == SettingsPage.connections: Connections { }
+                    if root.page == SettingsPage.about: About { }
+                    if root.page == SettingsPage.discord: Discord { }
+                    if root.page == SettingsPage.obs: Obs { }
+                    if root.page == SettingsPage.twitch: Twitch { }
+                    if root.page == SettingsPage.weather: Weather { }
+                    if root.page == SettingsPage.document: VerticalLayout {
+                        padding-left: 8px;
+                        spacing: 8px;
+                        for paragraph in SettingsState.document: StyledText { text: paragraph; default-color: Tokens.text; default-font-size: 13px; link-color: Quiet.accent; link-clicked(address) => { SettingsState.link-opened(address); } }
+                    }
+                }
+            }
+        }
+    }
+}

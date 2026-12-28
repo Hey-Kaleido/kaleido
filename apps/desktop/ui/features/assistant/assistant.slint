@@ -1,0 +1,318 @@
+import { Tokens } from "@tokens";
+import { Mark, MarkMood } from "../../design/atoms/mark.slint";
+import { Bloom } from "../../design/atoms/bloom.slint";
+import { Icon, Glyph } from "../../design/atoms/icon.slint";
+import { Body, Caption, Note, Quiet, Strong, Title } from "../../design/atoms/type.slint";
+import { BareButton, Pill, RoundButton, Words } from "../../design/atoms/buttons.slint";
+import { Card, NoteRow, OfferRow, Panel, Row } from "../../design/molecules/card.slint";
+import { DrawnAnswer, DrawnPiece } from "drawn.slint";
+
+export enum CardKind { empty, ideas, help, confirm, answer, unanswered, clips, clips-off, weather, choices, files }
+export struct Idea { glyph: Glyph, tint: color, name: string, example: string }
+export struct AgentOffer { id: int, glyph: Glyph, title: string }
+export struct ClipRow { id: int, text: string, time: string, is-link: bool, is-copied: bool }
+export struct FileRow { path: string, name: string, folder: string }
+export struct SkyStep { time: string, glyph: Glyph, tint: color, degrees: string, sky: string }
+
+export global AssistantState {
+    in-out property <string> input;
+    in-out property <float> gaze-x;
+    in-out property <float> gaze-y;
+    in property <MarkMood> mood;
+    in property <bool> is-thinking;
+    in property <CardKind> card;
+    in property <[Idea]> ideas;
+    in property <[Idea]> abilities;
+    in property <Glyph> look;
+    in property <color> look-tint;
+    in property <string> title;
+    in property <string> detail;
+    in property <string> action;
+    in property <[DrawnPiece]> pieces;
+    in property <[AgentOffer]> offers;
+    in property <[ClipRow]> clips;
+    in property <[string]> choices;
+    in property <[FileRow]> files;
+    in property <string> feedback;
+    in property <bool> is-problem;
+    // Changes every time the field must take the keyboard.
+    in property <int> focus-turn;
+    in property <string> town;
+    in property <string> degrees;
+    in property <SkyStep> now;
+    in property <string> range;
+    in property <[SkyStep]> ahead;
+    in property <string> warning;
+    in property <bool> has-tomorrow;
+    in property <SkyStep> tomorrow;
+    in property <styled-text> credit;
+    callback edited();
+    callback returned();
+    callback sent();
+    callback confirmed();
+    callback cancelled();
+    callback chosen(string);
+    callback helped();
+    callback said(string);
+    callback copied();
+    callback set-up();
+    callback asked(int);
+    callback clips-allowed();
+    callback clip-copied(int);
+    callback clip-forgotten(int);
+    callback clips-cleared();
+    callback app-chosen(int);
+    callback file-opened(string);
+    callback file-shown(string);
+    callback credited(string);
+}
+
+component IdeaRow inherits Row {
+    in property <Idea> idea;
+    act: root.idea.example;
+    acted => { AssistantState.chosen(root.idea.example); }
+    VerticalLayout { width: 22px; alignment: center; HorizontalLayout { alignment: center; Icon { glyph: root.idea.glyph; tint: root.idea.tint; size: 16px; } } }
+    Body { text: root.idea.example; color: Quiet.ink; horizontal-stretch: 1; overflow: elide; }
+}
+
+component AbilityRow inherits Row {
+    in property <Idea> idea;
+    gap: 12px;
+    act: root.idea.example;
+    acted => { AssistantState.chosen(root.idea.example); }
+    VerticalLayout { width: 28px; alignment: center; HorizontalLayout { alignment: center; Icon { glyph: root.idea.glyph; tint: root.idea.tint; size: 17px; } } }
+    VerticalLayout { horizontal-stretch: 1; spacing: 1px; Body { text: root.idea.name; } Note { text: "“" + root.idea.example + "”"; overflow: elide; } }
+}
+
+component WeatherCard inherits Card {
+    Row {
+        first: true;
+        air: 13px;
+        VerticalLayout {
+            spacing: 14px;
+            HorizontalLayout {
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    Note { text: AssistantState.town; color: Tokens.text; font-weight: 600; }
+                    Text { text: AssistantState.degrees; color: Tokens.text; font-size: 36px; font-weight: 500; }
+                }
+                VerticalLayout {
+                    alignment: start;
+                    spacing: 2px;
+                    HorizontalLayout { alignment: end; Icon { glyph: AssistantState.now.glyph; tint: AssistantState.now.tint; size: 20px; } }
+                    Note { text: AssistantState.now.sky; color: Tokens.text; font-weight: 500; horizontal-alignment: right; }
+                    Note { text: AssistantState.range; horizontal-alignment: right; }
+                }
+            }
+            HorizontalLayout {
+                for step in AssistantState.ahead: VerticalLayout {
+                    horizontal-stretch: 1;
+                    preferred-width: 0;
+                    spacing: 4px;
+                    accessible-role: text;
+                    accessible-label: step.time + " " + step.sky + " " + step.degrees;
+                    Caption { text: step.time; horizontal-alignment: center; }
+                    HorizontalLayout { alignment: center; Icon { glyph: step.glyph; tint: step.tint; size: 17px; } }
+                    Note { text: step.degrees; color: Tokens.text; font-weight: 500; horizontal-alignment: center; }
+                }
+            }
+        }
+    }
+    if AssistantState.warning != "": Row {
+        VerticalLayout { alignment: center; Icon { glyph: Glyph.umbrella; size: 16px; } }
+        Body { text: AssistantState.warning; horizontal-stretch: 1; }
+    }
+    if AssistantState.has-tomorrow: Row {
+        gap: 8px;
+        Body { text: @tr("Tomorrow"); horizontal-stretch: 1; }
+        VerticalLayout { alignment: center; Icon { glyph: AssistantState.tomorrow.glyph; tint: AssistantState.tomorrow.tint; size: 16px; } }
+        Body { text: AssistantState.tomorrow.sky; color: Quiet.ink; }
+        Body { text: AssistantState.tomorrow.degrees; }
+    }
+    Row {
+        StyledText {
+            horizontal-stretch: 1;
+            text: AssistantState.credit;
+            default-color: Quiet.ink;
+            link-color: Quiet.ink;
+            default-font-size: 10px;
+            link-clicked(address) => { AssistantState.credited(address); }
+        }
+    }
+}
+
+export component AssistantPage inherits VerticalLayout {
+    spacing: 14px;
+    if AssistantState.is-thinking: VerticalLayout {
+        spacing: 12px;
+        HorizontalLayout { alignment: center; Bloom { } }
+        Title { text: AssistantState.input; color: Quiet.ink; font-weight: 500; horizontal-alignment: center; wrap: word-wrap; }
+        Note { text: @tr("Thinking…"); horizontal-alignment: center; }
+    }
+    if !AssistantState.is-thinking: HorizontalLayout {
+        height: 34px;
+        spacing: 14px;
+        VerticalLayout { alignment: center; Mark { width: 24px; height: 24px; mood: AssistantState.mood; gaze-x: AssistantState.gaze-x; gaze-y: AssistantState.gaze-y; } }
+        Rectangle {
+            horizontal-stretch: 1;
+            clip: true;
+            private property <int> focus-turn: AssistantState.focus-turn;
+            changed focus-turn => { self.take-keyboard(); }
+            init => { self.take-keyboard(); }
+            function take-keyboard() {
+                field.focus();
+                field.set-selection-offsets(1000000, 1000000);
+            }
+            if field.text == "": Text { x: 0; text: @tr("Ask for something"); color: Tokens.text.with-alpha(0.45); font-size: 17px; }
+            field := TextInput {
+                x: 0;
+                width: 100%;
+                height: 100%;
+                vertical-alignment: center;
+                single-line: true;
+                font-size: 17px;
+                color: Tokens.text;
+                text <=> AssistantState.input;
+                accessible-label: @tr("Ask for something");
+                edited => { AssistantState.edited(); }
+                accepted => { AssistantState.returned(); }
+            }
+        }
+        if AssistantState.input != "" && AssistantState.card != CardKind.confirm: VerticalLayout {
+            alignment: center;
+            RoundButton { glyph: Glyph.send; fill: Quiet.accent; label: @tr("Send"); clicked => { AssistantState.sent(); } }
+        }
+    }
+    if AssistantState.card == CardKind.confirm: Panel {
+        VerticalLayout {
+            padding: 12px;
+            spacing: 12px;
+            HorizontalLayout {
+                spacing: 12px;
+                Rectangle { width: 38px; height: 38px; border-radius: 10px; background: AssistantState.look-tint; Icon { glyph: AssistantState.look; size: 20px; } }
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    alignment: center;
+                    spacing: 2px;
+                    Strong { text: AssistantState.title; font-weight: 700; wrap: word-wrap; }
+                    Note { text: AssistantState.detail; wrap: word-wrap; }
+                }
+            }
+            HorizontalLayout {
+                spacing: 8px;
+                Pill { large: true; horizontal-stretch: 1; preferred-width: 0; min-width: 0; text: @tr("Cancel"); clicked => { AssistantState.cancelled(); } }
+                Pill { large: true; horizontal-stretch: 1; preferred-width: 0; min-width: 0; text: AssistantState.action; fill: Quiet.accent; clicked => { AssistantState.confirmed(); } }
+            }
+        }
+    }
+    if AssistantState.card == CardKind.answer: Panel {
+        VerticalLayout {
+            padding: 14px;
+            spacing: 10px;
+            scroll := Flickable {
+                height: min(300px, drawn.preferred-height);
+                content-height: drawn.preferred-height;
+                interactive: drawn.preferred-height > 300px;
+                drawn := DrawnAnswer { width: scroll.width; pieces: AssistantState.pieces; chosen(say) => { AssistantState.said(say); } }
+            }
+            HorizontalLayout {
+                alignment: start;
+                spacing: 6px;
+                VerticalLayout { alignment: center; Icon { glyph: Glyph.copy; tint: Quiet.ink; size: 15px; } }
+                Words { size: 13px; text: @tr("Copy"); clicked => { AssistantState.copied(); } }
+            }
+        }
+    }
+    if AssistantState.card == CardKind.help: Panel {
+        height: 330px;
+        clip: true;
+        Flickable {
+            content-height: all.preferred-height;
+            all := VerticalLayout { for idea[index] in AssistantState.abilities: AbilityRow { first: index == 0; idea: idea; } }
+        }
+    }
+    if AssistantState.card == CardKind.ideas: Card {
+        for idea[index] in AssistantState.ideas: IdeaRow { first: index == 0; idea: idea; }
+        Row { act: @tr("See everything I can do"); acted => { AssistantState.helped(); } Strong { text: @tr("See everything I can do"); horizontal-stretch: 1; } }
+    }
+    if AssistantState.card == CardKind.unanswered: Card {
+        OfferRow {
+            first: true;
+            glyph: Glyph.bubble;
+            title: @tr("Answer here");
+            reason: @tr("Use your Claude Code, your own API key or a model on this computer.");
+            action: @tr("Set Up");
+            clicked => { AssistantState.set-up(); }
+        }
+        for offer in AssistantState.offers: OfferRow {
+            glyph: offer.glyph;
+            title: offer.title;
+            reason: @tr("Opens in your terminal with this question.");
+            action: @tr("Open");
+            clicked => { AssistantState.asked(offer.id); }
+        }
+    }
+    if AssistantState.card == CardKind.clips-off: Card {
+        OfferRow {
+            first: true;
+            glyph: Glyph.clipboard;
+            tint: Quiet.ink;
+            title: @tr("Remember what I copy");
+            reason: @tr("The last 30 texts, in memory until you quit. What your password manager marks as private is left out.");
+            action: @tr("Allow");
+            clicked => { AssistantState.clips-allowed(); }
+        }
+    }
+    if AssistantState.card == CardKind.clips: VerticalLayout {
+        spacing: 8px;
+        if AssistantState.clips.length == 0: Card { NoteRow { first: true; text: @tr("Copy something and it will show up here."); } }
+        if AssistantState.clips.length > 0: Panel {
+            height: min(300px, AssistantState.clips.length * 46px);
+            clip: true;
+            Flickable {
+                content-height: AssistantState.clips.length * 46px;
+                VerticalLayout {
+                    for clip[index] in AssistantState.clips: Row {
+                        height: 46px;
+                        first: index == 0;
+                        gap: 12px;
+                        act: clip.text;
+                        acted => { AssistantState.clip-copied(clip.id); }
+                        VerticalLayout { width: 22px; alignment: center; Icon { glyph: clip.is-copied ? Glyph.check : clip.is-link ? Glyph.link : Glyph.copy; tint: clip.is-copied ? Tokens.mint : Quiet.ink; size: 17px; } }
+                        Body { text: clip.text; horizontal-stretch: 1; overflow: elide; }
+                        Note { text: clip.time; }
+                        VerticalLayout { alignment: center; BareButton { width: 18px; glyph: Glyph.close; icon-size: 12px; label: @tr("Forget"); clicked => { AssistantState.clip-forgotten(clip.id); } } }
+                    }
+                }
+            }
+        }
+        if AssistantState.clips.length > 0: HorizontalLayout { padding-right: 12px; Rectangle { } Words { text: @tr("Forget all"); clicked => { AssistantState.clips-cleared(); } } }
+    }
+    if AssistantState.card == CardKind.weather: WeatherCard { }
+    if AssistantState.card == CardKind.choices: Card {
+        NoteRow { first: true; text: @tr("Which one?"); }
+        for app[index] in AssistantState.choices: Row {
+            gap: 12px;
+            act: app;
+            acted => { AssistantState.app-chosen(index); }
+            VerticalLayout { alignment: center; Icon { glyph: Glyph.window; size: 22px; } }
+            Body { text: app; horizontal-stretch: 1; }
+        }
+    }
+    if AssistantState.card == CardKind.files: Card {
+        for file[index] in AssistantState.files: Row {
+            first: index == 0;
+            gap: 12px;
+            act: file.name;
+            acted => { AssistantState.file-opened(file.path); }
+            VerticalLayout { alignment: center; Icon { glyph: Glyph.file; size: 24px; } }
+            VerticalLayout { horizontal-stretch: 1; spacing: 1px; Body { text: file.name; overflow: elide; } Note { text: file.folder; overflow: elide; } }
+            VerticalLayout { alignment: center; BareButton { glyph: Glyph.folder; icon-size: 18px; label: @tr("Show in its folder"); clicked => { AssistantState.file-shown(file.path); } } }
+        }
+    }
+    if AssistantState.feedback != "": HorizontalLayout {
+        spacing: 7px;
+        VerticalLayout { alignment: center; Icon { glyph: AssistantState.is-problem ? Glyph.question : Glyph.check-circle; tint: AssistantState.is-problem ? Tokens.ember : Tokens.mint; size: 17px; } }
+        Body { horizontal-stretch: 1; accessible-role: text; text: AssistantState.feedback; color: AssistantState.is-problem ? Tokens.ember : Tokens.mint; wrap: word-wrap; }
+    }
+}

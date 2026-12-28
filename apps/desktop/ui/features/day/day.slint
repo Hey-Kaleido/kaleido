@@ -1,0 +1,144 @@
+import { Tokens } from "@tokens";
+import { Glyph, Icon } from "../../design/atoms/icon.slint";
+import { Body, Note, Quiet, Strong, Title } from "../../design/atoms/type.slint";
+import { BareButton, Pill } from "../../design/atoms/buttons.slint";
+import { Panel } from "../../design/molecules/card.slint";
+import { Shapes } from "../../design/atoms/mark.slint";
+import { Feels, Motion, Reveal, Rolling, Spring } from "../../design/motion.slint";
+
+export struct WeekDay { letter: string, name: string, pieces: string, is-today: bool, is-ahead: bool, one: color, two: color, three: color, four: color }
+
+export global DayState {
+    in property <string> greeting;
+    in property <string> date;
+    in property <bool> has-timer: true;
+    in property <string> left;
+    in property <float> fraction;
+    in property <bool> is-on;
+    in property <bool> is-running;
+    in property <string> week-title;
+    in property <bool> has-week;
+    in property <[WeekDay]> week;
+    callback started(int);
+    callback toggled();
+    callback stopped();
+    callback shared();
+}
+
+component Ring inherits Rectangle {
+    in property <float> fraction;
+    width: 32px;
+    height: 32px;
+    border-radius: 16px;
+    border-width: 4px;
+    border-color: Tokens.text.with-alpha(0.12);
+    if root.fraction > 0.001: Path {
+        private property <angle> end: min(root.fraction, 0.9999) * 360deg;
+        width: 100%;
+        height: 100%;
+        viewbox-width: 32;
+        viewbox-height: 32;
+        stroke: Tokens.sun;
+        stroke-width: 4px;
+        stroke-line-cap: round;
+        MoveTo { x: 16; y: 2; }
+        ArcTo { x: 16 + 14 * sin(end); y: 16 - 14 * cos(end); radius-x: 14; radius-y: 14; sweep: true; large-arc: end > 180deg; }
+    }
+    Icon { glyph: Glyph.timer; tint: Tokens.sun; size: 15px; }
+}
+
+component Tile inherits Rectangle {
+    in property <WeekDay> day;
+    width: 40px;
+    height: 40px;
+    opacity: root.day.is-ahead ? 0.45 : 1;
+    for ink[index] in [root.day.one, root.day.two, root.day.four, root.day.three]: Rectangle {
+        private property <bool> is-right: mod(index, 2) == 1;
+        private property <bool> is-low: index >= 2;
+        x: is-right ? 21px : 0;
+        y: is-low ? 21px : 0;
+        width: 19px;
+        height: 19px;
+        // Each leaf points to the center.
+        border-top-left-radius: is-right != is-low ? 16.3px : 1.1px;
+        border-bottom-right-radius: is-right != is-low ? 16.3px : 1.1px;
+        border-top-right-radius: is-right != is-low ? 1.1px : 16.3px;
+        border-bottom-left-radius: is-right != is-low ? 1.1px : 16.3px;
+        background: ink;
+        grow := Spring { target: 1; feel: Feels.tile; }
+        private property <color> kept: ink;
+        changed kept => { grow.play(0.5); }
+        transform-scale: grow.value;
+    }
+}
+
+export component DayPage inherits VerticalLayout {
+    spacing: 14px;
+    VerticalLayout {
+        spacing: 1px;
+        Title { text: DayState.greeting; }
+        Body { text: DayState.date; color: Quiet.ink; }
+    }
+    if DayState.has-timer: Panel {
+        HorizontalLayout {
+            padding: 9px;
+            padding-left: 12px;
+            padding-right: 12px;
+            spacing: 12px;
+            VerticalLayout { alignment: center; Ring { fraction: DayState.fraction; } }
+            VerticalLayout {
+                horizontal-stretch: 1;
+                alignment: center;
+                spacing: 1px;
+                Strong { text: !DayState.is-on ? @tr("Focus") : DayState.is-running ? @tr("Focusing") : @tr("Paused"); }
+                if DayState.is-on: Reveal { Rolling { text: DayState.left; ink: Quiet.ink; down: true; } }
+            }
+            VerticalLayout {
+                alignment: center;
+                HorizontalLayout {
+                    spacing: 6px;
+                    if DayState.is-on: Pill {
+                        text: DayState.is-running ? @tr("Pause") : @tr("Resume");
+                        glyph: DayState.is-running ? Glyph.pause : Glyph.play;
+                        fill: Tokens.sun;
+                        ink: black;
+                        clicked => { DayState.toggled(); }
+                    }
+                    if DayState.is-on: Pill { text: @tr("Cancel"); clicked => { DayState.stopped(); } }
+                    if !DayState.is-on: HorizontalLayout {
+                        spacing: 6px;
+                        for minutes in [5, 15, 25, 50]: Pill { text: @tr("{} min", minutes); clicked => { DayState.started(minutes); } }
+                    }
+                }
+            }
+        }
+    }
+    Panel {
+        VerticalLayout {
+            padding: 12px;
+            spacing: 12px;
+            HorizontalLayout {
+                height: 28px;
+                Strong { text: DayState.week-title; font-size: 12px; horizontal-stretch: 1; }
+                if DayState.has-week: BareButton { glyph: Glyph.export; icon-size: 16px; label: @tr("Share"); clicked => { DayState.shared(); } }
+            }
+            HorizontalLayout {
+                for day in DayState.week: VerticalLayout {
+                    horizontal-stretch: 1;
+                    preferred-width: 0;
+                    spacing: 6px;
+                    accessible-role: groupbox;
+                    accessible-label: day.name + ", " + day.pieces;
+                    HorizontalLayout { alignment: center; Tile { day: day; } }
+                    Text {
+                        text: day.letter;
+                        font-size: 11px;
+                        font-weight: day.is-today ? 700 : 500;
+                        color: day.is-today ? Tokens.text : Quiet.ink;
+                        horizontal-alignment: center;
+                    }
+                }
+            }
+        }
+    }
+}

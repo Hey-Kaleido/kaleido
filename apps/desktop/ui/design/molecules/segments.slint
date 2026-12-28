@@ -1,0 +1,84 @@
+import { Tokens } from "@tokens";
+import { Glyph, Icon } from "../atoms/icon.slint";
+import { Feels, Spring } from "../motion.slint";
+
+export struct Segment { title: string, glyph: Glyph, waits: bool }
+
+component Label inherits VerticalLayout {
+    in property <Segment> segment;
+    in property <bool> on;
+    private property <color> ink: root.on ? black : Tokens.text;
+    alignment: center;
+    spacing: 1px;
+    if root.segment.glyph != Glyph.none: HorizontalLayout { alignment: center; picture := Icon { size: 18px; glyph: root.segment.glyph; tint: root.ink; private property <bool> on: root.on; changed on => { self.bounce(); } } }
+    Text { text: root.segment.title; color: root.ink; font-size: root.segment.glyph == Glyph.none ? 12px : 10px; font-weight: 500; horizontal-alignment: center; }
+}
+
+// Choices side by side, with a bubble to click or drag.
+export component Segments inherits Rectangle {
+    in property <[Segment]> options;
+    in property <int> selected: -1;
+    in property <bool> floating;
+    in property <length> segment-height: 30px;
+    callback chosen(int);
+    private property <length> step: (root.width - 6px) / max(1, root.options.length);
+    private property <bool> drags;
+    private property <length> dragged;
+    private property <length> inside: self.height;
+    height: root.segment-height + 6px;
+    border-radius: self.height / 2;
+    background: root.floating ? Tokens.smoke : Tokens.card;
+    border-width: root.floating ? 1px : 0;
+    border-color: Tokens.text.with-alpha(0.12);
+    backdrop-blur: root.floating ? 18px : 0;
+    place := Spring { target: root.drags ? root.dragged / 1px : max(0, root.selected) * root.step / 1px; feel: Feels.bubble; }
+    grip := Spring { target: root.drags ? 1 : 0; feel: Feels.bubble; }
+    if root.selected >= 0: Rectangle {
+        // Under the finger it does not lag.
+        x: 3px + (root.drags ? root.dragged : place.value * 1px);
+        y: 3px;
+        width: root.step;
+        height: root.segment-height;
+        border-radius: self.height / 2;
+        background: Tokens.text.with-alpha(0.92 - 0.57 * clamp(grip.value, 0, 1));
+        drop-shadow-color: #0000002E;
+        drop-shadow-blur: 3px;
+        drop-shadow-offset-y: 1px;
+        transform-scale-x: 1 + 0.06 * grip.value;
+        transform-scale-y: 1 + 0.18 * grip.value;
+    }
+    for option[index] in root.options: Rectangle {
+        x: 3px + index * root.step;
+        width: root.step;
+        accessible-role: AccessibleRole.tab;
+        accessible-label: option.title;
+        accessible-item-selected: index == root.selected;
+        accessible-action-default => { root.chosen(index); }
+        Label { segment: option; on: index == root.selected && !root.drags; }
+        if option.waits: Rectangle { x: parent.width - 25px; y: 9px; width: 8px; height: 8px; border-radius: 4px; background: Tokens.ember; }
+    }
+    keys := FocusScope {
+        focus-on-click: false;
+        key-pressed(event) => {
+            if (event.text == Key.RightArrow && root.selected < root.options.length - 1) { root.chosen(root.selected + 1); return accept; }
+            if (event.text == Key.LeftArrow && root.selected > 0) { root.chosen(root.selected - 1); return accept; }
+            reject
+        }
+    }
+    touch := TouchArea {
+        moved => {
+            if (self.pressed && root.selected >= 0 && (root.drags || abs(self.mouse-x - self.pressed-x) > 4px)) {
+                root.dragged = clamp(self.mouse-x - 3px - root.step / 2, 0px, root.step * (root.options.length - 1));
+                root.drags = true;
+            }
+        }
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.up && event.button == PointerEventButton.left && root.options.length > 0) {
+                root.chosen(clamp(floor((root.drags ? root.dragged + root.step / 2 : self.mouse-x - 3px) / root.step), 0, root.options.length - 1));
+                root.drags = false;
+            }
+            if (event.kind == PointerEventKind.cancel) { root.drags = false; }
+        }
+    }
+    if keys.has-focus: Rectangle { border-radius: self.height / 2; border-width: 2px; border-color: #0A84FF; }
+}

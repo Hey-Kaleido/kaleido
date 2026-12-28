@@ -1,0 +1,192 @@
+import { Tokens } from "@tokens";
+import { Glyph, Icon } from "../atoms/icon.slint";
+import { Body, Note, Quiet } from "../atoms/type.slint";
+import { Press, Switch } from "../atoms/buttons.slint";
+import { Row } from "card.slint";
+
+// A titled group of rows, like the ones of the system settings.
+export component Group inherits VerticalLayout {
+    in property <string> title;
+    in property <string> footer;
+    // The first group of a page starts at its top.
+    in property <bool> leads;
+    spacing: 8px;
+    padding-top: root.title != "" && !root.leads ? 18px : 0;
+    padding-bottom: root.footer != "" ? 14px : 0;
+    if root.title != "": HorizontalLayout { padding-left: 10px; Body { text: root.title; font-weight: 600; } }
+    Rectangle {
+        border-radius: 10px;
+        background: Tokens.text.with-alpha(0.05);
+        VerticalLayout { @children }
+    }
+    if root.footer != "": HorizontalLayout { padding-left: 10px; padding-right: 10px; Note { text: root.footer; font-size: 11px; wrap: word-wrap; } }
+}
+
+export component FormRow inherits Row { inset: 10px; tail: 10px; air: 7px; min-height: 37px; }
+
+// A label with a button that explains it, for what most people read once.
+export component Hinted inherits HorizontalLayout {
+    in property <string> text;
+    in property <string> hint;
+    horizontal-stretch: 1;
+    alignment: start;
+    spacing: 6px;
+    Body { text: root.text; }
+    if root.hint != "": VerticalLayout {
+        alignment: center;
+        Press {
+            width: 18px;
+            height: 18px;
+            label: @tr("More information");
+            clicked => { note.show(); }
+            Icon { glyph: Glyph.info; size: 15px; tint: Quiet.ink; }
+            note := PopupWindow {
+                x: (parent.width - self.width) / 2;
+                y: parent.height + 6px;
+                width: 288px;
+                height: said.preferred-height;
+                close-policy: PopupClosePolicy.close-on-click-outside;
+                Rectangle {
+                    border-radius: 12px;
+                    border-width: 1px;
+                    border-color: Quiet.line;
+                    background: #2A2A2C;
+                    said := VerticalLayout { padding: 14px; Text { text: root.hint; color: Tokens.text; font-size: 12px; wrap: word-wrap; } }
+                }
+            }
+        }
+    }
+}
+
+export component SwitchRow inherits FormRow {
+    in property <string> text;
+    in property <string> hint;
+    in property <string> detail;
+    in property <bool> on;
+    in property <bool> large;
+    callback toggled;
+    VerticalLayout {
+        horizontal-stretch: 1;
+        alignment: center;
+        spacing: 2px;
+        Hinted { text: root.text; hint: root.hint; }
+        if root.detail != "": Note { text: root.detail; font-size: 11px; wrap: word-wrap; }
+    }
+    VerticalLayout { alignment: center; Switch { large: root.large; label: root.text; on: root.on; toggled => { root.toggled(); } } }
+}
+
+// A field without a box: its value is on the right, like in the system.
+export component FieldRow inherits FormRow {
+    in property <string> text;
+    in property <string> placeholder;
+    in-out property <string> value;
+    in property <bool> secret;
+    in property <bool> enabled: true;
+    callback edited;
+    callback accepted;
+    Body { text: root.text; }
+    Rectangle {
+        horizontal-stretch: 1;
+        height: 20px;
+        clip: true;
+        if field.text == "" && !field.has-focus: Body { x: parent.width - self.width; text: root.placeholder; color: Quiet.faint; }
+        field := TextInput {
+            width: 100%;
+            height: 100%;
+            enabled: root.enabled;
+            single-line: true;
+            horizontal-alignment: right;
+            vertical-alignment: center;
+            input-type: root.secret ? InputType.password : InputType.text;
+            color: root.enabled ? Tokens.text : Quiet.ink;
+            font-size: 13px;
+            text <=> root.value;
+            accessible-label: root.text;
+            edited => { root.edited(); }
+            accepted => { root.accepted(); }
+        }
+    }
+}
+
+component Option inherits Rectangle {
+    in property <string> text;
+    in property <bool> on;
+    callback picked;
+    height: 26px;
+    accessible-role: list-item;
+    accessible-label: root.text;
+    accessible-item-selected: root.on;
+    accessible-action-default => { root.picked(); }
+    Rectangle { x: 4px; width: parent.width - 8px; border-radius: 6px; background: area.has-hover ? Quiet.accent : transparent; }
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        spacing: 6px;
+        VerticalLayout { width: 12px; alignment: center; if root.on: Icon { glyph: Glyph.check; size: 11px; } }
+        Body { text: root.text; }
+    }
+    area := TouchArea { clicked => { root.picked(); } }
+}
+
+// One choice of a list that opens over the window. With `many`, it stays open and marks several.
+export component PickerRow inherits FormRow {
+    in property <string> text;
+    in property <string> hint;
+    in property <[string]> options;
+    in property <int> selected: -1;
+    in property <string> shown: root.selected >= 0 && root.selected < root.options.length ? root.options[root.selected] : "";
+    in property <bool> many;
+    in property <[bool]> marks;
+    callback picked(int);
+    Hinted { text: root.text; hint: root.hint; }
+    VerticalLayout {
+        alignment: center;
+        button := Press {
+            width: face.preferred-width;
+            height: 22px;
+            label: root.text + ", " + root.shown;
+            clicked => { list.show(); }
+            face := HorizontalLayout {
+                spacing: 8px;
+                Body { text: root.shown; }
+                Rectangle { width: 22px; border-radius: 11px; background: Quiet.fill; Icon { glyph: Glyph.updown; size: 12px; } }
+            }
+            list := PopupWindow {
+                x: parent.width - self.width;
+                y: 26px;
+                width: 300px;
+                height: min(260px, root.options.length * 26px + 8px);
+                close-policy: PopupClosePolicy.close-on-click-outside;
+                Rectangle {
+                    border-radius: 10px;
+                    border-width: 1px;
+                    border-color: Quiet.line;
+                    background: #2A2A2C;
+                    clip: true;
+                    Flickable {
+                        content-height: root.options.length * 26px + 8px;
+                        VerticalLayout {
+                            padding-top: 4px;
+                            for option[index] in root.options: Option { text: option; on: root.many ? root.marks[index] : index == root.selected; picked => { root.picked(index); if (!root.many) { list.close(); } } }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// Goes to another screen.
+export component LinkRow inherits FormRow {
+    in property <Glyph> glyph;
+    in property <string> text;
+    in property <string> value;
+    callback clicked;
+    gap: 12px;
+    act: root.text;
+    acted => { root.clicked(); }
+    VerticalLayout { width: 20px; alignment: center; Icon { glyph: root.glyph; tint: Quiet.ink; } }
+    Body { text: root.text; horizontal-stretch: 1; }
+    Body { text: root.value; color: Quiet.ink; }
+    VerticalLayout { alignment: center; Icon { glyph: Glyph.caret-right; tint: Quiet.faint; size: 11px; } }
+}

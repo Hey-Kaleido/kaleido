@@ -6,7 +6,3 @@ apps/macos/Generated/
 .DS_Store
 .impeccable/
 stage/out/
-apps/windows/Generated/
-.vs/
-bin/
-obj/

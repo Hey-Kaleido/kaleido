@@ -1,0 +1,48 @@
+import { Tokens } from "@tokens";
+import { Glyph, Icons } from "@icons";
+import { Feels, Motion, Spring } from "../motion.slint";
+export { Glyph, Icons }
+
+// Pictures by Phosphor Icons, under the MIT license of ui/icons/LICENSE. One replaces another the way a symbol does.
+export component Icon inherits Rectangle {
+    in property <Glyph> glyph;
+    in property <color> tint: Tokens.text;
+    in property <length> size: 18px;
+    // Fades in and out, for something that goes on.
+    in property <bool> pulses;
+    private property <Glyph> now;
+    private property <Glyph> old;
+    private property <float> beat: root.pulses && !Motion.reduced ? 0.7 + 0.3 * cos(animation-tick() / 1s * 180deg) : 1;
+    width: root.size;
+    height: root.size;
+    init => { root.now = root.glyph; }
+    changed glyph => {
+        root.old = root.now;
+        root.now = root.glyph;
+        swap.play(0);
+    }
+    // Jumps once.
+    public function bounce() { jump.play(1); }
+    swap := Spring { target: 1; feel: Feels.peek; }
+    jump := Spring { target: 0; feel: Feels.bounce; }
+    if swap.value < 0.5: Image { width: 100%; height: 100%; source: Icons.picture(root.old); colorize: root.tint; opacity: 1 - swap.value * 2; transform-scale: 1 - swap.value; }
+    Image {
+        width: 100%;
+        height: 100%;
+        source: Icons.picture(root.now);
+        colorize: root.tint;
+        image-fit: contain;
+        opacity: clamp(swap.value * 2 - 0.2, 0, 1) * root.beat;
+        transform-scale: (0.5 + 0.5 * swap.value) * (1 - 0.22 * jump.value);
+        animate colorize { duration: Motion.quick; }
+    }
+}
+
+// Three dots that light up in turn.
+export component Dots inherits Rectangle {
+    in property <color> tint;
+    private property <float> time: Motion.reduced ? 0 : animation-tick() / 1s;
+    width: 16px;
+    height: 16px;
+    for dot in 3: Rectangle { x: 1px + dot * 5.5px; width: 3px; height: 3px; border-radius: 1.5px; background: root.tint; opacity: 0.35 + 0.65 * max(0, sin((root.time * 6 - dot * 1.1) * 1rad)); }
+}

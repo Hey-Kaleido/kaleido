@@ -1,0 +1,51 @@
+import { Tokens } from "@tokens";
+import { Icon, Glyph } from "../../design/atoms/icon.slint";
+import { Press } from "../../design/atoms/buttons.slint";
+import { Quiet } from "../../design/atoms/type.slint";
+import { Segment, Segments } from "../../design/molecules/segments.slint";
+import { Feels, Rolling, Spring } from "../../design/motion.slint";
+
+component Bubble inherits Press {
+    in property <Glyph> glyph;
+    in property <bool> on;
+    width: 48px;
+    height: 48px;
+    Rectangle {
+        border-radius: 24px;
+        background: Tokens.smoke;
+        border-width: 1px;
+        border-color: Tokens.text.with-alpha(0.1);
+        backdrop-blur: 18px;
+        if root.on: Rectangle { x: 3px; y: 3px; width: 42px; height: 42px; border-radius: 21px; background: #F2F2F2; }
+        Icon { glyph: root.glyph; tint: root.on ? black : Tokens.text; size: 19px; }
+    }
+}
+
+// Navigation floats below the black surface.
+export component Bar inherits Rectangle {
+    in property <[Segment]> tabs;
+    in property <int> selected;
+    in property <int> news;
+    in property <bool> shows-news;
+    callback chosen(int);
+    callback news-toggled();
+    callback settings-opened();
+    private property <length> pages: max(84px, root.tabs.length * 83px);
+    // The empty place of the bell keeps the pages centered.
+    width: root.pages + 112px;
+    height: 48px;
+    bell := Spring { target: root.news > 0 ? 1 : 0; feel: Feels.bubble; }
+    if bell.value > 0.02: Bubble { transform-scale: bell.value; opacity: clamp(bell.value, 0, 1); x: 0; glyph: Glyph.bell; on: root.shows-news; label: @tr("News"); clicked => { root.news-toggled(); } }
+    if bell.value > 0.02: Rectangle {
+        transform-scale: bell.value;
+        x: 48px - self.width + 3px;
+        y: -3px;
+        width: max(17px, count.preferred-width + 10px);
+        height: 17px;
+        border-radius: 8.5px;
+        background: Tokens.ember;
+        count := Rolling { width: self.preferred-width; height: 17px; text: root.news; ink: black; size: 10px; weight: 700; }
+    }
+    Segments { x: 56px; width: root.pages; floating: true; segment-height: 42px; options: root.tabs; selected: root.selected; chosen(index) => { root.chosen(index); } }
+    Bubble { x: root.width - self.width; glyph: Glyph.gear; label: @tr("Settings"); clicked => { root.settings-opened(); } }
+}
