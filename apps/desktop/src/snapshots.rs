@@ -16,9 +16,10 @@ const DRAWINGS: [(&str, &str); 3] = [
 const REQUESTS: [(&str, &str); 4] = [("41-help", "ayuda"), ("43-calculator", "cuánto es 15% de 340"), ("43-clips", "qué copié"), ("43-weather", "qué clima hace")];
 
 /// Saves one picture per view and quits. A part, `pages`, `answers`, `strips` or `windows`, can run next to the others.
-pub fn take(folder: PathBuf, part: Option<String>) -> Result<(), Box<dyn Error>> {
+/// The interface can be in any language; the invented data is in Spanish.
+pub fn take(folder: PathBuf, part: Option<String>, locale: Option<String>) -> Result<(), Box<dyn Error>> {
     fs::create_dir_all(&folder)?;
-    let app = App::new(Store::nowhere(), pretend::adapters(), pretend::LOCALE, true)?;
+    let app = App::new(Store::nowhere(), pretend::adapters(), locale.as_deref().unwrap_or(pretend::LOCALE), true)?;
     let clock = Timer::default();
     let weak = Rc::downgrade(&app);
     clock.start(TimerMode::Repeated, Duration::from_secs(1), move || { if let Some(app) = weak.upgrade() { app.tick() } });

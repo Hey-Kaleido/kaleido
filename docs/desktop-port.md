@@ -36,6 +36,20 @@ Finish each step, with its tests and a comparison with the pictures, before the 
 
 A `--snapshots <folder>` option, like the one of macOS (`App/DebugSnapshot.swift`), paints every view with invented data. Build it in step 4: it is how the result is compared.
 
+## Packages
+
+Build each one on its own system, from the commit of the release. Linux needs `libasound2-dev libfontconfig1-dev libxkbcommon-dev pkg-config`.
+
+```bash
+cargo install --locked cargo-packager --version 0.11.8
+cargo build --locked --release -p kaleido-desktop -p kaleido-agents --bin kaleido-desktop --bin kaleido-hook
+./scripts/try-desktop.sh pictures      # opens it; on Windows, from Git Bash
+cargo packager --release --packages kaleido-desktop --formats nsis           # Windows
+cargo packager --release --packages kaleido-desktop --formats appimage,deb   # Linux
+```
+
+They land in `dist/desktop`. The app and the site look for these exact names in the release: `Kaleido-windows-x86_64.exe`, `Kaleido-linux-x86_64.AppImage`. Then turn on `DESKTOP_IS_OUT` in the site. The workflow `desktop.yml` does the same by hand on GitHub. **Nobody has run these steps yet.**
+
 ## Map
 
 The column of APIs is for Windows. Those of Linux are in the table of ports of `docs/platforms.md`.

@@ -37,6 +37,12 @@ rm -rf "$LISTS"
 cp brand/out/AppIcon.icns "$APP/Contents/Resources/"
 cp legal/*.md legal/third-party.txt LICENSE "$APP/Contents/Resources/Legal/"
 cp "target/${ARCH/arm64/aarch64}-apple-darwin/release/kaleido-hook" "$APP/Contents/Helpers/"
+# The large voices need the graphics of Apple silicon.
+if [[ "$ARCH" == arm64 ]]; then
+  ./scripts/build-voice-macos.sh
+  ditto target/voice-engine/KaleidoVoice.app "$APP/Contents/Helpers/KaleidoVoice.app"
+  codesign --force --sign "$IDENTITY" --options runtime "$APP/Contents/Helpers/KaleidoVoice.app"
+fi
 STRINGS="$(mktemp -d)"
 ./scripts/strings.py build "$STRINGS"
 for table in "$STRINGS"/*.xcstrings; do

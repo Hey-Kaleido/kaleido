@@ -10,7 +10,7 @@ if [[ "$(uname -s)" == Linux && -z "${DISPLAY:-}" ]]; then
   exec xvfb-run -a -s "-screen 0 1440x900x24" dbus-run-session -- "$0" "$OUT"
 fi
 
-"$APP" --snapshots "$OUT/views" es
+"$APP" --snapshots "$OUT/views"
 test -n "$(ls "$OUT/views")"
 
 "$APP" > "$OUT/log.txt" 2>&1 & pid=$!

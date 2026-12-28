@@ -72,13 +72,19 @@ pub struct NaturalVoicePack {
     pub is_retired: bool,
     /// Size of its download in bytes.
     pub size: u64,
+    /// Samples per second of what it says.
+    pub sample_rate: u32,
+    /// Whether it needs the helper of the app, which runs large voices on Macs with Apple silicon. It ignores the speed.
+    pub needs_helper: bool,
 }
 
-/// Every voice that can be downloaded.
+/// Every voice that can be downloaded. The large ones are only offered with their helper.
 #[uniffi::export]
-pub fn natural_voice_packs() -> Vec<NaturalVoicePack> {
+pub fn natural_voice_packs(has_helper: bool) -> Vec<NaturalVoicePack> {
     let record = |pack: &kaleido_voice::VoicePack| NaturalVoicePack {
         size: pack.size(),
+        sample_rate: pack.sample_rate,
+        needs_helper: pack.needs_helper(),
         is_retired: pack.is_retired,
         id: pack.id.clone(),
         name: pack.name.clone(),
@@ -89,7 +95,7 @@ pub fn natural_voice_packs() -> Vec<NaturalVoicePack> {
         voices: pack.voices.clone(),
         names: pack.voices.iter().map(|voice| pack.name_of(voice).to_owned()).collect(),
     };
-    kaleido_voice::packs().iter().map(record).collect()
+    kaleido_voice::all_packs().iter().filter(|pack| has_helper || !pack.needs_helper()).map(record).collect()
 }
 
 /// One natural voice and its files.
@@ -106,10 +112,10 @@ impl NaturalVoice {
 
 #[uniffi::export(async_runtime = "tokio")]
 impl NaturalVoice {
-    /// Keeps its files in a folder of its own inside `folder`. With an unknown id it is never ready.
+    /// Keeps its files in a folder of its own inside `folder`. With an unknown id it is never ready. `helper` is the program that runs the large ones.
     #[uniffi::constructor]
-    pub fn new(id: String, folder: String) -> Self {
-        Self { voice: kaleido_voice::NaturalVoice::new(&id, folder) }
+    pub fn new(id: String, folder: String, helper: Option<String>) -> Self {
+        Self { voice: kaleido_voice::NaturalVoice::new(&id, folder).map(|voice| voice.with_helper(helper.map(Into::into))) }
     }
 
     /// Whether it can speak.
@@ -140,10 +146,4 @@ impl NaturalVoice {
 #[uniffi::export]
 pub fn text_without_reactions(text: String) -> String {
     kaleido_domain::without_reactions(&text)
-}
-
-/// Samples per second of everything a voice says.
-#[uniffi::export]
-pub fn natural_sample_rate() -> u32 {
-    kaleido_voice::SAMPLE_RATE
 }

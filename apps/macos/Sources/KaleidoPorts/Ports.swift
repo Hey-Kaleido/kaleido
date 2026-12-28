@@ -210,8 +210,15 @@ public protocol VoiceOutput: AnyObject {
     /// Says a text and returns when it ends or is stopped. An empty `voice` picks one; `speed` is 1 for normal.
     /// Without a `language` it is told from the text.
     func speak(_ text: String, language: String?, voice: String, speed: Double) async
+    /// Learns what will be said next, with the same words `speak` will receive.
+    func prepare(_ text: String, language: String?, voice: String, speed: Double)
     /// Stops at once.
     func stop()
+}
+
+extension VoiceOutput {
+    /// Voices that start at once have nothing to prepare.
+    public func prepare(_ text: String, language: String?, voice: String, speed: Double) {}
 }
 
 /// A text the user copied.
@@ -459,13 +466,17 @@ public struct VoicePack: Identifiable, Equatable, Sendable {
     public let languages: [String]
     /// Size of the download in bytes.
     public let size: Int64
+    /// Whether it needs a lot of memory and time.
+    public let isLarge: Bool
     /// Whether it can speak.
     public var isInstalled: Bool
 
     /// Describes a voice.
-    public init(id: String, name: String, author: String, license: URL?, languages: [String], size: Int64, isInstalled: Bool) {
+    public init(
+        id: String, name: String, author: String, license: URL?, languages: [String], size: Int64, isLarge: Bool = false, isInstalled: Bool
+    ) {
         (self.id, self.name, self.author, self.license) = (id, name, author, license)
-        (self.languages, self.size, self.isInstalled) = (languages, size, isInstalled)
+        (self.languages, self.size, self.isLarge, self.isInstalled) = (languages, size, isLarge, isInstalled)
     }
 }
 

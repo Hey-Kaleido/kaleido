@@ -35,6 +35,8 @@ Kaleido is provided "as is", without warranty, as sections 15 and 16 of the lice
 
 The natural voice is Supertonic 3, by Supertone. It is optional, it does not come with Kaleido, and you receive it under its own license, BigScience OpenRAIL-M. That license forbids some uses, such as impersonating or deceiving people, harassing them, or breaking the law. By downloading it you accept those limits. The full text is at huggingface.co/Supertone/supertonic-3, and a copy is saved next to its files.
 
+Macs with Apple silicon can also use Qwen3-TTS, by Alibaba, and VoxCPM2, by OpenBMB. They are optional too, they do not come with Kaleido, and you receive each one under the Apache 2.0 license. What you make them say is your responsibility.
+
 ## Names
 
 Kaleido is an independent project. It is not affiliated with, sponsored or endorsed by Anthropic, OpenAI, Apple, Microsoft, Slack, Spotify, Google or any other company named in the app. Their names and marks belong to them and are used only to say what Kaleido works with.

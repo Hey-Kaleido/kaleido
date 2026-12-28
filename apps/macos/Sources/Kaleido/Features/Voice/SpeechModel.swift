@@ -114,11 +114,17 @@ final class SpeechModel {
         let pausesMusic = !isSpeaking && music.isPlaying
         isSpeaking = true
         if pausesMusic { await music.send(.pause) }
-        for (index, text) in texts.enumerated() {
+        let (voice, speed) = (settings.voice, Double(settings.speed) / 100)
+        var rest = texts.makeIterator(), next = rest.next(), index = 0
+        while let text = next {
+            next = rest.next()
+            each(index)
+            index += 1
+            output.prepare(text, language: language, voice: voice, speed: speed)
+            if let next { output.prepare(next, language: language, voice: voice, speed: speed) }
+            await output.speak(text, language: language, voice: voice, speed: speed)
             // The user may have stopped it meanwhile.
             guard current == turn else { break }
-            each(index)
-            await output.speak(text, language: language, voice: settings.voice, speed: Double(settings.speed) / 100)
         }
         if pausesMusic { await music.send(.play) }
         if current == turn { isSpeaking = false }

@@ -1,9 +1,9 @@
 //! The files of the voice: where they come from and how they are checked.
 use kaleido_application::{VoiceError, VoicePackObserver};
 use reqwest::{Client, StatusCode, redirect::Policy};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
-use std::{fs, io::Write, path::Path, sync::LazyLock, time::Duration};
+use std::{collections::BTreeMap, fs, io::Write, path::Path, sync::LazyLock, time::Duration};
 
 include!(concat!(env!("OUT_DIR"), "/packs.rs"));
 
@@ -12,10 +12,12 @@ const PATIENCE: Duration = Duration::from_secs(30);
 const MOST_HOPS: usize = 4;
 
 /// Programs that can read a voice.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub(crate) enum Engine {
     Supertonic,
+    Qwen3,
+    Voxcpm2,
 }
 
 /// One file and what it must contain.
@@ -56,6 +58,14 @@ pub struct VoicePack {
     /// Whether it can laugh and sigh.
     #[serde(default)]
     pub reacts: bool,
+    /// Samples per second of what it says.
+    pub sample_rate: u32,
+    /// How each speaker sounds, in English and in the same order. Only for engines that read a description.
+    #[serde(default)]
+    pub(crate) styles: Vec<String>,
+    /// What a described speaker says once in each language, to be recognized afterwards.
+    #[serde(default)]
+    pub(crate) samples: BTreeMap<String, String>,
     pub(crate) engine: Engine,
     pub(crate) source: String,
     pub(crate) files: Vec<Part>,
@@ -68,14 +78,24 @@ impl VoicePack {
         place.and_then(|place| self.names.get(place)).map_or(voice, String::as_str)
     }
 
+    /// Whether it needs the helper of the app for Macs with Apple silicon.
+    pub fn needs_helper(&self) -> bool {
+        self.engine != Engine::Supertonic
+    }
+
     /// Size of the download in bytes.
     pub fn size(&self) -> u64 {
         self.files.iter().map(|part| part.size).sum()
     }
 }
 
-/// Every voice that can be downloaded, best first. The files are part of the program, so the tests find a mistake in them.
-pub fn packs() -> &'static [VoicePack] {
+/// The voices that any computer can use, best first.
+pub fn packs() -> impl Iterator<Item = &'static VoicePack> {
+    all_packs().iter().filter(|pack| !pack.needs_helper())
+}
+
+/// Every voice, best first. The files are part of the program, so the tests find a mistake in them.
+pub fn all_packs() -> &'static [VoicePack] {
     static ALL: LazyLock<Vec<VoicePack>> = LazyLock::new(|| {
         let mut all: Vec<VoicePack> = PACKS.iter().map(|text| toml::from_str(text).unwrap_or_else(|error| panic!("{error}"))).collect();
         all.sort_by_key(|pack| pack.rank);
@@ -155,20 +175,25 @@ mod tests {
     #[test]
     fn every_pack_is_pinned_and_stays_in_its_folder() {
         let is_plain = |text: &str| !text.is_empty() && text.chars().all(|letter| letter.is_ascii_alphanumeric() || "-_.".contains(letter)) && !text.starts_with('.');
-        let mut ids: Vec<_> = packs().iter().map(|pack| &pack.id).collect();
+        let mut ids: Vec<_> = all_packs().iter().map(|pack| &pack.id).collect();
         ids.sort();
         ids.dedup();
-        assert_eq!(ids.len(), packs().len());
-        assert!(!packs()[0].is_retired);
-        for pack in packs() {
+        assert_eq!(ids.len(), all_packs().len());
+        assert!(!all_packs()[0].is_retired);
+        for pack in all_packs() {
             assert!(is_plain(&pack.id) && !pack.voices.is_empty() && !pack.languages.is_empty(), "{}", pack.id);
             assert!(pack.source.starts_with("https://") && pack.license_url.starts_with("https://"), "{}", pack.id);
             let revision = pack.source.rsplit('/').next().unwrap_or_default();
             assert!(revision.len() >= 40 && revision.chars().all(|letter| letter.is_ascii_hexdigit()), "{} must name an exact revision", pack.id);
+            assert!(pack.names.is_empty() || pack.names.len() == pack.voices.len(), "{}", pack.id);
+            assert!(!pack.needs_helper() || pack.styles.len() == pack.voices.len(), "{} must describe its speakers", pack.id);
+            assert!(pack.engine != Engine::Voxcpm2 || pack.languages.iter().all(|code| pack.samples.contains_key(code)), "{} needs a sample in each language", pack.id);
             for file in &pack.files {
                 assert!(file.path.split('/').all(is_plain) && file.size > 0 && file.sha256.len() == 64, "{}: {}", pack.id, file.path);
             }
-            assert!(pack.files.iter().any(|file| file.path.starts_with("LICENSE")), "{} must bring its license", pack.id);
+            // The card of the model names the license when its author publishes no file with it.
+            let license = if pack.license == "Apache-2.0" { "README.md" } else { "LICENSE" };
+            assert!(pack.files.iter().any(|file| file.path == license), "{} must bring its license", pack.id);
         }
     }
 

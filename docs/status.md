@@ -6,15 +6,16 @@ Last updated: 2026-12-27.
 
 ## Now
 
-- macOS is at 0.3.2, published.
+- macOS is at 0.4.0. Its packages for Windows and Linux are built by the owner on another computer: see Packages in [desktop-port.md](desktop-port.md).
 - **The next job is one app in Rust with Slint for Windows and Linux**, in `apps/desktop`. macOS stays in Swift. The steps are in [desktop-port.md](desktop-port.md).
 - `apps/desktop` has every view of macOS except the wallpaper, the mirror, the widgets and the calendar: ask, day, music, lyrics, mixer, computer, agents, notices, strips, settings and welcome. Pictures: `cargo run -p kaleido-desktop -- --snapshots <folder>`.
 - Its adapters for Windows and Linux (player, sound, apps, clipboard, secrets, switches, voice, towns) are written and pass clippy for both targets from a Mac. **Nobody has run them.** Linux was checked with stand-ins for the C libraries, so it has not been linked either.
 - Its voice needs a download: it does not use the voices of the system. Without speech to text, its switch says every answer out loud, not only those asked by voice.
 - Still different from macOS: the mark does not travel from the closed island to the open one, and the last line of the lyrics does not fade.
 - Kaleido knows who it is, who made it and the user's name: `crates/kaleido-domain/src/soul`. Only a model on this computer reads the name; a remote one writes `{name}` and Kaleido fills it in. Copied text is fenced, and while a model remembers it, whatever it proposes waits for a yes.
+- `desktop.yml` packs Windows and Linux on GitHub, only by hand. It has never finished a run.
 - After touching `soul/`, take its exam and read the answers: `KALEIDO_EXAM=1 swift test --package-path apps/macos --filter soulExam`. The model of Apple sometimes refuses to answer.
-- The natural voice is Supertonic 3. Supertonic 2 stays only for who has it.
+- The user chooses the voice: Supertonic 3 everywhere, and Qwen3-TTS or VoxCPM2 on Macs with Apple silicon, through `apps/macos/VoiceEngine`. Measured on an M4: Qwen3-TTS makes 8 s of sound in 6 s, VoxCPM2 takes longer than what it says. Nobody has judged by ear how they sound. Supertonic 2 stays only for who has it.
 - The commands that connect each agent are written for Windows too, and tested as text. Nobody has run them on Windows.
 
 ## Never run on Windows

@@ -1,12 +1,7 @@
-# Checks, builds and packs the app for Windows and Linux. A published release receives the packages.
+# Checks, builds and packs the app for Windows and Linux. Releases are built on the maintainer's computer; this one is started by hand.
 name: Desktop
 
 on:
-  push:
-    branches: [main]
-    paths: [apps/desktop/**, crates/**, locale/**, design/**, Cargo.lock, Cargo.toml, .github/workflows/desktop.yml]
-  release:
-    types: [published]
   workflow_dispatch:
 
 permissions:
@@ -80,30 +75,3 @@ jobs:
         with:
           name: packages-${{ matrix.system }}
           path: packages
-
-  publish:
-    name: Add to the release
-    if: github.event_name == 'release'
-    needs: [check, package]
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-      id-token: write
-      attestations: write
-    steps:
-      - uses: actions/download-artifact@v8
-        with:
-          pattern: packages-*
-          merge-multiple: true
-          path: packages
-      - uses: actions/attest-build-provenance@v4
-        with:
-          subject-path: packages/*
-      - name: Upload
-        working-directory: packages
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.event.release.tag_name }}
-        run: |
-          sha256sum -- * > SHA256SUMS-desktop.txt
-          gh release upload "$TAG" -- * --repo "$GITHUB_REPOSITORY" --clobber

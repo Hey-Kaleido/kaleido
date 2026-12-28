@@ -65,7 +65,9 @@ Never hand-write a file that a tool can generate.
 | Interface keys | `scripts/sync-strings.sh`, then `scripts/sync-languages.sh back` |
 | Languages and voices | `scripts/sync-languages.sh` |
 | Entries of `examples.toml` | `cargo run -p kaleido-domain --example understand -- "<sentence>"` |
-| Third-party licenses, after a dependency changes | `cargo about generate about.hbs -o legal/third-party.txt` |
+| Third-party licenses, after a dependency changes | `scripts/licenses.sh` |
+| Helper of the large voices | `scripts/build-voice-macos.sh` |
+| Packages for Windows and Linux | `cargo packager`, as `docs/desktop-port.md` says |
 | Images to publish, and the release | `scripts/release-macos.sh` |
 | Logos, icons, favicons | `swift brand/scripts/render.swift` |
 | Web or Node project | The framework's official CLI |

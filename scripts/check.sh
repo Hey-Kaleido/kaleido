@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.."
 
 pids=()
 cargo clippy -q --workspace --all-targets && cargo test -q --workspace & pids+=($!)
-xcrun swift-format lint --strict --recursive --configuration .swift-format apps/macos/Sources apps/macos/Tests & pids+=($!)
+xcrun swift-format lint --strict --recursive --configuration .swift-format apps/macos/Sources apps/macos/Tests apps/macos/VoiceEngine/Sources & pids+=($!)
 swift test --package-path apps/macos & pids+=($!)
 for pid in "${pids[@]}"; do wait "$pid"; done
 echo "All checks passed"

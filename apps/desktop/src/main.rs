@@ -22,7 +22,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut arguments = std::env::args().skip(1);
     platform::start_loop(slint::BackendSelector::new().backend_name("winit".into()).with_winit_window_attributes_hook(platform::dress))?;
     match arguments.next().as_deref() {
-        Some("--snapshots") => snapshots::take(arguments.next().ok_or("--snapshots needs a folder")?.into(), arguments.next()),
+        Some("--snapshots") => snapshots::take(arguments.next().ok_or("--snapshots needs a folder")?.into(), arguments.next(), arguments.next()),
         _ => app::run(),
     }
 }

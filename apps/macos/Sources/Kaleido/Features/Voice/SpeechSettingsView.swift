@@ -48,8 +48,10 @@ struct SpeechSettingsView: View {
         } label: {
             Text("Natural voice")
             Text("\(pack.name), by \(pack.author): \(languages(of: pack)).")
+            if pack.isLarge { Text("More expressive. It uses about 4 GB of memory while it speaks, and takes a moment to start.") }
             if let license = pack.license {
-                Link("Its license forbids some uses, such as imitating someone to deceive.", destination: license).font(.callout)
+                Link(pack.isLarge ? "License" : "Its license forbids some uses, such as imitating someone to deceive.", destination: license).font(
+                    .callout)
             }
         }
     }

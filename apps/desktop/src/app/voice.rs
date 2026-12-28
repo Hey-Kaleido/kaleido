@@ -3,7 +3,7 @@ use super::{App, fill};
 use crate::{platform::load::bytes, ports::PlayerOrder, ui::{SettingsState, VoiceRow}, words::Words};
 use kaleido_application::{VoiceError, VoiceMaker, VoicePackObserver};
 use kaleido_domain::MusicAction;
-use kaleido_voice::{NaturalVoice, SAMPLE_RATE, VoicePack, language_of, packs};
+use kaleido_voice::{NaturalVoice, VoicePack, language_of, packs};
 use std::{path::PathBuf, rc::Rc, sync::{Arc, atomic::{AtomicBool, AtomicU32, Ordering}}};
 
 /// The same identifiers as in macOS: the settings are shared.
@@ -67,7 +67,7 @@ impl App {
     /// Looks for the voices that are installed.
     pub(super) fn find_voices(&self) {
         let is_ready = |pack: &&VoicePack| self.voice_folder().and_then(|folder| NaturalVoice::new(&pack.id, folder)).is_some_and(|voice| voice.is_ready());
-        self.voice.borrow_mut().ready = packs().iter().filter(is_ready).collect();
+        self.voice.borrow_mut().ready = packs().filter(is_ready).collect();
     }
 
     /// Whether the user turned the voice on and there is one.
@@ -157,7 +157,7 @@ impl App {
                 index += 1;
                 drop(app);
                 let output = output.clone();
-                if !matches!(runtime.spawn_blocking(move || output.play(samples, SAMPLE_RATE)).await, Ok(Ok(()))) {
+                if !matches!(runtime.spawn_blocking(move || output.play(samples, pack.sample_rate)).await, Ok(Ok(()))) {
                     break;
                 }
             }
@@ -199,7 +199,7 @@ impl App {
     /// Packs to show: a replaced one only for who has it.
     fn shown_packs(&self) -> Vec<&'static VoicePack> {
         let part = self.voice.borrow();
-        packs().iter().filter(|pack| !pack.is_retired || part.ready.iter().any(|ready| ready.id == pack.id)).collect()
+        packs().filter(|pack| !pack.is_retired || part.ready.iter().any(|ready| ready.id == pack.id)).collect()
     }
 
     /// Downloads a pack, stops its download or erases it.
@@ -246,7 +246,7 @@ impl App {
         state.set_can_speak(!part.ready.is_empty());
         state.set_is_speaking(part.is_speaking);
         state.set_voice_problem(part.problem.map(|problem| words.say(problem)).unwrap_or_default().into());
-        let rows = packs().iter().filter(|pack| !pack.is_retired || part.ready.iter().any(|ready| ready.id == pack.id)).map(|pack| {
+        let rows = packs().filter(|pack| !pack.is_retired || part.ready.iter().any(|ready| ready.id == pack.id)).map(|pack| {
             let progress = part.download.as_ref().filter(|(id, _)| *id == pack.id).map(|(_, progress)| progress.thousandths.load(Ordering::Relaxed));
             let is_installed = part.ready.iter().any(|ready| ready.id == pack.id);
             VoiceRow {
@@ -272,7 +272,7 @@ mod tests {
 
     #[test]
     fn a_voice_that_does_not_know_the_language_gives_its_place() {
-        let all: Vec<_> = packs().iter().collect();
+        let all: Vec<_> = packs().collect();
         let best = all[0];
         assert_eq!(choose(&format!("{PREFIX}/{}/M2", best.id), "es", &all), Some((best, "M2")));
         assert_eq!(choose("com.apple.voice.x", "es", &all), Some((best, best.voices[0].as_str())));
@@ -282,9 +282,9 @@ mod tests {
 
     #[test]
     fn people_see_names_and_not_codes() {
-        let one = [&packs()[0]];
+        let one: Vec<_> = packs().take(1).collect();
         assert_eq!(choices(&one)[0], (format!("{PREFIX}/{}/F1", one[0].id), "Luna".into()));
-        let two: Vec<_> = packs().iter().collect();
+        let two: Vec<_> = packs().collect();
         assert!(choices(&two)[0].1.ends_with(&two[0].name));
     }
 }

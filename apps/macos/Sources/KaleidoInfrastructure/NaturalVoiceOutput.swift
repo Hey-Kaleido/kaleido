@@ -15,12 +15,30 @@ public final class NaturalVoiceOutput: VoiceOutput, VoiceLibrary {
     private let system: any VoiceOutput
     private let library: [Entry]
     private var player: SamplePlayer?
+    /// What is being turned into sound before its turn arrives.
+    private var drafts: [[String]: Task<Data, any Error>] = [:]
+    private var latest: Task<Data, any Error>?
     private var turn = 0
 
     /// `system` covers the languages no natural voice knows. The files live in `folder`.
-    public init(system: any VoiceOutput, folder: URL = .applicationSupportDirectory.appending(path: "Kaleido/Voice")) {
+    /// `helper` runs the large ones, which are not offered without it.
+    public init(
+        system: any VoiceOutput, folder: URL = .applicationSupportDirectory.appending(path: "Kaleido/Voice"), helper: URL? = NaturalVoiceOutput.helper
+    ) {
         self.system = system
-        library = naturalVoicePacks().map { Entry(pack: $0, voice: NaturalVoice(id: $0.id, folder: folder.path)) }
+        library = naturalVoicePacks(hasHelper: helper != nil).map {
+            Entry(pack: $0, voice: NaturalVoice(id: $0.id, folder: folder.path, helper: helper?.path))
+        }
+    }
+
+    /// The program that comes with the app for Macs with Apple silicon.
+    public nonisolated static var helper: URL? {
+        #if arch(arm64)
+            let program = Bundle.main.bundleURL.appending(path: "Contents/Helpers/KaleidoVoice.app/Contents/MacOS/KaleidoVoice")
+            return FileManager.default.isExecutableFile(atPath: program.path) ? program : nil
+        #else
+            return nil
+        #endif
     }
 
     /// Whether the speakers are off.
@@ -43,23 +61,34 @@ public final class NaturalVoiceOutput: VoiceOutput, VoiceLibrary {
         library.filter { !$0.pack.isRetired || $0.voice.isReady() }.map { entry in
             VoicePack(
                 id: entry.pack.id, name: entry.pack.name, author: entry.pack.author, license: URL(string: entry.pack.licenseUrl),
-                languages: entry.pack.languages, size: Int64(entry.pack.size), isInstalled: entry.voice.isReady())
+                languages: entry.pack.languages, size: Int64(entry.pack.size), isLarge: entry.pack.needsHelper,
+                isInstalled: entry.voice.isReady())
         }
     }
 
     /// Two letters, or nil when it cannot be told.
     public func language(of text: String) -> String? { system.language(of: text) }
 
+    /// Turns a text into sound ahead of its turn, so there is no silence before it.
+    public func prepare(_ text: String, language: String?, voice: String, speed: Double) {
+        guard let language = language ?? self.language(of: text), let (entry, name) = natural(for: voice, language: language) else { return }
+        _ = draft(of: text, language: language, entry: entry, name: name, speed: speed)
+    }
+
     /// Says a text and returns when it ends or is stopped.
     public func speak(_ text: String, language: String?, voice: String, speed: Double) async {
-        stop()
+        player?.stop()
+        player = nil
+        system.stop()
         turn += 1
         let current = turn, language = language ?? self.language(of: text)
-        let isNatural = voice.hasPrefix(Self.prefix + "/")
-        if isNatural || voice.isEmpty, let language, let (entry, name) = natural(for: voice, language: language) {
-            if let samples = try? await entry.voice.say(text: text, language: language, voice: name, speed: Float(speed)) {
+        if let language, let (entry, name) = natural(for: voice, language: language) {
+            let (id, work) = draft(of: text, language: language, entry: entry, name: name, speed: speed)
+            drafts[id] = nil
+            if let samples = try? await work.value {
                 guard current == turn else { return }
-                if let player = SamplePlayer(samples, rate: Double(naturalSampleRate())) {
+                let pace = entry.pack.needsHelper ? speed : 1
+                if let player = SamplePlayer(samples, rate: Double(entry.pack.sampleRate), pace: pace) {
                     self.player = player
                     await player.play()
                     return
@@ -67,12 +96,15 @@ public final class NaturalVoiceOutput: VoiceOutput, VoiceLibrary {
             }
             guard current == turn else { return }
         }
+        let isNatural = voice.hasPrefix(Self.prefix + "/")
         await system.speak(textWithoutReactions(text: text), language: language, voice: isNatural ? "" : voice, speed: speed)
     }
 
     /// Stops at once.
     public func stop() {
         turn += 1
+        for draft in drafts.values { draft.cancel() }
+        drafts = [:]
         player?.stop()
         player = nil
         system.stop()
@@ -104,8 +136,22 @@ public final class NaturalVoiceOutput: VoiceOutput, VoiceLibrary {
         do { try library.first { $0.pack.id == id }?.voice.remove() } catch { throw VoicePackError.noRoom }
     }
 
-    /// The chosen voice when it speaks the language, or else the first installed one that does.
+    /// The sound of a text, made after the ones asked before.
+    private func draft(of text: String, language: String, entry: Entry, name: String, speed: Double) -> ([String], Task<Data, any Error>) {
+        let id = [text, language, entry.pack.id, name, "\(speed)"]
+        if let draft = drafts[id] { return (id, draft) }
+        let draft = Task { [latest] in
+            _ = try? await latest?.value
+            try Task.checkCancellation()
+            return try await entry.voice.say(text: text, language: language, voice: name, speed: Float(speed))
+        }
+        (drafts[id], latest) = (draft, draft)
+        return (id, draft)
+    }
+
+    /// The chosen voice when it speaks the language, or else the first installed one that does. Nil when the user prefers one of the system.
     private func natural(for choice: String, language: String) -> (Entry, String)? {
+        guard choice.isEmpty || choice.hasPrefix(Self.prefix + "/") else { return nil }
         let parts = choice.split(separator: "/").map(String.init)
         let ready = library.filter { $0.pack.languages.contains(language) && $0.voice.isReady() }
         if parts.count == 3, let entry = ready.first(where: { $0.pack.id == parts[1] && $0.pack.voices.contains(parts[2]) }) {
@@ -136,11 +182,12 @@ private final class ProgressRelay: VoiceDownloadListener {
 private final class SamplePlayer {
     private let engine = AVAudioEngine()
     private let node = AVAudioPlayerNode()
+    private let pitch = AVAudioUnitTimePitch()
     private let buffer: AVAudioPCMBuffer
     private var ending: CheckedContinuation<Void, Never>?
 
-    /// `samples` are mono 32-bit floats. Nil when there is nothing to play.
-    init?(_ samples: Data, rate: Double) {
+    /// `samples` are mono 32-bit floats, played `pace` times as fast without changing their tone. Nil when there is nothing to play.
+    init?(_ samples: Data, rate: Double, pace: Double) {
         let count = samples.count / MemoryLayout<Float>.size
         guard count > 0, let format = AVAudioFormat(standardFormatWithSampleRate: rate, channels: 1),
             let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(count)), let channel = buffer.floatChannelData?[0]
@@ -149,7 +196,14 @@ private final class SamplePlayer {
         _ = samples.copyBytes(to: UnsafeMutableBufferPointer(start: channel, count: count))
         self.buffer = buffer
         engine.attach(node)
-        engine.connect(node, to: engine.mainMixerNode, format: format)
+        if pace == 1 {
+            engine.connect(node, to: engine.mainMixerNode, format: format)
+        } else {
+            pitch.rate = Float(pace)
+            engine.attach(pitch)
+            engine.connect(node, to: pitch, format: format)
+            engine.connect(pitch, to: engine.mainMixerNode, format: format)
+        }
         guard (try? engine.start()) != nil else { return nil }
     }
 

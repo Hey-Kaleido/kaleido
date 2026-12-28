@@ -1,5 +1,4 @@
 //! Turns a text into sound with the four networks of the model.
-use crate::SAMPLE_RATE;
 use kaleido_application::VoiceError;
 use rten::{Model, ValueOrView};
 use rten_tensor::{Tensor, prelude::*};
@@ -7,6 +6,7 @@ use serde_json::Value;
 use std::{f32::consts::TAU, fs, path::Path};
 use unicode_normalization::UnicodeNormalization;
 
+const SAMPLE_RATE: u32 = 44_100;
 /// More steps sound cleaner and take longer.
 const STEPS: usize = 8;
 /// Samples in each step of the sound the model draws.
