@@ -6,7 +6,7 @@ Last updated: 2026-12-28.
 
 ## Now
 
-- [macOS 0.4.1 is published](https://github.com/Hey-Kaleido/kaleido/releases/tag/v0.4.1). Both local DMGs and their contained apps were signed with the 0.4.0 certificate, verified as Intel and Apple silicon respectively, and their uploaded hashes match. Windows and Linux packages remain to be built: see [desktop-port.md](desktop-port.md).
+- [macOS 0.4.2 is published](https://github.com/Hey-Kaleido/kaleido/releases/tag/v0.4.2). Both local DMGs and their contained apps were signed with the 0.4.0 certificate, verified as Intel and Apple silicon respectively, and their uploaded hashes match. Windows and Linux packages remain to be built: see [desktop-port.md](desktop-port.md).
 - **The next job is one app in Rust with Slint for Windows and Linux**, in `apps/desktop`. macOS stays in Swift. The steps are in [desktop-port.md](desktop-port.md).
 - `apps/desktop` has every view of macOS except the wallpaper, the mirror, the widgets and the calendar: ask, day, music, lyrics, mixer, computer, agents, notices, strips, settings and welcome. Pictures: `cargo run -p kaleido-desktop -- --snapshots <folder>`.
 - Its adapters for Windows and Linux (player, sound, apps, clipboard, secrets, switches, voice, towns) are written and pass clippy for both targets from a Mac. **Nobody has run them.** Linux was checked with stand-ins for the C libraries, so it has not been linked either.
@@ -21,7 +21,7 @@ Last updated: 2026-12-28.
 - The Rust workspace separates core, external adapters and entry points; see the layout in the README. The web workspace separates apps from shared packages.
 - Twitch has its own show and hide tools and a Connect button. Saving a channel opens its chat immediately, including without OBS. The Apple reasoning exam understood all four Twitch requests, and a real public Twitch channel accepted the anonymous connection.
 - Supertonic and Qwen no longer receive written laughter in Spanish. Qwen gets a performance instruction, and Supertonic uses native reactions only in languages with training support. All ten Supertonic 3 speakers produced Spanish samples without clipping in 0.4.1. Natural laughter in Spanish remains unsupported by Supertonic; the Qwen3 and VoxCPM2 reactions need listening tests.
-- Discord and OBS reuse saved credentials when Connect is pressed. Discord IPC now requests a PKCE authorization code without a redirect parameter; the redirect remains in the token exchange. A signed local build was installed and connected successfully. The public 0.4.1 release predates this fix; 0.4.2 is being prepared. Telegram and Matrix are candidates for messaging, while WhatsApp Business requires cloud infrastructure. See [integrations.md](integrations.md).
+- Discord and OBS reuse saved credentials when Connect is pressed. Discord IPC now requests a PKCE authorization code without a redirect parameter; the redirect remains in the token exchange. This fix shipped in 0.4.2. Telegram and Matrix are candidates for messaging, while WhatsApp Business requires cloud infrastructure. See [integrations.md](integrations.md).
 
 ## Never run on Windows
 
