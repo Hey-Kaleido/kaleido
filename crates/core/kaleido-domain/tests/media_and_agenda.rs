@@ -1,6 +1,6 @@
 //! Media and agenda rules.
 use jiff::{Timestamp, ZonedDateTime, civil::date, tz::TimeZone};
-use kaleido_domain::{MediaKind, MediaReading, Meeting, NowPlaying, find_call_link, next_meeting, remaining_today};
+use kaleido_domain::{MediaKind, MediaReading, Meeting, NowPlaying, find_call_link, next_meeting, pick_media, remaining_today};
 
 fn video() -> MediaReading {
     MediaReading {
@@ -32,6 +32,33 @@ fn position_advances_only_while_playing_and_never_passes_the_end() {
     assert_eq!(paused.position_at(1060.0), 90.0);
     let live = NowPlaying::new(MediaReading { duration: f64::INFINITY, ..video() }).unwrap();
     assert_eq!(live.reading.duration, 0.0);
+}
+
+#[test]
+fn playing_media_and_dedicated_players_take_priority() {
+    let music = |is_playing, measured_at| MediaReading {
+        app_id: "com.spotify.client".into(),
+        title: "Glass Garden".into(),
+        artist: "Marea Norte".into(),
+        is_playing,
+        duration: 200.0,
+        position: 40.0,
+        measured_at,
+    };
+    let paused_video = MediaReading { is_playing: false, measured_at: 2000.0, ..video() };
+    let playing_video = MediaReading { is_playing: true, measured_at: 2000.0, ..video() };
+
+    // Paused video must never hide music that is still playing.
+    assert_eq!(pick_media([paused_video.clone(), music(true, 1000.0)]).unwrap().reading.app_id, "com.spotify.client");
+    // When both play simultaneously, a dedicated music player wins over a browser video.
+    assert_eq!(pick_media([playing_video.clone(), music(true, 1000.0)]).unwrap().reading.app_id, "com.spotify.client");
+    // When music is paused and a video plays, the playing video wins.
+    assert_eq!(pick_media([playing_video, music(false, 3000.0)]).unwrap().reading.app_id, "com.google.Chrome");
+    // When both are paused, the dedicated player stays in focus over a paused browser tab.
+    assert_eq!(pick_media([paused_video, music(false, 1000.0)]).unwrap().reading.app_id, "com.spotify.client");
+    // Among equal players, the freshest reading wins.
+    let newer_apple = MediaReading { app_id: "com.apple.Music".into(), measured_at: 2500.0, ..music(true, 1000.0) };
+    assert_eq!(pick_media([music(true, 1000.0), newer_apple]).unwrap().reading.app_id, "com.apple.Music");
 }
 
 #[test]

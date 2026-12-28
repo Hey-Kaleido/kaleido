@@ -1,7 +1,7 @@
 //! What plays, with MPRIS: the interface that every player and browser of Linux offers.
 use super::bus;
 use crate::ports::{Player, PlayerOrder, Refusal};
-use kaleido_domain::{MediaReading, MusicAction, MusicService};
+use kaleido_domain::{MediaReading, MusicAction, MusicService, pick_media};
 use kaleido_music::SpotifyPages;
 use std::{collections::HashMap, fs, path::PathBuf, time::{SystemTime, UNIX_EPOCH}};
 use zbus::{blocking::{Proxy, fdo::DBusProxy}, zvariant::{ObjectPath, OwnedValue}};
@@ -30,9 +30,28 @@ fn status(player: &Proxy) -> String {
     player.get_property("PlaybackStatus").unwrap_or_default()
 }
 
-/// The one that sounds, or else the first one that has something.
+fn read_player(name: &str, player: &Proxy) -> Option<MediaReading> {
+    let facts: Facts = player.get_property("Metadata").ok()?;
+    Some(MediaReading {
+        app_id: name.to_owned(),
+        title: text(&facts, "xesam:title")?,
+        artist: artists(&facts),
+        is_playing: status(player) == "Playing",
+        duration: number(&facts, "mpris:length").unwrap_or_default() / MICROS,
+        position: player.get_property::<i64>("Position").unwrap_or_default() as f64 / MICROS,
+        measured_at: SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_secs_f64(),
+    })
+}
+
+/// The player that matches the domain priority rule, or else the first active one.
 fn current() -> Option<(String, Proxy<'static>)> {
     let mut all = players();
+    let readings: Vec<(usize, MediaReading)> = all.iter().enumerate().filter_map(|(index, (name, player))| Some((index, read_player(name, player)?))).collect();
+    if let Some(best) = pick_media(readings.iter().map(|(_, reading)| reading.clone()))
+        && let Some((index, _)) = readings.iter().find(|(_, reading)| reading.app_id == best.reading.app_id && reading.is_playing == best.reading.is_playing)
+    {
+        return Some(all.swap_remove(*index));
+    }
     let at = all.iter().position(|(_, player)| status(player) == "Playing").or_else(|| all.iter().position(|(_, player)| status(player) == "Paused"))?;
     Some(all.swap_remove(at))
 }
@@ -55,16 +74,7 @@ fn artists(facts: &Facts) -> String {
 impl Player for Mpris {
     fn read(&self) -> Option<MediaReading> {
         let (name, player) = current()?;
-        let facts: Facts = player.get_property("Metadata").ok()?;
-        Some(MediaReading {
-            app_id: name,
-            title: text(&facts, "xesam:title")?,
-            artist: artists(&facts),
-            is_playing: status(&player) == "Playing",
-            duration: number(&facts, "mpris:length").unwrap_or_default() / MICROS,
-            position: player.get_property::<i64>("Position").unwrap_or_default() as f64 / MICROS,
-            measured_at: SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_secs_f64(),
-        })
+        read_player(&name, &player)
     }
     fn cover(&self) -> Option<Vec<u8>> {
         let facts: Facts = current()?.1.get_property("Metadata").ok()?;

@@ -82,7 +82,7 @@ pub use journal::{DayMosaic, Journal, PieceKind};
 pub use browser::{Browser, BrowserAction, pick_tab};
 pub use songs::{MusicPlace, MusicService, SavedMusic, keep_music, matching_titles, music_places, pick_title, spotify_page, spotify_uri};
 pub use lyrics::{LyricLine, Lyrics, SongQuery};
-pub use media::{MediaKind, MediaReading, NowPlaying};
+pub use media::{MediaKind, MediaReading, NowPlaying, pick_media};
 pub use mixer::VolumeChange;
 pub use notice::{Inbox, Notice, NoticeKind};
 pub use thumbnail::video_thumbnail;

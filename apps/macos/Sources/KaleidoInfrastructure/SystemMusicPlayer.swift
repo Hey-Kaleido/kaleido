@@ -10,6 +10,7 @@ public final class SystemMusicPlayer: MusicPlayer {
     /// Called when the media or its state changes.
     public var onChange: ((MediaReading?) -> Void)?
     private let scripted = ScriptedMusicPlayer()
+    private var systemReading: MediaReading?
     private var reading: MediaReading?
     private var isAvailable = false
     private var watcher: Task<Void, Never>?
@@ -17,14 +18,14 @@ public final class SystemMusicPlayer: MusicPlayer {
 
     /// Starts following; needs no permission.
     public init() {
-        scripted.onChange = { [weak self] in
-            if self?.isAvailable == false { self?.onChange?($0) }
-        }
+        scripted.onChange = { [weak self] _ in self?.publish() }
         watcher = Task { [weak self] in
             var served = true
             while served, !Task.isCancelled {
                 served = await Self.follow { self?.received($0) }
                 self?.isAvailable = false
+                self?.systemReading = nil
+                self?.publish()
                 try? await Task.sleep(for: .seconds(5))
             }
         }
@@ -32,8 +33,10 @@ public final class SystemMusicPlayer: MusicPlayer {
 
     /// Controls the active media, or opens a player when there is none.
     public func send(_ command: PlayerCommand, to service: MusicService?) async throws {
-        let playing = reading.flatMap { MusicService(bundleId: $0.appId) }
-        guard isAvailable, let current = reading, service == nil || service == playing, let (words, next) = request(command, about: current) else {
+        let active = activeReading
+        let playing = active.flatMap { MusicService(bundleId: $0.appId) }
+        let matchesSystem = isAvailable && systemReading != nil && active?.appId == systemReading?.appId
+        guard matchesSystem, let current = active, service == nil || service == playing, let (words, next) = request(command, about: current) else {
             return try await scripted.send(command, to: service ?? playing)
         }
         try await OSAScript.run(["-l", "JavaScript", "-e", Self.script, "send"] + words)
@@ -57,8 +60,29 @@ public final class SystemMusicPlayer: MusicPlayer {
         media.isPlaying ? media.position + Date.now.timeIntervalSince1970 - media.measuredAt : media.position
     }
 
+    private var activeReading: MediaReading? {
+        var byApp: [String: MediaReading] = [:]
+        for item in scripted.activeReadings { byApp[item.appId] = item }
+        if let system = systemReading {
+            if let existing = byApp[system.appId] {
+                if system.measuredAt > existing.measuredAt { byApp[system.appId] = system }
+            } else {
+                byApp[system.appId] = system
+            }
+        }
+        return pickMedia(readings: Array(byApp.values))?.reading
+    }
+
     private func received(_ next: MediaReading?) {
         isAvailable = true
+        systemReading = next
+        if let next { scripted.seed(next) }
+        publish()
+    }
+
+    private func publish() {
+        let next = activeReading
+        guard next != reading else { return }
         reading = next
         onChange?(next)
     }

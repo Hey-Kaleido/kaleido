@@ -84,6 +84,16 @@ impl NowPlaying {
     }
 }
 
+/// Picks the most relevant media when more than one app reports playback.
+///
+/// Playing media always wins over paused media; dedicated players beat browsers; ties go to the freshest reading.
+pub fn pick_media(readings: impl IntoIterator<Item = MediaReading>) -> Option<NowPlaying> {
+    readings.into_iter().filter_map(NowPlaying::new).max_by(|left, right| {
+        let rank = |media: &NowPlaying| (media.reading.is_playing, media.kind == MediaKind::Player);
+        rank(left).cmp(&rank(right)).then_with(|| left.reading.measured_at.total_cmp(&right.reading.measured_at))
+    })
+}
+
 fn clean(text: &str, suffix: &str) -> String {
     let text = text.trim();
     text.strip_suffix(suffix).unwrap_or(text).trim().to_owned()

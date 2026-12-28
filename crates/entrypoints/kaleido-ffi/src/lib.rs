@@ -428,6 +428,12 @@ pub fn overall_progress(fractions: Vec<Option<f64>>) -> Option<f64> {
     kaleido_domain::overall_progress(&fractions)
 }
 
+/// Picks the most relevant media when more than one app reports playback.
+#[uniffi::export]
+pub fn pick_media(readings: Vec<MediaReading>) -> Option<NowPlaying> {
+    kaleido_domain::pick_media(readings)
+}
+
 /// Lengths of an awake session offered to the user.
 #[uniffi::export]
 pub fn awake_spans(settings: Settings) -> Vec<AwakeSpan> {

@@ -1,7 +1,7 @@
 //! What plays, from the media controls of Windows. Every player that shows there works.
 use super::use_com;
 use crate::ports::{Player, PlayerOrder, Refusal};
-use kaleido_domain::{MediaReading, MusicAction, MusicService};
+use kaleido_domain::{MediaReading, MusicAction, MusicService, pick_media};
 use std::time::{SystemTime, UNIX_EPOCH};
 use windows::{
     Media::{Control::{GlobalSystemMediaTransportControlsSession as Session, GlobalSystemMediaTransportControlsSessionManager as Sessions, GlobalSystemMediaTransportControlsSessionPlaybackStatus as Status}, MediaPlaybackAutoRepeatMode},
@@ -29,11 +29,17 @@ fn is_playing(session: &Session) -> bool {
     session.GetPlaybackInfo().and_then(|info| info.PlaybackStatus()).is_ok_and(|status| status == Status::Playing)
 }
 
-/// The one that sounds, or else the one Windows would control.
+/// The session that matches the domain priority rule, or else the one Windows would control.
 fn current() -> Option<Session> {
     let sessions = sessions().ok()?;
-    let playing = sessions.GetSessions().ok().and_then(|all| all.into_iter().find(is_playing));
-    playing.or_else(|| sessions.GetCurrentSession().ok())
+    let all: Vec<Session> = sessions.GetSessions().ok().map(|list| list.into_iter().collect()).unwrap_or_default();
+    let readings: Vec<(usize, MediaReading)> = all.iter().enumerate().filter_map(|(index, session)| Some((index, read_session(session)?))).collect();
+    if let Some(best) = pick_media(readings.iter().map(|(_, reading)| reading.clone()))
+        && let Some((index, _)) = readings.iter().find(|(_, reading)| reading.app_id == best.reading.app_id && reading.is_playing == best.reading.is_playing)
+    {
+        return all.into_iter().nth(*index);
+    }
+    sessions.GetCurrentSession().ok()
 }
 
 fn session_of(service: Option<MusicService>) -> Option<Session> {
@@ -46,8 +52,7 @@ fn session_of(service: Option<MusicService>) -> Option<Session> {
     all.into_iter().find(|session| session.SourceAppUserModelId().is_ok_and(|id| id.to_string_lossy().to_lowercase().contains(name)))
 }
 
-fn read() -> Option<MediaReading> {
-    let session = current()?;
+fn read_session(session: &Session) -> Option<MediaReading> {
     let about = session.TryGetMediaPropertiesAsync().ok()?.join().ok()?;
     let id = session.SourceAppUserModelId().ok()?.to_string_lossy();
     let times = session.GetTimelineProperties().ok();
@@ -59,12 +64,18 @@ fn read() -> Option<MediaReading> {
         app_id: if id.starts_with(FIREFOX) { "Firefox".into() } else { id },
         title: about.Title().ok()?.to_string_lossy(),
         artist: about.Artist().map(|artist| artist.to_string_lossy()).unwrap_or_default(),
-        is_playing: is_playing(&session),
+        is_playing: is_playing(session),
         duration: times.as_ref().map_or(0.0, |times| (seconds(times.EndTime()) - start).max(0.0)),
         position: times.as_ref().map_or(0.0, |times| (seconds(times.Position()) - start).max(0.0)),
         // Players that never told the time leave a date of centuries ago.
         measured_at: measured.filter(|at| *at > 0.0).unwrap_or(now),
     })
+}
+
+fn read() -> Option<MediaReading> {
+    let sessions = sessions().ok()?;
+    let all: Vec<MediaReading> = sessions.GetSessions().ok().map(|list| list.into_iter().filter_map(|session| read_session(&session)).collect()).unwrap_or_default();
+    pick_media(all).map(|media| media.reading).or_else(|| read_session(&sessions.GetCurrentSession().ok()?))
 }
 
 fn cover() -> Result<Vec<u8>> {

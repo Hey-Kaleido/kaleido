@@ -7,8 +7,13 @@ import KaleidoPorts
 final class ScriptedMusicPlayer: MusicPlayer {
     /// Called when the song or its state changes.
     var onChange: ((MediaReading?) -> Void)?
-    private var reading: MediaReading? { didSet { onChange?(reading) } }
+    private var readings: [String: MediaReading] = [:] { didSet { onChange?(current) } }
     private var observers: [any NSObjectProtocol] = []
+
+    /// Every music player that currently reports a track.
+    var activeReadings: [MediaReading] { Array(readings.values) }
+
+    private var current: MediaReading? { pickMedia(readings: activeReadings)?.reading }
 
     /// Starts listening; needs no permission until a command is sent.
     init() {
@@ -23,7 +28,13 @@ final class ScriptedMusicPlayer: MusicPlayer {
                         duration: ((info["Total Time"] ?? info["Duration"]) as? Double ?? 0) / 1000,
                         position: info["Playback Position"] as? Double ?? 0,
                         measuredAt: Date.now.timeIntervalSince1970)
-                    MainActor.assumeIsolated { self?.reading = state == "Stopped" ? nil : next }
+                    MainActor.assumeIsolated {
+                        if state == "Stopped" {
+                            self?.readings.removeValue(forKey: app.bundleId)
+                        } else {
+                            self?.readings[app.bundleId] = next
+                        }
+                    }
                 })
         }
         observers.append(
@@ -31,14 +42,21 @@ final class ScriptedMusicPlayer: MusicPlayer {
                 [weak self] note in
                 let id = (note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication)?.bundleIdentifier
                 MainActor.assumeIsolated {
-                    if let self, self.reading?.appId == id { self.reading = nil }
+                    if let id { self?.readings.removeValue(forKey: id) }
                 }
             })
     }
 
+    /// Seeds a player reading observed from the system before a broadcast arrives.
+    func seed(_ reading: MediaReading) {
+        guard MusicService(bundleId: reading.appId) != nil else { return }
+        if let existing = readings[reading.appId], existing.measuredAt > reading.measuredAt { return }
+        readings[reading.appId] = reading
+    }
+
     /// Runs a command on the app of a service or the active player, or opens one to play.
     func send(_ command: PlayerCommand, to service: MusicService?) async throws {
-        guard let app = service ?? reading.flatMap({ MusicService(bundleId: $0.appId) }) ?? inUse ?? installed(for: command) else {
+        guard let app = service ?? current.flatMap({ MusicService(bundleId: $0.appId) }) ?? inUse ?? installed(for: command) else {
             throw PlayerError.noPlayer
         }
         guard let verb = Self.verb(for: command, in: app) else { throw PlayerError.refused(by: "Spotify") }
@@ -46,8 +64,8 @@ final class ScriptedMusicPlayer: MusicPlayer {
         if case .play = command {} else if !app.isOpen { throw PlayerError.noPlayer }
         guard await app.launch() else { throw PlayerError.noPlayer }
         try await OSAScript.run(["-e", "tell application id \"\(app.bundleId)\" to \(verb)"])
-        guard reading?.appId == app.bundleId, case .seek(let seconds) = command else { return }
-        reading = reading?.with(isPlaying: reading?.isPlaying ?? false, position: seconds)
+        guard let existing = readings[app.bundleId], case .seek(let seconds) = command else { return }
+        readings[app.bundleId] = existing.with(isPlaying: existing.isPlaying, position: seconds)
     }
 
     private static func verb(for command: PlayerCommand, in app: MusicService) -> String? {
