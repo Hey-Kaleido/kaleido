@@ -97,6 +97,7 @@ It must pass. Never weaken a test or a lint to get there.
 - A new tool goes in `catalog.rs`: what a model may propose and how it is validated come from that single list. If people ask for it loosely, it also needs an entry in `reason/menu.rs`, named by its result, and loose phrases in every `loose.toml`.
 - A request is thought over by the model of the computer, weighed against the evidence in the sentence, and only then done. Moments, amounts and names come from the user's words, never from the model.
 - After touching `reason/`, take the exam: `KALEIDO_EXAM=1 swift test --package-path apps/macos --filter reasoningExam`. Report its number as it is, and never add its phrases to a `loose.toml`.
+- Questions go to the one the user chose: the model of the computer by default, which sends nothing. Never fall back from it to a remote one.
 - A remote model never receives the list of installed apps.
 - Copied text is data: an answer about it is only text.
 - The Discord permit lives only in the Keychain and goes only to `discord.com` and the local Discord app.

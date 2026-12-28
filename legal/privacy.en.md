@@ -14,7 +14,7 @@ Kaleido has no accounts, no servers and no analytics. We cannot see what you do 
 
 ## What is sent when a model answers
 
-This is off until you turn it on. When you ask a question, or something Kaleido is not sure about, Kaleido sends to your provider:
+By default the model of Apple Intelligence on your Mac answers, and nothing is sent. This section applies only after you choose another provider in Settings. Then, when you ask a question, or something Kaleido is not sure about, Kaleido sends to your provider:
 
 - your words, up to six recent questions and answers of the same conversation, and the current date and time;
 - the text you copied, only when you ask about it, for example "summarize what I copied".
@@ -39,7 +39,7 @@ Your calendar, reminders, files, name, microphone audio and screen are never sen
 - The name and progress of what your browser saves in Downloads, which macOS shares while it lasts. Kaleido does not open or list your files, and keeps nothing. You can turn it off.
 - The camera mirror, which is never recorded.
 - The activity of your coding agents and the names of their sessions, which reaches Kaleido through a private connection inside your Mac.
-- What you ask for, which the model of Apple Intelligence reads on this Mac to work out what you mean, if you have it on. Kaleido keeps no copy.
+- What you ask for, which the model of Apple Intelligence reads on this Mac to work out what you mean and to answer you, if you have it on. Kaleido keeps no copy.
 - The conversation with a model, which lives in memory and is forgotten after ten minutes without questions or when you quit.
 
 ## Other connections

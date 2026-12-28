@@ -48,6 +48,7 @@ The core defines what it needs and each system provides it.
 | Desktop widgets and wallpaper | Windows at the level of the desktop | Child windows of the desktop, to prove | Layer shell, background and bottom layers |
 | Wi-Fi switch | CoreWLAN | `Windows.Devices.Radios`, also for Bluetooth | NetworkManager |
 | Natural voice | `kaleido-voice` | The same crate, unchanged | The same crate, unchanged |
+| Thinking and answering without a key (`LocalModel`) | FoundationModels | Phi Silica, or a local server | A local server |
 | Reading answers aloud | AVSpeechSynthesizer | `Windows.Media.SpeechSynthesis` | Speech Dispatcher |
 | Clipboard changes, and marks of secrets | Pasteboard | Clipboard listener, `ExcludeClipboardContentFromMonitorProcessing` | To decide on Wayland |
 | Volume and microphone | CoreAudio | Core Audio, `IAudioEndpointVolume` | PipeWire |

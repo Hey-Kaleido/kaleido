@@ -14,7 +14,7 @@ Kaleido no tiene cuentas, servidores ni analítica. No podemos ver lo que haces 
 
 ## Qué se envía cuando responde un modelo
 
-Está apagado hasta que lo actives. Cuando haces una pregunta, o pides algo de lo que Kaleido no está seguro, Kaleido envía a tu proveedor:
+De forma predeterminada responde el modelo de Apple Intelligence de tu Mac y no se envía nada. Esta sección aplica solo si eliges otro proveedor en Ajustes. En ese caso, cuando haces una pregunta, o pides algo de lo que Kaleido no está seguro, Kaleido envía a tu proveedor:
 
 - tus palabras, hasta seis preguntas y respuestas recientes de la misma conversación, y la fecha y hora;
 - el texto que copiaste, solo cuando preguntas por él, por ejemplo "resume lo que copié".
@@ -39,7 +39,7 @@ Tu calendario, recordatorios, archivos, nombre, audio del micrófono y pantalla 
 - El espejo de la cámara, que nunca se graba.
 - El nombre y el avance de lo que tu navegador guarda en Descargas, que macOS comparte mientras dura. Kaleido no abre ni enlista tus archivos, y no guarda nada. Puedes apagarlo.
 - La actividad de tus agentes de programación y el nombre de sus sesiones, que llega a Kaleido por una conexión privada dentro de tu Mac.
-- Lo que pides, que el modelo de Apple Intelligence lee en esta Mac para entender qué quieres, si lo tienes activado. Kaleido no guarda copia.
+- Lo que pides, que el modelo de Apple Intelligence lee en esta Mac para entender qué quieres y responderte, si lo tienes activado. Kaleido no guarda copia.
 - La conversación con un modelo, que vive en memoria y se olvida tras diez minutos sin preguntas o al salir.
 
 ## Otras conexiones
