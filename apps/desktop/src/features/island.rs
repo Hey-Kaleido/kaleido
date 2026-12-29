@@ -137,6 +137,12 @@ impl Island {
     }
 }
 
+/// Height of the window around the open island: what is empty below would swallow clicks meant for other apps.
+/// It grows at once and shrinks at rest, so it never cuts a moving island.
+pub fn height_around(now: f64, wanted: f64, moves: bool) -> f64 {
+    if moves { now.max(wanted) } else { wanted }
+}
+
 /// Strokes as the commands of a closed SVG path.
 pub fn commands(strokes: &[Stroke]) -> String {
     open_path(strokes) + "Z"
@@ -250,6 +256,13 @@ fn cut(from: (f64, f64), stroke: &Stroke, part: f64) -> Stroke {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_window_grows_at_once_and_shrinks_at_rest() {
+        assert_eq!(height_around(300.0, 500.0, true), 500.0);
+        assert_eq!(height_around(500.0, 300.0, true), 500.0);
+        assert_eq!(height_around(500.0, 300.0, false), 300.0);
+    }
 
     #[test]
     fn it_opens_to_its_content_and_closes_again() {

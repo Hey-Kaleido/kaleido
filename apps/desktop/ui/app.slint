@@ -88,6 +88,8 @@ export component AppWindow inherits Window {
     out property <bool> has-hover: hover.has-hover;
     callback opened();
     callback escaped();
+    // A click on the empty room around the open island.
+    callback left();
     callback frame();
     callback tab-chosen(int);
     callback settings-opened();
@@ -106,6 +108,7 @@ export component AppWindow inherits Window {
             if (event.text == Key.Escape) { root.escaped(); return accept; }
             reject
         }
+        if root.is-open: TouchArea { clicked => { root.left(); } }
         arrival := Spring { initial: 0; target: root.is-present ? 1 : 0; feel: Feels.arrival; }
         gulp := Spring { target: bite.running ? 1 : 0; feel: bite.running ? Feels.bite : Feels.gulp; }
         bite := Timer { interval: 110ms; running: false; triggered => { self.running = false; } }

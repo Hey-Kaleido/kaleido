@@ -1,6 +1,6 @@
 //! The island on the screen: where it is, how it opens and what it says closed.
 use super::{App, fill, list, when};
-use crate::{features::{CLOSED_HEIGHT, PEEK_ROOM, commands}, motion::{ISLAND_WIDTH, SHOULDER}, palette, ui::{AppWindow, AssistantState, Glyph, MarkMood, Motion, MusicState, PageKind, Segment, Shapes, Status, Tray}};
+use crate::{features::{CLOSED_HEIGHT, PEEK_ROOM, commands, height_around}, motion::{ISLAND_WIDTH, SHOULDER}, palette, ui::{AppWindow, AssistantState, Glyph, MarkMood, Motion, MusicState, PageKind, Segment, Shapes, Status, Tray}};
 use jiff::Timestamp;
 use kaleido_application::AssistantEvent;
 use kaleido_domain::{MarkPiece, Module, Mood, MoodSigns, NoticeKind, Page, PillFocus, Theme, TimerState, mark_piece, mood, page_to_open, pages};
@@ -22,6 +22,7 @@ impl App {
         draw_shapes(window, has_motion);
         when!(self, window.on_opened, |app| if app.is_open() && !app.is_passive.get() { app.collapse() } else { app.open_focus() });
         when!(self, window.on_escaped, |app| app.escape());
+        when!(self, window.on_left, |app| app.collapse());
         when!(self, window.on_frame, |app| app.next_frame());
         when!(self, window.on_tab_chosen, |app, index| { let page = app.pages().get(index as usize).copied(); page.map(|page| app.show_page(page)) });
         when!(self, window.on_settings_opened, |app| app.show_settings(None));
@@ -76,6 +77,7 @@ impl App {
             self.retires_at.set((!takes_focus).then(|| Instant::now() + PATIENCE));
             self.island.borrow_mut().set_open(true);
             self.window.set_is_open(true);
+            self.open_height.set(self.wanted_height());
             self.place(true);
         }
         if takes_focus {
@@ -322,12 +324,23 @@ impl App {
         let seconds = self.last_frame.replace(Instant::now()).elapsed().as_secs_f64();
         let moves = self.advance(seconds);
         self.draw();
+        if self.is_open() {
+            let height = height_around(self.open_height.get(), self.wanted_height(), moves);
+            if self.open_height.replace(height) != height {
+                self.place(true);
+            }
+        }
         if !moves {
             self.frames.stop();
             if !self.is_open() {
                 self.place(false);
             }
         }
+    }
+
+    /// What the open island needs, with its bar and its shadow.
+    fn wanted_height(&self) -> f64 {
+        f64::from(self.window.get_open_height()).clamp(CLOSED_HEIGHT, TALLEST) + OPEN_ROOM.1
     }
 
     fn advance(&self, seconds: f64) -> bool {
@@ -345,13 +358,13 @@ impl App {
         self.window.set_outline(frame.outline.into());
     }
 
-    /// Closed, the window is only a little bigger than the island: what is around it stays clickable.
+    /// The window is only a little bigger than the island: what is around it stays clickable.
     pub(super) fn place(&self, is_open: bool) {
         if self.system.pretends {
             return;
         }
         let frame = self.island.borrow().frame();
-        let (width, height) = if is_open { (ISLAND_WIDTH + 2.0 * SHOULDER + OPEN_ROOM.0, TALLEST + OPEN_ROOM.1) } else { (frame.width.max(f64::from(self.window.get_closed_width())) + PEEK_ROOM.0, CLOSED_HEIGHT + PEEK_ROOM.1) };
+        let (width, height) = if is_open { (ISLAND_WIDTH + 2.0 * SHOULDER + OPEN_ROOM.0, self.open_height.get()) } else { (frame.width.max(f64::from(self.window.get_closed_width())) + PEEK_ROOM.0, CLOSED_HEIGHT + PEEK_ROOM.1) };
         let window = self.window.window();
         window.set_size(LogicalSize::new(width as f32, height as f32));
         let place = window.with_winit_window(|window| {
