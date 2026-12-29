@@ -1,5 +1,11 @@
 # Kaleido
 
+[![Stars](https://img.shields.io/github/stars/Hey-Kaleido/kaleido?style=flat&color=ff6b3d)](https://github.com/Hey-Kaleido/kaleido/stargazers)
+[![Contributors](https://img.shields.io/github/contributors/Hey-Kaleido/kaleido?style=flat)](https://github.com/Hey-Kaleido/kaleido/graphs/contributors)
+[![Downloads](https://img.shields.io/github/downloads/Hey-Kaleido/kaleido/total?style=flat)](https://github.com/Hey-Kaleido/kaleido/releases)
+[![Latest release](https://img.shields.io/github/v/release/Hey-Kaleido/kaleido?style=flat)](https://github.com/Hey-Kaleido/kaleido/releases/latest)
+[![License](https://img.shields.io/github/license/Hey-Kaleido/kaleido?style=flat)](https://github.com/Hey-Kaleido/kaleido/blob/main/LICENSE)
+
 All your little tools in one piece, at the top of your screen. Ask in English, Spanish, Portuguese or French and it gets done.
 
 ![Holding the shortcut, saying "Schedule a meeting with Ana on Monday at 4" and confirming the proposal](docs/media/voice.gif)
@@ -117,9 +123,27 @@ It works for you and for the testers you invite. The permit stays in your Keycha
 
 In OBS open Tools, WebSocket Server Settings, and turn it on. Copy its password into Settings, Connections, OBS. Kaleido connects only to the OBS on your own Mac. Like Discord, this piece is tested against a simulated OBS only.
 
-## Contributing
+## Community
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). Report vulnerabilities in private, as [SECURITY.md](SECURITY.md) explains.
+Kaleido is built in the open, and there is room for you:
+
+- **Ask or share an idea** in [Discussions](https://github.com/Hey-Kaleido/kaleido/discussions).
+- **Report a bug** or look for something to do in [Issues](https://github.com/Hey-Kaleido/kaleido/issues).
+- **Write code or review a translation**: start with [CONTRIBUTING.md](CONTRIBUTING.md). Every draft in [languages.md](docs/languages.md) needs a native speaker.
+- **Found a vulnerability?** Report it in private, as [SECURITY.md](SECURITY.md) explains.
+
+### Contributors
+
+[![People who contribute to Kaleido](https://contrib.rocks/image?repo=Hey-Kaleido/kaleido)](https://github.com/Hey-Kaleido/kaleido/graphs/contributors)
+
+### Stars
+
+<a href="https://star-history.com/#Hey-Kaleido/kaleido&Date">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=Hey-Kaleido/kaleido&type=Date&theme=dark">
+    <img alt="Stars of Kaleido over time" src="https://api.star-history.com/svg?repos=Hey-Kaleido/kaleido&type=Date" width="600">
+  </picture>
+</a>
 
 ## Support
 
