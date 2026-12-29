@@ -43,19 +43,13 @@ struct MusicView: View {
                 if model.isPlaying { Equalizer(height: 20).transition(.blurReplace) }
             }
             if let media = model.media, media.reading.duration > 0 { progress(media) }
-            HStack(spacing: 34) {
-                if isWeb {
-                    transport("Back 10 seconds", "gobackward.10", size: 20, .seek(max(0, model.position(at: .now) - 10)))
-                } else {
-                    transport("Previous", "backward.fill", size: 20, .previous)
-                }
+            HStack(spacing: 14) {
+                if let length { skip("Back 10 seconds", "gobackward.10", by: -10, in: length) }
+                transport("Previous", "backward.fill", size: 20, .previous)
                 transport(
                     model.isPlaying ? "Pause" : "Play", model.isPlaying ? "pause.fill" : "play.fill", size: 30, model.isPlaying ? .pause : .play)
-                if isWeb {
-                    transport("Forward 10 seconds", "goforward.10", size: 20, .seek(model.position(at: .now) + 10))
-                } else {
-                    transport("Next", "forward.fill", size: 20, .next)
-                }
+                transport("Next", "forward.fill", size: 20, .next)
+                if let length { skip("Forward 10 seconds", "goforward.10", by: 10, in: length) }
             }
             .frame(maxWidth: .infinity)
             .overlay(alignment: .leading) {
@@ -83,8 +77,8 @@ struct MusicView: View {
         .animation(Motion.content, value: lyrics.canSearch)
     }
 
-    /// Web videos rarely have a next one, but skipping within them is common.
-    private var isWeb: Bool { model.media?.kind == .browser }
+    /// Seconds of what plays. Nothing without an end, such as a live stream, can be skipped through.
+    private var length: TimeInterval? { model.media.map(\.reading.duration).flatMap { $0 > 0 ? $0 : nil } }
 
     /// The cover's own colors, blurred behind it.
     @ViewBuilder private var glow: some View {
@@ -132,16 +126,23 @@ struct MusicView: View {
         .help(name)
     }
 
-    private func transport(_ title: LocalizedStringKey, _ symbol: String, size: CGFloat, _ command: @autoclosure @escaping () -> PlayerCommand)
-        -> some View
-    {
+    /// Smaller and quieter than the change of song.
+    private func skip(_ title: LocalizedStringKey, _ symbol: String, by seconds: TimeInterval, in length: TimeInterval) -> some View {
+        transport(title, symbol, size: 15, width: 36, .seek(min(length, max(0, model.position(at: .now) + seconds))))
+            .foregroundStyle(.secondary)
+            .help(title)
+    }
+
+    private func transport(
+        _ title: LocalizedStringKey, _ symbol: String, size: CGFloat, width: CGFloat = 44, _ command: @autoclosure @escaping () -> PlayerCommand
+    ) -> some View {
         Button {
             Task { await model.send(command()) }
         } label: {
             Image(systemName: symbol)
                 .font(.system(size: size))
                 .contentTransition(.symbolEffect(.replace.downUp))
-                .frame(width: 44, height: 40)
+                .frame(width: width, height: 40)
                 .contentShape(.rect)
         }
         .buttonStyle(PressStyle())

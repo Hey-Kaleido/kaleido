@@ -3,7 +3,7 @@ use super::{App, fill, list, when, window::set_cover};
 use crate::{calendar::countdown, platform::pretend, ports::{Named, PlayerOrder, Refusal}, ui::{LyricsPhase, MusicPanel, MusicState, PlayableRow, SoundApp, SoundOutput}};
 use jiff::Timestamp;
 use kaleido_application::{LyricsDesk, LyricsSource, LyricsState, MusicLookup, MusicLookupError, Outcome, VolumeDesk};
-use kaleido_domain::{AppMatch, MediaKind, MediaReading, MusicAction, MusicPlace, MusicService, NowPlaying, SavedMusic, SongQuery, VolumeChange, keep_music, match_app, matching_titles, music_places, pick_title, spotify_uri};
+use kaleido_domain::{AppMatch, MediaReading, MusicAction, MusicPlace, MusicService, NowPlaying, SavedMusic, SongQuery, VolumeChange, keep_music, match_app, matching_titles, music_places, pick_title, spotify_uri};
 use kaleido_lyrics::Lrclib;
 use kaleido_music::SpotifyPages;
 use slint::{ComponentHandle, Image, Model};
@@ -58,8 +58,9 @@ impl App {
     pub(super) fn connect_music(self: &Rc<Self>) {
         let state = self.window.global::<MusicState>();
         when!(self, state.on_played, |app| app.order(PlayerOrder::Toggle, None));
-        when!(self, state.on_previous, |app| app.skip(-1.0));
-        when!(self, state.on_next, |app| app.skip(1.0));
+        when!(self, state.on_previous, |app| app.order(PlayerOrder::Do(MusicAction::Previous), None));
+        when!(self, state.on_next, |app| app.order(PlayerOrder::Do(MusicAction::Next), None));
+        when!(self, state.on_skipped, |app, way| app.skip(f64::from(way)));
         when!(self, state.on_scrubbed, |app, to| { let length = app.length(); app.music.borrow_mut().scrub = Some(f64::from(to) * length); app.show_music() });
         when!(self, state.on_sought, |app| { let to = app.music.borrow_mut().scrub.take(); to.map(|to| app.order(PlayerOrder::Seek(to), None)) });
         when!(self, state.on_searched, |app| app.edit_query());
@@ -137,9 +138,8 @@ impl App {
     }
 
     fn skip(self: &Rc<Self>, way: f64) {
-        let is_web = self.music.borrow().media.as_ref().is_some_and(|media| media.kind == MediaKind::Browser);
-        let order = if is_web { PlayerOrder::Seek((self.music.borrow().position() + way * SKIP).max(0.0)) } else { PlayerOrder::Do(if way > 0.0 { MusicAction::Next } else { MusicAction::Previous }) };
-        self.order(order, None);
+        let to = self.music.borrow().position() + way * SKIP;
+        self.order(PlayerOrder::Seek(to.clamp(0.0, self.length().max(0.0))), None);
     }
 
     fn order(self: &Rc<Self>, order: PlayerOrder, service: Option<MusicService>) {
@@ -365,7 +365,6 @@ impl App {
             state.set_title(reading.title.as_str().into());
             let app = app_name(&reading.app_id);
             state.set_subtitle([reading.artist.as_str(), &app].into_iter().filter(|text| !text.is_empty()).collect::<Vec<_>>().join(" · ").into());
-            state.set_is_web(media.kind == MediaKind::Browser);
             state.set_has_length(reading.duration > 0.0);
             if reading.duration > 0.0 {
                 state.set_fraction((position / reading.duration).clamp(0.0, 1.0) as f32);

@@ -18,7 +18,6 @@ export global MusicState {
     in property <string> title;
     in property <string> subtitle;
     in property <bool> is-playing;
-    in property <bool> is-web;
     in property <image> cover;
     in property <float> fraction;
     in property <string> elapsed;
@@ -40,6 +39,8 @@ export global MusicState {
     callback played();
     callback previous();
     callback next();
+    // Ten seconds back, -1, or forward, 1.
+    callback skipped(int);
     callback scrubbed(float);
     callback sought();
     callback searched();
@@ -69,6 +70,13 @@ component Transport inherits Press {
     width: 44px;
     height: 40px;
     Icon { glyph: root.glyph; size: root.size; }
+}
+
+// Ten seconds back or forward: smaller and quieter than the change of song.
+component Skip inherits BareButton {
+    width: 36px;
+    height: 40px;
+    icon-size: 18px;
 }
 
 component Cover inherits Rectangle {
@@ -329,10 +337,12 @@ export component MusicPage inherits Rectangle {
             height: 40px;
             HorizontalLayout {
                 alignment: center;
-                spacing: 34px;
-                Transport { glyph: MusicState.is-web ? Glyph.back : Glyph.previous; label: MusicState.is-web ? @tr("Back 10 seconds") : @tr("Previous"); clicked => { MusicState.previous(); } }
+                spacing: 14px;
+                if MusicState.has-length: Skip { glyph: Glyph.back; label: @tr("Back 10 seconds"); clicked => { MusicState.skipped(-1); } }
+                Transport { size: 24px; glyph: Glyph.previous; label: @tr("Previous"); clicked => { MusicState.previous(); } }
                 Transport { size: 32px; glyph: MusicState.is-playing ? Glyph.pause : Glyph.play; label: MusicState.is-playing ? @tr("Pause") : @tr("Play"); clicked => { MusicState.played(); } }
-                Transport { glyph: MusicState.is-web ? Glyph.forward : Glyph.next; label: MusicState.is-web ? @tr("Forward 10 seconds") : @tr("Next"); clicked => { MusicState.next(); } }
+                Transport { size: 24px; glyph: Glyph.next; label: @tr("Next"); clicked => { MusicState.next(); } }
+                if MusicState.has-length: Skip { glyph: Glyph.forward; label: @tr("Forward 10 seconds"); clicked => { MusicState.skipped(1); } }
             }
             HorizontalLayout {
                 x: 0;
