@@ -2,7 +2,7 @@
 
 Read this first in a new session, then `AGENTS.md`. Keep it short: replace what is no longer true instead of adding to it.
 
-Last updated: 2026-12-28.
+Last updated: 2026-12-29.
 
 ## Now
 
@@ -17,6 +17,7 @@ Last updated: 2026-12-28.
 - `desktop.yml` packs Windows and Linux on GitHub, only by hand. It has never finished a run.
 - After touching `soul/`, take its exam and read the answers: `KALEIDO_EXAM=1 swift test --package-path apps/macos --filter soulExam`. The model of Apple sometimes refuses to answer.
 - The user chooses the voice: Supertonic 3 everywhere, and Qwen3-TTS or VoxCPM2 on Macs with Apple silicon, through `apps/macos/VoiceEngine`. Measured on an M4: Qwen3-TTS makes 8 s of sound in 6 s, VoxCPM2 takes longer than what it says. Nobody has judged by ear how they sound. Supertonic 2 stays only for who has it.
+- On Windows the assistant starts `claude` directly; elsewhere, through the user's shell. The help text in Settings still speaks of a shell profile, which on Windows should be a user variable.
 - The commands that connect each agent are written for Windows too, and tested as text. Nobody has run them on Windows.
 
 - The Rust workspace separates core, external adapters and entry points; see the layout in the README. The web workspace separates apps from shared packages.

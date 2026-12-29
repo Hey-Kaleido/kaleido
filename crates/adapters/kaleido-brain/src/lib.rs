@@ -21,7 +21,7 @@ impl Brain for Brains {
         }
         match prompt.settings.provider {
             BrainProvider::Claude => claude::complete(prompt, key).await,
-            BrainProvider::ClaudeCode => claude_code::complete(prompt, &claude_code::shell()).await,
+            BrainProvider::ClaudeCode => claude_code::complete(prompt, &claude_code::launcher()).await,
             _ => compatible::complete(prompt, key).await,
         }
     }
@@ -30,7 +30,7 @@ impl Brain for Brains {
         check(settings, key)?;
         match settings.provider {
             BrainProvider::Claude => claude::models(key).await,
-            BrainProvider::ClaudeCode => claude_code::check(&claude_code::shell()).await.map(|()| Vec::new()),
+            BrainProvider::ClaudeCode => claude_code::check(&claude_code::launcher()).await.map(|()| Vec::new()),
             _ => compatible::models(settings, key).await,
         }
     }
