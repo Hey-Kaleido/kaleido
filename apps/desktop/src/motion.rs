@@ -66,6 +66,19 @@ impl Spring {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::{fs, path::{Path, PathBuf}};
+
+    fn views(folder: &Path) -> Vec<PathBuf> {
+        fs::read_dir(folder).unwrap().map(|entry| entry.unwrap().path()).flat_map(|path| if path.is_dir() { views(&path) } else { vec![path] }).filter(|path| path.extension().is_some_and(|kind| kind == "slint")).collect()
+    }
+
+    /// Reading the tick of the screen paints the window on every frame, so a motion without end uses `Clock`.
+    #[test]
+    fn only_springs_follow_every_frame_of_the_screen() {
+        let all = views(&Path::new(env!("CARGO_MANIFEST_DIR")).join("ui"));
+        let guilty: Vec<_> = all.iter().filter(|path| !path.ends_with("design/motion.slint") && fs::read_to_string(path).unwrap().contains("animation-tick(")).collect();
+        assert!(all.len() > 10 && guilty.is_empty(), "{guilty:?}");
+    }
 
     fn play(feel: Feel) -> (f64, f64) {
         let mut spring = Spring::new(0.0);

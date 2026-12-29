@@ -1,7 +1,7 @@
 import { Tokens } from "@tokens";
 import { Glyph, Icons } from "@icons";
 import { Shapes, MarkMood } from "design/atoms/mark.slint";
-import { Feels, Glide, Motion, Reveal, Spring } from "design/motion.slint";
+import { Clock, Feels, Glide, Motion, Reveal, Spring } from "design/motion.slint";
 import { Segment } from "design/molecules/segments.slint";
 import { AssistantPage, AssistantState, CardKind } from "features/assistant/assistant.slint";
 import { DayPage, DayState } from "features/day/day.slint";
@@ -57,8 +57,9 @@ component Pages inherits Rectangle {
 component Glow inherits Rectangle {
     in property <string> outline;
     in property <float> level: 0.35;
-    private property <angle> turn: Motion.reduced ? 0deg : animation-tick() / 1s * 40deg;
+    private property <angle> turn: clock.seconds * 40deg;
     private property <brush> light: @conic-gradient(from root.turn, Tokens.ember 0deg, Tokens.sun 72deg, Tokens.mint 144deg, Tokens.sky 216deg, Tokens.blush 288deg, Tokens.ember 360deg);
+    clock := Clock { }
     for width in [46, 36, 27, 19, 12, 6]: Path { width: 100%; height: 100%; viewbox-width: root.width / 1px; viewbox-height: root.height / 1px; commands: root.outline; stroke: root.light; stroke-width: (width + 26 * root.level) * 1px; opacity: 0.09; }
     Path { width: 100%; height: 100%; viewbox-width: root.width / 1px; viewbox-height: root.height / 1px; commands: root.outline; stroke: root.light; stroke-width: 3px; opacity: 0.9; }
 }
@@ -179,6 +180,7 @@ export component AppWindow inherits Window {
                     height: min(38px, parent.height);
                     opacity: max(0, 1 - root.openness * 3);
                     status: root.status;
+                    is-seen: self.opacity > 0;
                     cover: MusicState.cover;
                     mood: root.mood;
                     has-unseen: NoticeState.count > 0 && NoticeState.has-unseen;

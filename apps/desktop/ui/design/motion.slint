@@ -73,6 +73,20 @@ export component Spring inherits Rectangle {
     }
 }
 
+// Time for a motion without end, in steps. `animation-tick()` paints the whole window on every frame of the screen,
+// so only what stops by itself, like `Spring`, may read it.
+export component Clock inherits Rectangle {
+    in property <int> frames-per-second: 30;
+    in property <bool> runs: true;
+    // Since it last started. Stays at zero with reduced motion.
+    out property <float> seconds;
+    private property <bool> moves: root.runs && !Motion.reduced;
+    width: 0;
+    height: 0;
+    changed moves => { root.seconds = 0; }
+    Timer { interval: 1s / root.frames-per-second; running: root.moves; triggered => { root.seconds += 1 / root.frames-per-second; } }
+}
+
 // Appears out of a blur, like `blurReplace`.
 export component Reveal inherits Rectangle {
     in property <Feel> feel: Feels.content;

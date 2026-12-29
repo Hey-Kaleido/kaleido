@@ -28,6 +28,7 @@ The same product as macOS, with the same look: one app in Rust for both systems.
 - The font of the system. Icons with an open license, kept with it. Never ship Apple or Microsoft fonts, nor SF Symbols.
 - The closed island and its top edge are pure black, on the main display, at the top center.
 - Slint has no springs: `src/motion.rs` works them out and the interface follows. Respect the animation setting of the system.
+- A motion without end uses `Clock`, never `animation-tick()`: that one paints the whole window on every frame of the screen. Stop it when nobody can see it.
 - Support keyboard, high contrast, Narrator and Orca.
 - The island never takes the focus unless the user opens it to write, and it hides behind full-screen apps.
 
