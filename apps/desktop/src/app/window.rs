@@ -460,5 +460,7 @@ fn shortened(text: &str, most: usize) -> String {
 
 /// Keeps the picture of what plays in the closed island too.
 pub(super) fn set_cover(window: &AppWindow, cover: slint::Image) {
-    window.global::<MusicState>().set_cover(cover);
+    let state = window.global::<MusicState>();
+    state.set_halo(crate::features::halo::halo(&cover));
+    state.set_cover(cover);
 }

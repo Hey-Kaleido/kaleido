@@ -2,6 +2,7 @@
 mod abilities;
 mod assistant;
 mod aurora;
+pub mod halo;
 mod island;
 
 pub use abilities::{ABILITIES, Ability, ability_of};
