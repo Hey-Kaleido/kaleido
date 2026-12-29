@@ -286,7 +286,7 @@ impl App {
         let (words, calendar, engine) = (self.words(), self.calendar(), self.engine.borrow());
         let settings = engine.settings();
         let part = self.updates.borrow();
-        state.set_languages(list([words.say("The one of this computer")].into_iter().chain(NAMES.map(|(_, name)| name.into())).map(Into::into)));
+        fill!(state, get_languages, set_languages, [words.say("The one of this computer")].into_iter().chain(NAMES.map(|(_, name)| name.into())).map(Into::into).collect());
         let language = self.choices.borrow().language.clone();
         state.set_language(language.and_then(|language| NAMES.iter().position(|(code, _)| *code == language)).map_or(0, |index| index as i32 + 1));
         state.set_opens_at_login(part.opens_at_login);

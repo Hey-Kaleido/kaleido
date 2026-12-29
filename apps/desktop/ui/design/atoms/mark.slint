@@ -1,5 +1,5 @@
 import { Tokens } from "@tokens";
-import { Feels, Motion, Spring } from "../motion.slint";
+import { Clock, Feels, Motion, Spring } from "../motion.slint";
 
 export enum MarkMood { awake, asleep, thinking, happy, needs-you }
 
@@ -44,12 +44,10 @@ export component Mark inherits Rectangle {
     in property <float> gaze-y;
     private property <float> turns;
     private property <angle> lean: (look-y.value - look-x.value * 0.4) * 7deg;
-    private property <bool> beats: root.mood == MarkMood.needs-you && !Motion.reduced;
-    private property <duration> beat-start;
-    private property <float> beat: root.beats ? mod((animation-tick() - root.beat-start) / 550ms, 3) : 0;
+    private property <float> beat: mod(clock.seconds / 0.55, 3);
     private property <float> wave: root.beat < 1 ? root.ease(root.beat) : root.beat < 2 ? 1 - root.ease(root.beat - 1) : 0;
     pure function ease(t: float) -> float { (1 - cos(t * 180deg)) / 2 }
-    changed beats => { root.beat-start = animation-tick(); }
+    clock := Clock { runs: root.mood == MarkMood.needs-you; }
     look-x := Spring { target: root.gaze-x; feel: { response: 0.2, damping: 1 }; }
     look-y := Spring { target: root.gaze-y; feel: { response: 0.2, damping: 1 }; }
     sleep := Spring { target: root.mood == MarkMood.asleep ? 1 : 0; feel: Feels.leaf; }

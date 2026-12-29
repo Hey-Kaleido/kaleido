@@ -5,7 +5,7 @@ import { BareButton, Press, RoundButton, Words } from "../../design/atoms/button
 import { Panel } from "../../design/molecules/card.slint";
 import { Scrubber } from "../../design/molecules/scrubber.slint";
 import { Equalizer } from "../../design/atoms/equalizer.slint";
-import { Feels, Motion, Reveal, Rolling, Spring } from "../../design/motion.slint";
+import { Clock, Feels, Motion, Reveal, Rolling, Spring } from "../../design/motion.slint";
 
 export enum MusicPanel { none, library, mixer, lyrics }
 export enum LyricsPhase { off, searching, missing, failed, found }
@@ -85,7 +85,8 @@ component Cover inherits Rectangle {
 
 // Light that crosses a picture on its way.
 component Shimmer inherits Rectangle {
-    private property <float> phase: Motion.reduced ? 0.5 : mod(animation-tick() / 1400ms, 1) * 2.4 - 0.7;
+    private property <float> phase: Motion.reduced ? 0.5 : mod(clock.seconds / 1.4, 1) * 2.4 - 0.7;
+    clock := Clock { }
     Rectangle { x: parent.width * (root.phase - 0.5); width: 100%; background: @linear-gradient(110deg, transparent 0%, Tokens.text.with-alpha(0.16) 50%, transparent 100%); }
 }
 

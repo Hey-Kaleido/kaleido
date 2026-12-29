@@ -12,6 +12,8 @@ export component ClosedIsland inherits HorizontalLayout {
     in property <image> cover;
     in property <MarkMood> mood;
     in property <bool> has-unseen;
+    // False behind the open island, where nothing needs to move.
+    in property <bool> is-seen: true;
     padding-left: 12px;
     padding-right: 12px;
     spacing: 7px;
@@ -26,5 +28,5 @@ export component ClosedIsland inherits HorizontalLayout {
     if root.status.glyph != Glyph.none: VerticalLayout { alignment: center; Icon { glyph: root.status.glyph; tint: root.status.tint; size: 14px; } }
     if root.status.dot: VerticalLayout { alignment: center; Rectangle { width: 8px; height: 8px; border-radius: 4px; background: Tokens.mint; } }
     if root.status.text != "": Text { text: root.status.text; color: root.status.ink; font-size: 12px; font-weight: 500; vertical-alignment: center; max-width: Tokens.collapsedStatusMaxWidth; overflow: elide; horizontal-stretch: 0; }
-    if root.status.dances: VerticalLayout { alignment: center; Equalizer { size: 11px; } }
+    if root.status.dances: VerticalLayout { alignment: center; Equalizer { size: 11px; runs: root.is-seen; } }
 }

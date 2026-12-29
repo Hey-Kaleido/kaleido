@@ -1,6 +1,6 @@
 import { Tokens } from "@tokens";
 import { Shapes } from "mark.slint";
-import { Feels, Motion, Spring } from "../motion.slint";
+import { Clock, Feels, Spring } from "../motion.slint";
 
 component Petal inherits Rectangle {
     in property <angle> turn;
@@ -24,9 +24,10 @@ component Petal inherits Rectangle {
 // Two rings of leaves that fold and open while Kaleido thinks.
 export component Bloom inherits Rectangle {
     in property <length> size: 132px;
-    private property <float> time: Motion.reduced ? 0 : animation-tick() / 1s;
+    private property <float> time: clock.seconds;
     private property <[color]> colors: [Tokens.ember, Tokens.sun, Tokens.mint, Tokens.sky, Tokens.blush, Tokens.text];
     private property <float> openness: bloom.value;
+    clock := Clock { }
     bloom := Spring { initial: 0; target: 1; feel: Feels.bloom; }
     width: root.size;
     height: root.size;
