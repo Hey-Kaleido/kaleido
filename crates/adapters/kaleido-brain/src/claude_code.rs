@@ -7,7 +7,10 @@ use std::{io::ErrorKind, process::{Output, Stdio}};
 use tokio::{io::AsyncWriteExt, process::Command, time::timeout};
 
 /// The user's shell knows where `claude` is and any token exported for it.
+#[cfg(not(windows))]
 const SCRIPT: &str = "exec claude \"$@\"";
+#[cfg(windows)]
+const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 const NOT_FOUND: i32 = 127;
 /// Invisible. Claude Code attaches the file named after an at sign, so the sign must never touch a name.
 const JOINER: char = '\u{2060}';
@@ -25,26 +28,47 @@ struct Outcome {
     api_error_status: Option<u16>,
 }
 
-pub(crate) fn shell() -> String {
+/// What starts Claude Code. On Windows, the program itself: it already gets the user's variables.
+#[cfg(windows)]
+pub(crate) fn launcher() -> String {
+    "claude".into()
+}
+
+/// What starts Claude Code: the user's shell.
+#[cfg(not(windows))]
+pub(crate) fn launcher() -> String {
     std::env::var("SHELL").ok().filter(|shell| shell.ends_with("/zsh") || shell.ends_with("/bash")).unwrap_or_else(|| "/bin/zsh".into())
 }
 
-pub(crate) async fn complete(prompt: &Prompt, shell: &str) -> Result<String, BrainError> {
+#[cfg(windows)]
+fn command(launcher: &str) -> Command {
+    let mut command = Command::new(launcher);
+    command.creation_flags(CREATE_NO_WINDOW);
+    command
+}
+
+#[cfg(not(windows))]
+fn command(launcher: &str) -> Command {
+    let mut command = Command::new(launcher);
+    command.args(["-ilc", SCRIPT, "kaleido"]);
+    command
+}
+
+pub(crate) async fn complete(prompt: &Prompt, launcher: &str) -> Result<String, BrainError> {
     let options = ["--model", prompt.settings.model(), "--system-prompt", &prompt.instructions];
-    let output = run(shell, &[ARGUMENTS, &options].concat(), &transcript(prompt)).await?;
+    let output = run(launcher, &[ARGUMENTS, &options].concat(), &transcript(prompt)).await?;
     read(&output)
 }
 
 /// Fails unless Claude Code is installed and signed in. Asks no question.
-pub(crate) async fn check(shell: &str) -> Result<(), BrainError> {
-    let output = run(shell, &["auth", "status"], "").await?;
+pub(crate) async fn check(launcher: &str) -> Result<(), BrainError> {
+    let output = run(launcher, &["auth", "status"], "").await?;
     if output.status.success() { Ok(()) } else { Err(BrainError::SignedOut) }
 }
 
-async fn run(shell: &str, arguments: &[&str], input: &str) -> Result<Output, BrainError> {
+async fn run(launcher: &str, arguments: &[&str], input: &str) -> Result<Output, BrainError> {
     let failed = |error: std::io::Error| BrainError::Failed(error.to_string());
-    let mut child = Command::new(shell)
-        .args(["-ilc", SCRIPT, "kaleido"])
+    let mut child = command(launcher)
         .args(arguments)
         .current_dir(std::env::temp_dir())
         .stdin(Stdio::piped())
@@ -52,7 +76,7 @@ async fn run(shell: &str, arguments: &[&str], input: &str) -> Result<Output, Bra
         .stderr(Stdio::null())
         .kill_on_drop(true)
         .spawn()
-        .map_err(failed)?;
+        .map_err(|error| if cfg!(windows) && error.kind() == ErrorKind::NotFound { BrainError::NoAgent } else { failed(error) })?;
     let mut stdin = child.stdin.take();
     let work = async {
         if let Some(pipe) = &mut stdin {
@@ -134,5 +158,28 @@ mod tests {
         assert!(matches!(signed_out, Err(BrainError::SignedOut)), "{signed_out:?}");
         let limit = ask("limit").await;
         assert!(matches!(limit, Err(BrainError::LimitReached)), "{limit:?}");
+    }
+}
+
+#[cfg(all(test, windows))]
+mod windows_tests {
+    use super::*;
+    use kaleido_domain::{BrainProvider, BrainSettings};
+
+    #[tokio::test]
+    async fn a_missing_program_is_told_apart() {
+        let missing = check("kaleido-no-such-program").await;
+        assert!(matches!(missing, Err(BrainError::NoAgent)), "{missing:?}");
+    }
+
+    /// Needs Claude Code installed and signed in, and spends a little of its plan.
+    #[tokio::test]
+    #[ignore = "asks the real Claude Code"]
+    async fn the_real_program_answers() {
+        check(&launcher()).await.unwrap();
+        let settings = BrainSettings { provider: BrainProvider::ClaudeCode, ..Default::default() };
+        let instructions = "Reply with one word.\nNever use \"quotes\".".into();
+        let prompt = Prompt { settings, instructions, turns: Vec::new(), question: "Say hello".into() };
+        assert!(!complete(&prompt, &launcher()).await.unwrap().is_empty());
     }
 }
