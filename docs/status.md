@@ -12,7 +12,7 @@ Last updated: 2026-12-29.
 - `apps/desktop` has every view of macOS except the wallpaper, the mirror, the widgets and the calendar: ask, day, music, lyrics, mixer, computer, agents, notices, strips, settings and welcome. Pictures: `cargo run -p kaleido-desktop -- --snapshots <folder>`.
 - Its adapters for Windows and Linux (player, sound, apps, clipboard, secrets, switches, voice, towns) are written and pass clippy for both targets from a Mac. **Nobody has run them.** Linux was checked with stand-ins for the C libraries, so it has not been linked either.
 - Its voice needs a download: it does not use the voices of the system. Without speech to text, its switch says every answer out loud, not only those asked by voice.
-- Still different from macOS: the mark does not travel from the closed island to the open one, and the last line of the lyrics does not fade.
+- Still different from macOS: the mark does not travel from the closed island to the open one, and the last line of the lyrics does not fade. An island that opened by itself does not close with a click on another app; it leaves after twelve seconds.
 - Kaleido knows who it is, who made it and the user's name: `crates/core/kaleido-domain/src/soul`. Only a model on this computer reads the name; a remote one writes `{name}` and Kaleido fills it in. Copied text is fenced, and while a model remembers it, whatever it proposes waits for a yes.
 - `desktop.yml` packs Windows and Linux on GitHub, only by hand. It has never finished a run.
 - After touching `soul/`, take its exam and read the answers: `KALEIDO_EXAM=1 swift test --package-path apps/macos --filter soulExam`. The model of Apple sometimes refuses to answer.
